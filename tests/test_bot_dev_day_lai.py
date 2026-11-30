@@ -175,3 +175,12 @@ def test_build_chi_co_verify_khong_ghi_sdk_thi_xep_verify_lai(monkeypatch):
     asyncio.run(nb.nhan_tin_build(bot, _tin("https://discord.com/x/moi", chu=chu), None))
     assert hoi == [] and moi == [] and len(goi["verify"]) == 1
     assert goi["verify"][0]["link_tin"] == "https://discord.com/x/moi"
+    assert goi["verify"][0]["ban_fix"] is True                 # tin co chu "fix" -> ban fix
+
+
+def test_dev_day_lai_cung_version_khong_ghi_fix_van_la_ban_fix(monkeypatch):
+    hoi, moi = _gia_lap(monkeypatch)
+    bot, goi, _ = _bot(_cu(loai_job="verify"))
+    chu = "Bản build **AIP922** v3.9.0 (32) đã được hoàn thiện. Please check"
+    asyncio.run(nb.nhan_tin_build(bot, _tin("https://discord.com/x/moi", chu=chu), None))
+    assert len(goi["verify"]) == 1 and goi["verify"][0]["ban_fix"] is True

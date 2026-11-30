@@ -48,6 +48,8 @@ async def nhan_tin_build(bot, m: discord.Message, out: Path) -> None:
     # ma app + version khong tinh (user chot 23/11/2026). qa-auto: QA tu gui build, doc theo ma app + version nhu cu.
     tin = build_ma_app.tach(chu, ma_kenh) if o_kenh_build or build_ma_app.la_tin_bao_build(chu) else None
     kenh = bot.get_channel(bot.kenh_qa)
+    if tin is not None:
+        tin["ban_fix"] = build_ma_app.la_ban_fix(chu)
     if tin is None:
         # Tin sai mau (chat nhac ma app, webhook khac) -> im lang: bao "khong doc duoc" cho moi tin nhu vay lam on
         # qa-auto (user chot 23/11/2026). Chi bao khi tin DUNG mau dev bao build ma khong doc ra ma app + version.
@@ -142,10 +144,18 @@ async def xep_verify(bot, c: dict, kenh) -> None:
     """Tim bug bot da log cua app dang Reviewing -> xep luot verify tren build `c`."""
     # Mang toi Jira chap chon vai phut (VPN) -> im lang doi roi thu lai, chi bao QA khi het luot van loi
     # (user phan nan 30/10/2026: bao loi ket noi tieng Anh ngay lan dau, ma app khong co bug Reviewing nao).
+    # Ban fix (tin build co chu "fix"): verify nhu QA bam nut Verify - lay ca bug chua Done ngoai Reviewing
+    # (dev hay chua keo bug sang Reviewing) - va LUON bao ket qua, ke ca khong co bug, de QA biet bot da nhan.
+    ban_fix = bool(c.get("ban_fix"))
     for lan in range(SO_LAN_JIRA):
         try:                             # loi verify khong duoc lam hong tin Check vua gui
-            tom_tat = await bot_job_verify.xep(bot, c, kenh)
+            tom_tat = await bot_job_verify.xep(bot, c, kenh, **({"bam_tay": True} if ban_fix else {}))
             log.info("verify %s: %s", c["ma"], tom_tat)
+            if ban_fix and "không có bug nào" in tom_tat:
+                link = f" — {c['link_tin']}" if c.get("link_tin") else ""
+                await bot_forum.gui_goc(bot, {**c, "loai_job": "verify"},
+                                        f"🔁 Bản fix **{c['ma']}** `{c['version']}` — {tom_tat} "
+                                        f"Bug log tay thì QA verify tay.{link}", kenh.send)
             return
         except bot_jira_rest.JiraMatKetNoi as exc:
             log.warning("verify %s: Jira chua ket noi duoc (lan %d): %s", c["ma"], lan + 1, exc)

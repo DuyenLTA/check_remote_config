@@ -37,6 +37,8 @@ TEN_RE = re.compile(r"\s*-+\s*(\S[^\n]*?)\s+v?\s?\d+(?:\.\d+)+\s*[(\[]", re.I)
 SDK_RE = re.compile(r"(?:tutorial|sdk|apply)(?:[\s/_-]*(?:tutorial|sdk))*[\s/_:-]*v?(\d+\.\d+\.\d+)", re.I)
 REVERT_RE = re.compile(r"revert\s+next[\s-]?gen", re.I)
 NEXT_GEN_RE = re.compile(r"next[\s-]?gen", re.I)
+# Tin build co chu "fix" (fix bug, fix lai AIP919-79...) = ban fix -> verify bug Jira (user chot 30/11/2026).
+FIX_RE = re.compile(r"fix", re.I)       # ca "hotfix", "bugfix"
 DAU_HIEU_BUILD_RE = re.compile(r"build|bản|\bqa\b|apk|release|debug|\d+\.\d+", re.I)
 MAU_BAO_BUILD_RE = re.compile(r"b[ảa]n\s+build\b[^\n]*?(?:đã\s+được|da\s+duoc)\s+ho[àa]n\s+thi[ệe]n", re.I)
 LINK_RE = re.compile(r"https?://\S+")
@@ -86,6 +88,11 @@ def co_ma_app(text: str) -> bool:
     trong kenh, khong hoi (user phan nan 30/10/2026)."""
     t = _sach(text)
     return bool(MA_RE.search(t)) and bool(DAU_HIEU_BUILD_RE.search(t))
+
+
+def la_ban_fix(text: str) -> bool:
+    """Tin build ghi chu "fix" -> ban fix bug, bot verify bug Jira va bao ket qua ke ca khi khong co bug."""
+    return bool(FIX_RE.search(text or ""))
 
 
 def la_tin_bao_build(text: str) -> bool:
