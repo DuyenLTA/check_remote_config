@@ -6,8 +6,7 @@ Kenh project nam cung server voi kenh build cua dev, ten bat dau bang ma app vie
 (ten hien thi hoac login Jira, khong phan biet dau / hoa thuong) - nam o cau hinh may vi repo public.
 Bug chua giao cho dev trong bang (round dau, Jira tu gan nguoi mac dinh) -> tag dev da gui tin build, tim
 theo ten Discord nguoi gui ('TrungHD', 'DungNT2' co trong bang - user chot 30/10/2026). Webhook / QA gui lai
-tin build / Jira loi va bug chua giao dev trong bang -> KHONG tag ai (user chot 30/11/2026, bo tag 2 dev
-mac dinh `DISCORD_DEV_IDS`).
+tin build / Jira loi -> tag `DISCORD_DEV_IDS` nhu truoc.
 Khong tim duoc kenh / bot khong co quyen gui (kenh Publishing) -> dang o kenh QA kem noi dung de QA chuyen tay.
 """
 
@@ -115,9 +114,7 @@ async def login_jira_gui_build(bot, c: dict) -> str | None:
 
 
 async def ids_can_tag(bot, keys: list[str], c: dict | None = None) -> list[int]:
-    """Chi tag dev gui build, khong biet thi dev duoc giao bug; khong ro ca hai -> KHONG tag ai (user chot
-    30/11/2026: bo tag ca 2 dev mac dinh `DISCORD_DEV_IDS`, AIP919 23/11 tin /check khong link tin build bi tag ca 2)."""
-    mac_dinh: list[int] = []
+    mac_dinh = dev_ids(getattr(bot, "dev_ids", ""))
     bang = bang_dev(env("DISCORD_DEV_THEO_ASSIGNEE"))
     t = await _ten_gui_build(bot, c or {}, bang)
     gui_build = bang[t] if t else None
