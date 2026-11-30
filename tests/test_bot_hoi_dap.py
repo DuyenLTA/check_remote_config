@@ -82,7 +82,7 @@ def test_chi_dm_hoac_tag_bot_moi_la_cau_hoi():
 
 def test_server_hoi_tu_do_khong_can_tag():
     me = SimpleNamespace(id=99)
-    bot = SimpleNamespace(user=me, _duoc_duyet=lambda u: u.id == 1)
+    bot = SimpleNamespace(user=me, _la_qa=lambda u: u.id == 1)
     g = SimpleNamespace(id=h.GUILD_HOI_TU_DO)
 
     def m(**k):

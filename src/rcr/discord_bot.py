@@ -13,8 +13,7 @@ tren Ubuntu cung doc file nay, khong doc ~/.bashrc):
   DISCORD_BUILD_CHANNEL_ID kenh nhan build ngoai kenh project (qa-auto; phay ngan cach)
   DISCORD_QA_CHANNEL_ID    kenh bot hoi duyet + bao ket qua
   DISCORD_FORUM_CHANNEL_ID (tuy) kenh Forum: moi build mot bai, tin goc nam trong bai (bot_forum)
-  DISCORD_DUYET_USER_IDS   id nguoi duoc bam nut (phay ngan cach)
-  DISCORD_QA_ROLE_ID       (tuy) role duoc bam nut
+  DISCORD_DUYET_USER_IDS   id QA duoc tag khi bot can nhac (phay ngan cach); ai trong kenh cung dung duoc bot
   DISCORD_JIRA_REVIEWER    email/username Jira gan lam Reviewer cho bug log tu Discord
   DISCORD_DEV_IDS          id dev duoc tag khi bao bug o kenh project (phay ngan cach)
   JIRA_URL, JIRA_PERSONAL_TOKEN  (tuy) bat tu verify bug Reviewing
@@ -54,8 +53,7 @@ log = logging.getLogger("rcr-bot")
 
 
 class BuildBot(discord.Client):
-    duyet: frozenset[int] = frozenset()    # mac dinh khi chua __init__ (test); __init__ doc tu env
-    role = 0
+    duyet: frozenset[int] = frozenset()    # QA de tag khi nhac; mac dinh khi chua __init__ (test)
     dieu_phoi = 0                           # kenh dieu phoi may phu (0 = khong dung)
     vai_tro = "chinh"
 
@@ -71,7 +69,6 @@ class BuildBot(discord.Client):
         self.kenh_qa = int(env("DISCORD_QA_CHANNEL_ID"))
         self.kenh_forum = int(env("DISCORD_FORUM_CHANNEL_ID") or 0)   # moi build mot bai (bot_forum); 0 = tat
         self.duyet = {int(x) for x in env("DISCORD_DUYET_USER_IDS").split(",") if x.strip()}
-        self.role = int(env("DISCORD_QA_ROLE_ID") or 0)
         # May phu (bot_may_phu): cung token, khong doc tin build, chi chay job bot chinh giao.
         self.vai_tro = env("RCR_VAI_TRO") or "chinh"
         self.ten_may = env("RCR_TEN_MAY") or socket.gethostname()
@@ -195,7 +192,14 @@ class BuildBot(discord.Client):
 
     # --- bam nut -------------------------------------------------------------------------
     def _duoc_duyet(self, user) -> bool:
-        return user.id in self.duyet or (self.role and any(r.id == self.role for r in getattr(user, "roles", [])))
+        """Ai trong kenh cung dung duoc bot (user chot 30/11/2026: bo gioi han danh sach / role).
+        Chi chan tai khoan bot khac de bot khong tu xu ly tin / nut cua bot."""
+        return not getattr(user, "bot", False)
+
+    def _la_qa(self, user) -> bool:
+        """QA trong DISCORD_DUYET_USER_IDS - chi de PHAN BIET QA voi dev (tin "test pass" o kenh project,
+        hoi dap khong can tag), khong phai quyen dung bot."""
+        return user.id in self.duyet
 
     async def on_interaction(self, it: discord.Interaction):
         if self.la_phu:                      # nut bam do bot chinh tra loi

@@ -38,7 +38,8 @@ def _bot(tin_luu: dict, dang_chay: bool = False):
     bot = SimpleNamespace(kenh_qa=1, kenh_build={1}, duyet=set(), role=0)
     bot.q = SimpleNamespace(tin=tin_luu, vi_tri=lambda mid: 1 if dang_chay else None, bao_lan_dau=bao_lan_dau,
                             nho_tin=lambda c: tin_luu.update({str(c["msg_id"]): c}))
-    bot._duoc_duyet = lambda user: False
+    bot._duoc_duyet = lambda user: True
+    bot._la_qa = lambda user: False
 
     async def xep_verify(c, kenh):
         goi["verify"].append(c)

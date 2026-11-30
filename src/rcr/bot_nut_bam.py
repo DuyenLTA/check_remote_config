@@ -1,7 +1,7 @@
 """Xu ly nut bam / menu cua bot chinh: Check (xep hang), Bo qua, Huy, Dung, Verify, tick bug + Log Jira.
 
 Goi tu `BuildBot.on_interaction` (bot chinh; may phu bo qua nut bam). custom_id `rcr:<hanh_dong>:<msg_id>`
-(bot_giao_dien). Chi QA duoc duyet (DISCORD_DUYET_USER_IDS / role) moi bam duoc.
+(bot_giao_dien). Ai trong kenh cung bam duoc (tru tai khoan bot).
 """
 
 from __future__ import annotations
