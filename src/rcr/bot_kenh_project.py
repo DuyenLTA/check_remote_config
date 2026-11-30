@@ -20,6 +20,7 @@ import unicodedata
 import discord
 
 from . import bot_jira_rest as jira
+from . import build_ma_app
 from . import bot_tin_goc as tin_goc
 from .cau_hinh_bot import env
 
@@ -93,8 +94,10 @@ async def _ten_gui_build(bot, c: dict, bang: dict[str, int]) -> str | None:
     """Dev (hoac bot Assistant cua dev) gui tin build -> ten dev trong bang ('trunghd'); webhook
     'Build Notification' hay QA gui lai tin -> None. Doc tin loi cung None (van bao dev, tag nhu cu)."""
     m = LINK_RE.search(c.get("link_tin") or link_tin_cung_build(bot, c))
-    if not bang or not m or not m.group(3):
+    if not bang:
         return None
+    if not m or not m.group(3):          # /check khong co link tin build -> tim tin build trong kenh project
+        return await _ten_gui_trong_kenh_project(bot, c, bang)
     try:
         kenh = bot.get_channel(int(m.group(2))) or await bot.fetch_channel(int(m.group(2)))
         tin = await kenh.fetch_message(int(m.group(3)))
@@ -104,6 +107,29 @@ async def _ten_gui_build(bot, c: dict, bang: dict[str, int]) -> str | None:
     a = tin.author
     return ten_dev_theo_ten(" ".join(filter(None, (a.name, getattr(a, "global_name", None),
                                                    getattr(a, "nick", None)))), bang)
+
+
+async def _ten_gui_trong_kenh_project(bot, c: dict, bang: dict[str, int], so_tin: int = 200) -> str | None:
+    """Tin build moi nhat cung ma app + version trong kenh project, do dev trong bang gui -> ten dev do.
+    Luot tao bang /check (khong link tin build) truoc day tag ca 2 dev du DungNT2-Assistant da gui tin build
+    AIP919 2.1.0 (18) o `aip919-geniai` (18/11, bao dev 23/11/2026)."""
+    ma, ver = str(c.get("ma") or "").upper(), str(c.get("version") or "").strip()
+    if not ma or not ver:
+        return None
+    try:
+        kenh = await _kenh_project(bot, c)
+        if kenh is None:
+            return None
+        async for tin in kenh.history(limit=so_tin):
+            a = tin.author
+            ten = ten_dev_theo_ten(" ".join(filter(None, (a.name, getattr(a, "global_name", None),
+                                                          getattr(a, "nick", None)))), bang)
+            b = build_ma_app.tach(tin.content or "") if ten else None
+            if b and str(b.get("ma") or "").upper() == ma and str(b.get("version") or "").strip() == ver:
+                return ten
+    except Exception as exc:                 # noqa: BLE001 - khong doc duoc kenh khong duoc chan bao dev
+        log.warning("khong tim duoc tin build %s %s trong kenh project: %s", ma, ver, exc)
+    return None
 
 
 async def login_jira_gui_build(bot, c: dict) -> str | None:

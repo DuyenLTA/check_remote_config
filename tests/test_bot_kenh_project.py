@@ -141,3 +141,30 @@ def test_login_jira_cua_dev_gui_build(monkeypatch):
     tac_gia.name = "Build Notification"
     assert asyncio.run(kp.login_jira_gui_build(bot, C)) is None
     assert asyncio.run(kp.login_jira_gui_build(bot, {"ma": "AIP882"})) is None
+
+
+def test_check_khong_link_tin_build_thi_tim_nguoi_gui_trong_kenh_project(monkeypatch):
+    """Luot /check (khong link tin build): tin build cung ma + version trong kenh project do DungNT2-Assistant gui
+    -> chi tag DungNT2, khong tag 2 dev mac dinh (AIP919 2.1.0 (18), 23/11/2026)."""
+    monkeypatch.setattr(kp, "env", lambda ten: "TrungHD:222;DungNT2:111")
+
+    def tin(ten, chu):
+        return SimpleNamespace(author=SimpleNamespace(name=ten, global_name=None, nick=None), content=chu)
+
+    class _Kenh:
+        async def _h(self):
+            for t in (tin("ltaduyen", "AIP919 v2.1.0 (18) lỗi gen"),
+                      tin("TrungHD-Assistant", "Bản build **AIP919** v2.0.1 (17) đã được hoàn thiện"),
+                      tin("DungNT2-Assistant", "Bản build **AIP919** v2.1.0 (18) đã được hoàn thiện. Please check")):
+                yield t
+
+        def history(self, limit):
+            return self._h()
+
+    async def kenh_project(bot, c):
+        return _Kenh()
+    monkeypatch.setattr(kp, "_kenh_project", kenh_project)
+    bot = SimpleNamespace(dev_ids="1,2", q=SimpleNamespace(tin={}))
+    c = {"ma": "AIP919", "version": "2.1.0 (18)", "link_tin": ""}
+    assert asyncio.run(kp.ids_can_tag(bot, [], c)) == [111]
+    assert asyncio.run(kp.ids_can_tag(bot, [], {**c, "version": "9.9.9 (1)"})) == [1, 2]   # khong co tin build -> ca 2
