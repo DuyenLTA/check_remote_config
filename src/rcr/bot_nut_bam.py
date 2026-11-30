@@ -1,7 +1,8 @@
 """Xu ly nut bam / menu cua bot chinh: Check (xep hang), Bo qua, Huy, Dung, Verify, tick bug + Log Jira.
 
 Goi tu `BuildBot.on_interaction` (bot chinh; may phu bo qua nut bam). custom_id `rcr:<hanh_dong>:<msg_id>`
-(bot_giao_dien). Ai trong kenh cung bam duoc (tru tai khoan bot).
+(bot_giao_dien). CHI chu bot (DISCORD_DUYET_USER_IDS) bam duoc; nguoi khac bam -> bot bao rieng chu bot
+(user chot 30/11/2026). Lenh slash thi ai cung dung duoc.
 """
 
 from __future__ import annotations
@@ -16,10 +17,32 @@ from . import bot_cong_viec, bot_dung_luot, bot_hop_thu_bug, bot_job_verify, bot
 from . import bot_jira_rest as jira_rest
 from . import bot_tin_goc as tin_goc
 from . import bot_jira_dinh_kem, bot_verify_jira
-from . import bot_testvsl, build_ma_app
+from . import bot_hoi_dap, bot_testvsl, build_ma_app
 from .bot_giao_dien import NUT_HOI, NUT_HUY, XAM, nut
 
 log = logging.getLogger("rcr-bot")
+
+
+def _nhan_nut(it: discord.Interaction, hanh_dong: str) -> str:
+    """Chu tren nut / menu nguoi do vua bam (khong tim thay thi tra ma hanh dong)."""
+    cid = (it.data or {}).get("custom_id", "")
+    for hang in getattr(it.message, "components", None) or []:
+        for c in getattr(hang, "children", None) or []:
+            if getattr(c, "custom_id", None) == cid:
+                return getattr(c, "label", None) or getattr(c, "placeholder", None) or hanh_dong
+    return hanh_dong
+
+
+async def bao_chu_bam_nut(bot, it: discord.Interaction, hanh_dong: str) -> None:
+    """Nguoi khong phai chu bot bam nut: khong lam gi, nhan rieng chu bot ai bam nut nao o tin nao."""
+    tin = getattr(it.message, "jump_url", "") or ""
+    chu = f"🔘 **{it.user.display_name}** bấm nút «{_nhan_nut(it, hanh_dong)}» — {tin}\nBot chưa làm gì; muốn chạy thì bạn tự bấm ở tin đó."
+    for uid in getattr(bot, "duyet", set()):
+        try:
+            await (await bot.fetch_user(uid)).send(chu, allowed_mentions=discord.AllowedMentions.none())
+        except discord.HTTPException:
+            log.warning("khong nhan rieng duoc chu bot %s (bam nut)", uid)
+    await it.response.send_message("Chỉ chủ bot bấm được nút này, bot đã báo chủ bot.", ephemeral=True)
 
 
 async def xu_ly(bot, it: discord.Interaction) -> None:
@@ -27,8 +50,8 @@ async def xu_ly(bot, it: discord.Interaction) -> None:
     if not cid.startswith("rcr:"):
         return
     _, hanh_dong, msg_id = cid.split(":")
-    if not bot._duoc_duyet(it.user):
-        await it.response.send_message("Chỉ QA được duyệt mới bấm được.", ephemeral=True)
+    if not bot_hoi_dap.la_chu(bot, it.user):    # nut bam chi chu bot; nguoi khac chi dung lenh slash
+        await bao_chu_bam_nut(bot, it, hanh_dong)
         return
     c = bot.q.tin_cua(int(msg_id))
     if c is None:
