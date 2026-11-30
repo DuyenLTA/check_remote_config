@@ -25,9 +25,9 @@ def _bot(forum=None, kenh=None, tin=None, kenh_forum=99):
                            _kenh_qa=AsyncMock())
 
 
-def _thread(tid, parent=None):
+def _thread(tid, parent=None, parent_id=99):
     t = MagicMock(spec=discord.Thread)
-    t.id, t.parent = tid, parent
+    t.id, t.parent, t.parent_id = tid, parent, parent_id
     t.send = AsyncMock(return_value=SimpleNamespace(id=555, channel=t))
     t.edit = AsyncMock()
     return t
@@ -96,6 +96,16 @@ def test_build_da_co_bai_thi_gui_vao_bai():
     bai.send.assert_awaited_once()
     forum.create_thread.assert_not_awaited()
     assert f.kenh_cua(msg) == {"kenh_id": 1001}
+
+
+def test_bai_cu_o_forum_khac_thi_tao_bai_moi_o_forum_dang_cau_hinh():
+    """Doi Forum sang server moi: build da co bai o Forum cu khong gui vao bai cu ma tao bai moi."""
+    bai_cu = _thread(1001, parent_id=12345)
+    forum = _forum("Chờ duyệt")
+    tin = {"1001": {**C, "msg_id": 1001, "kenh_id": 1001}}
+    asyncio.run(f.gui_goc(_bot(forum, {1001: bai_cu}, tin), C, "**AIP916**…"))
+    bai_cu.send.assert_not_awaited()
+    forum.create_thread.assert_awaited_once()
 
 
 def test_tin_o_kenh_thuong_khong_co_kenh_id():
