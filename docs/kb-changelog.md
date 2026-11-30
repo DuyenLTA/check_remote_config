@@ -58,6 +58,8 @@ Quyết định nghiệp vụ (không phải do đầu ra sai). Mỗi ngày "ch�
 
 | Ngày | Luật | File luật | Commit |
 |---|---|---|---|
+| 30/11/2026 | Giảm chi phí lượt bot: phiên `claude -p` không nạp hook / CLAUDE.md / rule / skill cấp user (context mở đầu 61K → 36K token), lượt /rc-check và hỏi đáp bỏ MCP; chấm tay giao từng case cho subagent (Agent, tuần tự) để phiên chính không phình (lượt đắt nhất 88 triệu token cache-read, $25,9) | `src/rcr/bot_chay_claude.py` GON / KHONG_MCP / NHAC_GIAO_SUBAGENT, `bot_hoi_dap.py`, `bot_log_jira.py`, `plan_tuan_ghi.py` | — |
+| 30/11/2026 | Kho không fill mà có request đúng unit → vế hiển thị / vị trí / show khi back về cũng PASS, không BLOCKED theo 5d2 (AIP933-94 IAA-08-01 bị BLOCKED dù reload đúng 29/29 chu kỳ) | `rc-check.md` §5, §5d2, `src/rcr/bot_chay_claude.py` NHAC_LOAD_KHONG_SHOW | — |
 | 26/11/2026 | QA báo test pass: bot ghi plan tuần, «Trạng thái» = Released và «Release thực tế» = ngày báo pass (code tìm ô, `claude -p` với kết nối Google Sheets chỉ ghi đúng 2 ô) | `src/rcr/plan_tuan_ghi.py`, `src/rcr/bot_testvsl.py` `_ghi_plan` | — |
 | 26/11/2026 | SDK 3.7.2 chỉ chạy bộ TC tab 3.7.2, không chấm checklist Next-Gen nữa, kể cả khi tin build ghi next-gen (11/11–25/11 chạy cả hai) | `src/rcr/tc_catalog.py` `tab_ghim`, `src/rcr/preflight.py` `muc_sdk`, `rc-check.md` mục 0b, `sdk-check/WORKFLOW.md` | — |
 | 26/11/2026 | QA báo test pass: condition `testvsl` do tài khoản bot tạo thì bot tự xoá, chỉ báo "đã xoá" ở `#condition_fb`; nút Xoá chỉ còn khi không tự xoá được (đang có lượt chạy app, Firebase lỗi) | `src/rcr/bot_testvsl.py` `nhan_tin_pass` | — |
