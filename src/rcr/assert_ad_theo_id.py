@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import re
 
-from .verdict_levels import CONFIG_BLOCKED, FAIL, NEEDS_HUMAN, PASS, out
+from .verdict_levels import FAIL, NEEDS_HUMAN, PASS, out
 
 ID_RE = re.compile(r"ca-app-pub-\d+/(\d+)")
 # Cat ve theo dau cau; "(X, Y)" giu nguyen trong mot ve (dau phay trong ngoac khong cat).
@@ -110,9 +110,10 @@ def cham_theo_case(text: str, units: list[dict], drive: dict, so_case: list[str]
     for loai, nhan in (("shown", "đã show"), ("loaded", "load được"), ("requested", "được request (kho không fill)")):
         co = [u["unit"] for u in cua if u.get(loai)]
         if co and loai == "requested" and HIEN_THI_RE.search(text):
-            # "Co fill thi ... van hien thi": khong fill = chua kiem duoc hien thi -> BLOCKED (user chot 13/11/2026).
-            return out(CONFIG_BLOCKED, f"unit của vị trí {nhan}: {', '.join(co)} — chưa có ad hiện để kiểm hiển thị, "
-                                       "cần fill (lắc máy chọn ad source / test mode network)", actual)
+            # "Co fill thi ... van hien thi" ma kho khong fill: request dung unit la dat -> PASS, khong BLOCKED - no fill
+            # khong phai precondition thieu (user chot 30/11/2026, AIP933-94; thay luat BLOCKED 13/11/2026).
+            return out(PASS, f"unit của vị trí {nhan}: {', '.join(co)} — no fill, chưa thấy ad; request đúng unit "
+                             "là đạt", actual)
         if co:
             return out(PASS, f"unit của vị trí {nhan}: {', '.join(co)}", actual)
     if not _da_toi(drive):
