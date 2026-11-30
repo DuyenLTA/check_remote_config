@@ -17,13 +17,14 @@ def test_nut_mang_hanh_dong_va_msg_id():
     assert v.timeout is None                      # bot khoi dong lai nut van bam duoc
 
 
-def test_chi_nguoi_duoc_duyet_hoac_co_role_moi_bam_duoc():
+def test_ai_trong_kenh_cung_dung_duoc_bot_tru_tai_khoan_bot():
     bot = object.__new__(d.BuildBot)
-    bot.duyet, bot.role = {1476079991161880668}, 0
-    assert bot._duoc_duyet(SimpleNamespace(id=1476079991161880668, roles=[]))
-    assert not bot._duoc_duyet(SimpleNamespace(id=7, roles=[]))
-    bot.role = 99
-    assert bot._duoc_duyet(SimpleNamespace(id=7, roles=[SimpleNamespace(id=99)]))
+    bot.duyet = {1476079991161880668}
+    assert bot._duoc_duyet(SimpleNamespace(id=1476079991161880668, bot=False, roles=[]))
+    assert bot._duoc_duyet(SimpleNamespace(id=7, bot=False, roles=[]))      # ngoai danh sach van dung duoc
+    assert bot._duoc_duyet(SimpleNamespace(id=8, roles=[]))                  # khong co thuoc tinh bot
+    assert not bot._duoc_duyet(SimpleNamespace(id=9, bot=True, roles=[]))   # bot khac: bo qua
+    assert bot._la_qa(SimpleNamespace(id=1476079991161880668)) and not bot._la_qa(SimpleNamespace(id=7))
 
 
 def test_tin_chuyen_tiep_lay_chu_trong_snapshot():
@@ -393,7 +394,7 @@ def test_bot_khong_tha_tim_vao_tin_build(monkeypatch):
     monkeypatch.setattr(d.bot_hoi_dap, "la_cau_hoi", lambda bot, m: False)
     monkeypatch.setattr(d.bot_nhan_build.bot_kenh_project, "la_bot_dev", lambda i: i == 6)
     bot = object.__new__(d.BuildBot)
-    bot.kenh_qa, bot.kenh_build, bot.duyet, bot.role = 1, {1}, set(), 0
+    bot.kenh_qa, bot.kenh_build, bot.duyet = 1, {1}, set()
     bot.q = SimpleNamespace(tin={1: {"msg_id": 1, "ma": "AIP882", "version": "4.4.0 (41)", "loai_job": "verify"}},
                             bao_lan_dau=lambda khoa: True)
     bot.get_channel = lambda cid: SimpleNamespace(send=None)
@@ -460,7 +461,7 @@ def test_kenh_project_chi_nhan_tin_dung_mau_bao_build(monkeypatch):
     # User chot 23/11/2026: chat trong kenh project nhac ma app + version khong phai build moi.
     monkeypatch.setattr(d.bot_hoi_dap, "la_cau_hoi", lambda bot, m: False)
     bot = object.__new__(d.BuildBot)
-    bot.kenh_qa, bot.kenh_build, bot.duyet, bot.role = 1, {1}, set(), 0
+    bot.kenh_qa, bot.kenh_build, bot.duyet = 1, {1}, set()
     bot.q = SimpleNamespace(tin={}, bao_lan_dau=lambda khoa: True)
     gui, hoi = [], []
 

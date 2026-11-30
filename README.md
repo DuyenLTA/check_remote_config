@@ -423,8 +423,7 @@ Cắm nhiều máy thì mỗi máy chạy một build, song song.
      DISCORD_BUILD_CHANNEL_ID=<id kênh qa-auto> (ngoài kênh này bot chỉ nhận build ở kênh project `aipNNN-…`, và ở kênh project chỉ tin đúng mẫu dev báo build `Bản build <mã app> v<version> (<code>) đã được hoàn thiện` mới tính — chat nhắc mã app + version thì bỏ qua)
      DISCORD_QA_CHANNEL_ID=...
      DISCORD_FORUM_CHANNEL_ID=<tuỳ chọn: id kênh Forum qa-builds — mỗi build một bài>
-     DISCORD_DUYET_USER_IDS=<id người được bấm, phẩy ngăn cách>
-     DISCORD_QA_ROLE_ID=<tuỳ chọn>
+     DISCORD_DUYET_USER_IDS=<id QA được tag khi bot cần nhắc, phẩy ngăn cách — ai trong kênh cũng dùng được bot>
      DISCORD_DEV_IDS=<id dev được tag khi báo bug, phẩy ngăn cách>
      JIRA_URL=https://jira.apero.vn           # tuỳ chọn: bật tự verify bug Reviewing
      JIRA_PERSONAL_TOKEN=<PAT Jira>           # cùng token với mcp-atlassian

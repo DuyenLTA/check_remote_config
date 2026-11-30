@@ -119,8 +119,8 @@ def la_cau_hoi(bot, m) -> bool:
         return False
     if m.guild is None or re.search(rf"<@!?{bot.user.id}>", m.content or "") is not None:
         return True
-    duoc_duyet = getattr(bot, "_duoc_duyet", None)
-    if getattr(m.guild, "id", None) != GUILD_HOI_TU_DO or not (duoc_duyet and duoc_duyet(m.author)):
+    la_qa = getattr(bot, "_la_qa", None)
+    if getattr(m.guild, "id", None) != GUILD_HOI_TU_DO or not (la_qa and la_qa(m.author)):
         return False
     if not noi_dung(m).strip():              # chi gui anh / sticker: khong phai cau hoi
         return False
@@ -129,7 +129,7 @@ def la_cau_hoi(bot, m) -> bool:
 
 async def tra_loi_tin(bot, m, repo: Path, log_dir: Path) -> None:
     khong_tag = discord.AllowedMentions.none()
-    if not bot._duoc_duyet(m.author):      # nguoi ngoai danh sach duyet: im lang, khong tra loi gi
+    if not bot._duoc_duyet(m.author):      # tai khoan bot khac: im lang
         return
     cau = re.sub(rf"<@!?{bot.user.id}>", "", m.content or "").strip()
     ctx = boi_canh(bot.q.jobs, bot.ban, bot.q.tin)
