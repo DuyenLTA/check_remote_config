@@ -204,6 +204,9 @@ class BuildBot(discord.Client):
     async def on_interaction(self, it: discord.Interaction):
         if self.la_phu:                      # nut bam do bot chinh tra loi
             return
+        if (it.data or {}).get("custom_id", "").startswith(bot_hoi_dap.NUT_DUYET + ":"):   # chu bot duyet cau hoi
+            await bot_hoi_dap.xu_ly_nut(self, it, REPO, OUT)
+            return
         await bot_nut_bam.xu_ly(self, it)
 
     async def _huy(self, it: discord.Interaction, c: dict):
