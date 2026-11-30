@@ -107,3 +107,66 @@ def test_nguoi_ngoai_danh_sach_khong_hoi_duoc(monkeypatch):
     m = _m(content="<@99> hang doi")
     asyncio.run(h.tra_loi_tin(bot, m, None, None))
     assert goi == [] and m.replies == []                       # im lang, khong tra loi
+
+
+def _bot_duyet(chu=(1,)):
+    sent = []
+
+    async def fetch_user(uid):
+        async def send(chu, **k):
+            sent.append((uid, chu, k))
+        return SimpleNamespace(send=send)
+    return SimpleNamespace(user=SimpleNamespace(id=99), _duoc_duyet=lambda u: True, duyet=set(chu),
+                           fetch_user=fetch_user), sent
+
+
+def _m_kenh(**k):
+    m = _m(**k)
+    m.author.display_name = "Dev A"
+    m.channel = SimpleNamespace(id=55, name="qa-auto")
+    m.id, m.jump_url, m.reactions = 77, "https://discord.com/channels/1/55/77", []
+
+    async def add_reaction(e):
+        m.reactions.append(e)
+    m.add_reaction = add_reaction
+    return m
+
+
+def test_nguoi_khac_hoi_thi_bao_chu_bot_duyet_khong_goi_claude(monkeypatch):
+    goi = []
+    monkeypatch.setattr(h, "hoi", lambda *a: goi.append(a) or "x")
+    bot, sent = _bot_duyet()
+    m = _m_kenh(content="<@99> AIP933 sao rồi", uid=2)
+    asyncio.run(h.tra_loi_tin(bot, m, None, None))
+    assert goi == [] and m.replies == [] and m.reactions == [h.CHO]
+    (uid, chu, k), = sent
+    assert uid == 1 and "AIP933 sao rồi" in chu and "Dev A" in chu
+    ids = [b.custom_id for b in k["view"].children]
+    assert ids == ["rcrhoi:duyet:55:77", "rcrhoi:bo:55:77"]
+
+
+def test_chu_bot_hoi_thi_tra_loi_ngay(monkeypatch):
+    monkeypatch.setattr(h, "hoi", lambda *a: "trả lời")
+    bot, sent = _bot_duyet()
+
+    class Lock:
+        async def __aenter__(self): return self
+        async def __aexit__(self, *a): return False
+    bot.hoi_lock, bot.bi_mat = Lock(), lambda: []
+    bot.q, bot.ban = SimpleNamespace(jobs=[], tin={}), {}
+    m = _m_kenh(content="<@99> hàng đợi", uid=1)
+    m.channel.typing = lambda: Lock()
+    asyncio.run(h.tra_loi_tin(bot, m, None, None))
+    assert sent == [] and m.replies[0][0] == "trả lời"
+
+
+def test_chi_chu_bot_bam_duyet_duoc():
+    bot, _ = _bot_duyet()
+    tra = []
+
+    async def send_message(chu, **k):
+        tra.append(chu)
+    it = SimpleNamespace(data={"custom_id": "rcrhoi:duyet:55:77"}, user=SimpleNamespace(id=2),
+                         response=SimpleNamespace(send_message=send_message))
+    asyncio.run(h.xu_ly_nut(bot, it, None, None))
+    assert tra == ["Chỉ chủ bot mới duyệt được."]
