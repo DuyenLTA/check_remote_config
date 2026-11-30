@@ -91,9 +91,17 @@ async def hoi_build_moi(bot, tin: dict, link_tin: str, kenh, out: Path) -> str:
             return f"Build **{tin['ma']}** `{tin['version']}` không ghi SDK — đã báo trước đó."
         log.info("build khong apply SDK, chi verify bug Reviewing: %s %s", tin["ma"], tin["version"])
         # Van BAO QA moi build (user chot 05/11/2026): dev hay quen ghi SDK, QA tu kiem roi go /check kem SDK.
-        await kenh.send(f"🔔 **{tin['ma']}** `{tin['version']}` — tin build không ghi SDK nên bot chưa hỏi Check, "
-                        f"chỉ verify bug Reviewing.\nBuild có apply SDK thì gõ `/check {tin['ma']} {tin['version']} "
-                        f"<sdk>` (vd `3.6.1`, `3.7.0`, `next-gen`){goc}")
+        # Forum bat: bao vao bai cua build (tao bai moi neu chua co) thay vi qa-auto (user hoi 30/11/2026: build
+        # AIP929 1.0.1 (3) nhan xong ma khong thay trong Forum). Nho tin kem kenh_id -> luot verify gui cung bai.
+        bao = await bot_forum.gui_goc(
+            bot, {**tin, "loai_job": "verify"},
+            f"🔔 **{tin['ma']}** `{tin['version']}` — tin build không ghi SDK nên bot chưa hỏi Check, "
+            f"chỉ verify bug Reviewing.\nBuild có apply SDK thì gõ `/check {tin['ma']} {tin['version']} "
+            f"<sdk>` (vd `3.6.1`, `3.7.0`, `next-gen`){goc}", kenh.send)
+        if bot_forum.kenh_cua(bao):
+            bot.q.nho_tin({**tin, "loai_job": "verify", "link_tin": link_tin, "msg_id": bao.id,
+                           **({"package": pkg} if pkg else {}),
+                           **bot_forum.kenh_cua(bao)})
         if not pkg:
             return f"Sheet Check thông số KT không có package của **{tin['ma']}**."
         await bot._xep_verify({**tin, "package": pkg, "loai_ban": build_ma_app.loai_ban(tin),
