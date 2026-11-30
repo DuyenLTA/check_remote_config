@@ -272,8 +272,8 @@ def test_build_khong_ghi_sdk_van_verify_bug_reviewing_nhung_khong_hoi_check(monk
     async def send(chu, **k):
         gui.append(chu)
 
-    async def xep_(bot, c, kenh):
-        xep.append(c)
+    async def xep_(bot, c, kenh, bam_tay=False):
+        xep.append({**c, "bam_tay": bam_tay})
         return "ok"
     monkeypatch.setattr(d.bot_hoi_dap, "la_cau_hoi", lambda bot, m: False)
     monkeypatch.setattr(d.bot_cong_viec, "package_cua", lambda ma, out: "pkg.nexus")
@@ -287,6 +287,7 @@ def test_build_khong_ghi_sdk_van_verify_bug_reviewing_nhung_khong_hoi_check(monk
     assert len(gui) == 1 and "không ghi SDK" in gui[0]       # chi bao, khong co nut Check
     assert "/check AIP922 3.7.1 (31)" in gui[0]
     assert len(xep) == 1 and xep[0]["version"] == "3.7.1 (31)" and xep[0]["package"] == "pkg.nexus"
+    assert xep[0]["bam_tay"] is True                      # "fix bug round 1" -> ban fix: lay ca bug chua Done
 
     gui.clear(), xep.clear()
     bot.q.tin = {"9": {"ma": "AIP922", "version": "3.7.1 (31)", "loai_job": "verify"}}
@@ -348,6 +349,28 @@ def _xep_verify_voi(monkeypatch, loi: list) -> tuple[list, _KenhGhi]:
     k = _KenhGhi()
     asyncio.run(object.__new__(d.BuildBot)._xep_verify({"ma": "AIP936", "version": "1.0.0 (2)"}, k))
     return goi, k
+
+
+def test_ban_fix_verify_nhu_bam_nut_va_bao_ca_khi_khong_co_bug(monkeypatch):
+    """Tin build co chu fix: lay ca bug chua Done (bam_tay) va van dang tin bao ket qua khi khong co bug."""
+    goi, gui = [], []
+
+    async def xep(bot, c, kenh, bam_tay=False):
+        goi.append(bam_tay)
+        return "AIP919: không có bug nào của bot chưa Done."
+
+    async def gui_goc(bot, c, noi_dung, gui_cu=None, **k):
+        gui.append((c.get("loai_job"), noi_dung))
+    monkeypatch.setattr(d.bot_job_verify, "xep", xep)
+    monkeypatch.setattr(d.bot_forum, "gui_goc", gui_goc)
+    bot = object.__new__(d.BuildBot)
+    c = {"ma": "AIP919", "version": "2.1.0 (18)", "link_tin": "https://discord.com/x/1"}
+    asyncio.run(bot._xep_verify({**c, "ban_fix": True}, _KenhGhi()))
+    assert goi == [True] and len(gui) == 1 and gui[0][0] == "verify"
+    assert "Bản fix **AIP919** `2.1.0 (18)`" in gui[0][1] and "chưa Done" in gui[0][1] and "x/1" in gui[0][1]
+    goi.clear(), gui.clear()
+    asyncio.run(bot._xep_verify(c, _KenhGhi()))                 # khong phai ban fix: nhu cu, im lang
+    assert goi == [False] and gui == []
 
 
 def test_jira_mat_ket_noi_thi_im_lang_thu_lai(monkeypatch):

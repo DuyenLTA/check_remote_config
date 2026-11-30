@@ -214,3 +214,11 @@ def test_luot_tinh_nang_qa_chon_lay_tabs():
 ])
 def test_mau_tin_dev_bao_build(chu, dung):
     assert b.la_tin_bao_build(chu) is dung
+
+
+def test_tin_co_chu_fix_la_ban_fix():
+    assert b.la_ban_fix("Bản build **AIP919** v2.1.0 (18) đã được hoàn thiện. Please check\n- fix lại AIP919-79")
+    assert b.la_ban_fix("Bản build AIP922 v3.9.0 (32) - Fix crash màn Home")
+    assert b.la_ban_fix("hotfix ads")
+    assert not b.la_ban_fix("Bản build AIP922 v3.9.0 (32) đã được hoàn thiện. Please check - apply SDK 3.7.1")
+    assert not b.la_ban_fix("")

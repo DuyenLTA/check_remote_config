@@ -62,4 +62,5 @@ async def dev_day_lai(bot, tin: dict, link_tin: str, kenh, out: Path) -> None:
             await nb._canh_bao(bot, dang, kenh, f"🔁 Dev đẩy lại `{tin['version']}` (cùng version) lúc lượt này đang "
                                              f"chờ / chạy — xong lượt thì QA gửi lại tin build để chạy bản mới: {link_tin}")
     moi = max(nb.tin_da_hoi(bot, tin), key=lambda t: int(t["msg_id"]))
-    await bot._xep_verify({**moi, "link_tin": link_tin}, kenh)
+    # Dev day lai cung version da co ban truoc = ban fix bug, ke ca tin khong ghi chu "fix" (user chot 30/11/2026).
+    await bot._xep_verify({**moi, "link_tin": link_tin, "ban_fix": True}, kenh)
