@@ -60,8 +60,13 @@ async def gui_goc(bot, c: dict, noi_dung: str, gui_cu=None, **k) -> discord.Mess
     tid = bai_cua_build(bot, c)
     if tid:
         try:
-            # Gui tin vao bai da archive thi Discord tu mo lai bai.
-            return await (await _kenh(bot, tid)).send(noi_dung, **k)
+            bai = await _kenh(bot, tid)
+            # Bai nam o Forum khac (doi DISCORD_FORUM_CHANNEL_ID sang server moi - user chot 30/11/2026): khong gui
+            # vao bai cu nua, tao bai moi o Forum dang cau hinh de build dang test hien o day.
+            if getattr(bai, "parent_id", None) == bot.kenh_forum:
+                # Gui tin vao bai da archive thi Discord tu mo lai bai.
+                return await bai.send(noi_dung, **k)
+            log.info("bai %s cua %s nam o Forum khac - tao bai moi", tid, ten_bai(c))
         except discord.HTTPException as exc:        # bai bi xoa / khoa -> tao bai moi
             log.warning("khong gui duoc vao bai %s: %s - tao bai moi", tid, exc)
     try:
