@@ -259,3 +259,11 @@ def test_luot_do_chua_xong_thi_nhac_chay_tiep(tmp_path):
     assert b.luot_do(tmp_path, "com.x", "S1") == [do]
     assert "--tiep" in b.nhac_luot_do(tmp_path, "com.x", "S1")
     assert b.luot_do(tmp_path, "com.x", "S1", time.time() + b.LUOT_DO_GIO + 60) == []
+
+
+def test_phien_bot_gon_va_giao_cham_tay_cho_subagent():
+    """Phien /rc-check khong nap cau hinh cap user, cho goi Agent, prompt bat giao cham tay cho subagent."""
+    cmd, prompt = c.lenh("com.example.app", "SERIAL1")
+    assert "--strict-mcp-config" in cmd and "project,local" in cmd
+    assert "Agent" in cmd
+    assert c.NHAC_GIAO_SUBAGENT in prompt

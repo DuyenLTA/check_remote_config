@@ -108,7 +108,8 @@ def lenh(project: str, reviewer: str, file: Path, app: str, assignee: str = "") 
     app = re.sub(r"[^\w .()-]", "", app)[:80]
     sk = file_skill()
     them = [] if co_mcp_atlassian() else ["--mcp-config", MCP_CONFIG]
-    return ([exe, "-p", "--output-format", "json", *them, "--allowedTools", *TOOLS],
+    # Giu skill / MCP cap user (jira-log-bug, mcp-atlassian), chi tat hook ClaudeKit.
+    return ([exe, "-p", "--output-format", "json", "--settings", '{"disableAllHooks": true}', *them, "--allowedTools", *TOOLS],
             PROMPT.format(skill_file=(f"Khong goi duoc skill do thi Read {sk.as_posix()} (va file trong references/ "
                                       "canh no) roi lam dung theo, mode TEXT.\n" if sk else ""),file=file.as_posix(), project=project, reviewer=reviewer, app=app,
                           assignee=(f"Assignee (dev gui build, da chot, KHONG hoi lai): {assignee} - gan field "

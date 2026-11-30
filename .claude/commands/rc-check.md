@@ -251,7 +251,8 @@ giá trị cũ** (lượt sau đọc baseline bẩn). Còn patch trên máy thì
 
 `run.verdict` (chi tiết + precondition + bảng `tc.cases`: `docs/rc-check/doc-ket-qua-va-precondition.md`):
 
-- `PASS` — khớp Expected. **Ad không fill mà có request ĐÚNG unit của vị trí cũng là PASS**; không request nào → FAIL
+- `PASS` — khớp Expected. **Ad không fill mà có request ĐÚNG unit của vị trí cũng là PASS**, kể cả vế hiển thị / vị trí
+  / show khi back về (không BLOCKED vì no fill); không request nào → FAIL
 - `FAIL` — lệch Expected, kèm số đo thật
 - `NEEDS_HUMAN` / `NOT_VERIFIABLE` — chưa kết luận gì về app, **không trả cho user** → mục 5b. Dòng console AdMob/Firebase
   là của **PO** (đếm riêng `po`)
@@ -323,7 +324,9 @@ cd <repo> && <bin>/rcr-check --package <pkg> --tc "<link>" --case <key,key> --go
   tool chặn/trả mạng app theo màn bằng tường lửa có sẵn (không cần root). Máy ≤ 12 → BLOCKED "cần Android 13+", nhắn
   qa-auto đổi máy; proxy HTTP không dùng được (GMA đi QUIC). Throttle băng thông không tạo được; chi tiết ở
   `docs/rc-check/doc-ket-qua-va-precondition.md`. Rà **mọi** dòng `cham_tay` trước khi
-  báo. Case cần ad fill mà kho không fill → BLOCKED, báo tên case để user xoá khỏi sheet; **không cố ép fill**.
+  báo. **Kho không fill KHÔNG phải precondition thiếu** (user chốt 30/11/2026, AIP933-94): vế cần thấy ad ("hiển thị dưới
+  chân màn", "reload thành công thì show khi back về") mà có request đúng unit, kho không fill → PASS, ghi "no fill, chưa
+  thấy ad" + số request; không BLOCKED, **không cố ép fill**.
 - **Cách hiểu TC (3.6.1, 3.5.4, kiến thức nền SDK)** → `docs/rc-check/luat-qa-da-chot.md`, đọc trước khi chấm.
 - **Mỗi lệnh đều tải lại sheet TC** (kể cả `--gop`/`--tiep`). `CANH BAO: sheet TC da doi` → so `lines[].e` với kỳ vọng mới
   (`tc_catalog.read_tab_ten`): case đổi/mới chạy lại `--gop` + đo tay; case đã xoá bỏ khỏi file lượt (`luot_file.ghi` +

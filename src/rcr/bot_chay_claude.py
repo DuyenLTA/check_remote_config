@@ -31,7 +31,13 @@ SDK_RE = re.compile(r"\d+\.\d+\.\d+(?:-[\w.]+)?")   # so tutorial tu tin build (
 VERSION_RE = re.compile(r"\d+(?:\.\d+)+ \(\d+\)")   # version build "3.7.0 (30)" (/check-sub)
 PACKAGE_RE = re.compile(r"^[a-zA-Z][\w]*(\.[a-zA-Z_][\w]*)+$")
 # Workflow: buoc check ID ads (rc-check.md muc 3c) chay workflow audit-fanout.
-TOOLS = ["Bash", "Read", "Edit", "Write", "Skill", "Workflow"]   # Artifact: -p khong nap
+TOOLS = ["Bash", "Read", "Edit", "Write", "Skill", "Workflow", "Agent"]   # Artifact: -p khong nap; Agent: giao cham tay
+# Phien `claude -p` cua bot KHONG nap hook / CLAUDE.md / rule / skill cap user (~/.claude, bo ClaudeKit) - chi nap
+# .claude/ cua repo. Do 30/11/2026: context mo dau 61K -> 36K token, ma context nay doc lai o MOI luot goi tool
+# (luot /rc-check vai tram luot). Lenh / skill bot dung (/rc-check, /sub-check) deu nam trong .claude/commands repo.
+GON = ["--settings", '{"disableAllHooks": true}', "--setting-sources", "project,local"]
+# Them cho phien khong dung MCP (luot /rc-check, hoi dap): bo moi MCP server cap user / claude.ai.
+KHONG_MCP = ["--strict-mcp-config"]
 KET_QUA_RE = re.compile(r"^KET_QUA:\s*(\{.*\})\s*$", re.M)
 # Luot check (bo TC / checklist Next-Gen) KHONG gioi han thoi gian: chay het case moi thoi (user chot 04/11/2026
 # sau khi AIP893 52 case bi cat o 135 phut giua vong chay lai case chua PASS). Luot treo thi QA bam Dung.
@@ -77,6 +83,20 @@ NHAC_CHAM_HET = (
     "< 13) -> ghi ro trong tom_tat can may nao, khong bo trong. `tom_tat` ghi so dong da cham tay.\n"
 )
 
+# Chi phi luot /rc-check nam o context phien chinh phinh dan (log adb, anh, dump UI cua phan cham tay) va bi doc lai
+# o MOI luot goi tool: luot dat nhat 88 trieu token cache-read (do 30/11/2026). Giao moi case cham tay cho mot
+# subagent context moi -> phien chinh chi giu ket luan.
+NHAC_GIAO_SUBAGENT = (
+    "Cham tay (muc 5b / dong NEEDS_HUMAN / do tay tren may): KHONG tu lai may trong phien chinh. Moi case (hoac nhom "
+    "<=3 case cung man) giao cho MOT subagent bang tool Agent (subagent_type general-purpose, FOREGROUND, TUAN TU - "
+    "khong bao gio 2 subagent cung luc vi chung may). Brief cho subagent tu du: package, serial, duong dan TUYET DOI "
+    "file .luot.json, key case + so dong + cau Expected cua tung dong, config can dat; bao no doc "
+    ".claude/commands/rc-check.md muc 5b/5c/5d2 + docs/rc-check/ky-thuat-do-tay.md, tu cham bang "
+    "`rcr-check --cham-tay` (kem --anh), tra --restore / tra mang truoc khi xong, va CHI tra ve <=5 dong: case, dong, "
+    "ket qua, so do chinh, file da sua (neu co). Phien chinh khong doc lai log/anh subagent da doc - chi doc lai file "
+    "luot de kiem dong con NEEDS_HUMAN. Subagent loi / khong xong -> giao lai 1 lan, van loi thi tu lam case do.\n"
+)
+
 
 NHAC_LUU_CONG_THUC = (
     "App tool chua co cong thuc / khuon lai (bao 'chua co cong thuc', 'khong khop khuon nao', tool dung o buoc lai): "
@@ -100,6 +120,9 @@ NHAC_LOAD_KHONG_SHOW = (
     "Dong ads 'hien thi / show / khoang cach giua cac ad': ad DA request + load ok dung unit ma khong show -> PASS "
     "(ghi so request/load), KHONG FAIL, khong dua vao bugs. Chi FAIL khi khong request, request sai unit, hoac show sai "
     "cho / sai luc.\n"
+    "Kho KHONG fill (load fail no fill / Publisher data not found) ma co request dung unit -> cac ve 'hien thi duoi chan "
+    "man / show khi back ve / reload thanh cong thi show' deu PASS (ghi 'no fill, chua thay ad' + so request), KHONG "
+    "BLOCKED: no fill khong phai precondition thieu (user chot 30/11/2026, AIP933-94).\n"
     "Dong reward 'xem chua het / thoat giua chung thi khong thuong': ad reward test khong dong som duoc -> thoat bang "
     "force-stop app luc ad dang chay (~2-3s) roi mo lai, xem bo dem + event ad_reward; KHONG ghi BLOCKED. Luong "
     "Uninstall: man Thank You chi hien ~3s sau khi dong inter 'Go cai dat' roi moi mo Cai dat - theo doi man tung giay "
@@ -136,7 +159,7 @@ PROMPT = (
     "ket thuc cau tra loi khi con viec nen hay chua chay checklist/case. KHONG tu viet vong lap sleep doc "
     "journal.jsonl / file output de cho: thong bao xong chi toi khi lenh Bash dang chay ket thuc, vong lap do giu may "
     "dung im toi het han (AIP872 04/11/2026 mat ~7 phut). Trong luc cho thi lam viec khong can may (doc TC, preflight).\n"
-    + NHAC_AUDIT + NHAC_LUU_CONG_THUC + NHAC_CHAM_HET + NHAC_RATING_KHONG_GEN + NHAC_LOAD_KHONG_SHOW +
+    + NHAC_AUDIT + NHAC_LUU_CONG_THUC + NHAC_CHAM_HET + NHAC_GIAO_SUBAGENT + NHAC_RATING_KHONG_GEN + NHAC_LOAD_KHONG_SHOW +
     "`link` = duong dan TUYET DOI report .html.\n"
     "Sua tool giua luot: chi chay test cua file vua sua (pytest tests/test_<file>.py), KHONG chay ca bo test - "
     "may dung im trong luc cho.\n"
@@ -261,7 +284,7 @@ PROMPT_TINH_NANG = (
     "Lenh nen bi cat (background time limit) -> chay tiep bang `rcr-check --tiep <file .luot.json>`, KHONG chay lai tu dau.\n"
     "Nhieu tab: dung MOT report gop bang `--gop` cac file luot (khong can may); gop khong duoc thi `link` = report tab "
     "dau, duong dan report tab con lai ghi trong `tom_tat`.\n"
-    + NHAC_AUDIT + NHAC_LUU_CONG_THUC + NHAC_CHAM_HET + NHAC_RATING_KHONG_GEN + NHAC_LOAD_KHONG_SHOW +
+    + NHAC_AUDIT + NHAC_LUU_CONG_THUC + NHAC_CHAM_HET + NHAC_GIAO_SUBAGENT + NHAC_RATING_KHONG_GEN + NHAC_LOAD_KHONG_SHOW +
     "`link` = duong dan TUYET DOI report .html.\n"
     "Dong CUOI cung cua cau tra loi phai dung mau (mot dong JSON):\n"
     'KET_QUA: {{"trang_thai": "XONG|DUNG|LOI", "link": "<duong dan TUYET DOI file report .html>", '
@@ -328,7 +351,7 @@ def lenh(package: str, serial: str, cases: list[str] | None = None,
     if sdk and not SDK_RE.fullmatch(sdk):
         raise ValueError(f"bản SDK không hợp lệ: {sdk!r}")
     exe = shutil.which("claude") or "claude"
-    cmd = [exe, "-p", "--output-format", "json"]
+    cmd = [exe, "-p", "--output-format", "json", *GON, *KHONG_MCP]
     audit = audit_tom_tat.repo_audit()
     if audit.is_dir():          # -p khong duyet duoc quyen ngoai cwd: thieu thi cp script workflow audit bi chan (AIP886)
         cmd += ["--add-dir", str(audit)]

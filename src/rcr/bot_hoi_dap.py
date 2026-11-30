@@ -46,7 +46,7 @@ PROMPT = (
 
 def lenh() -> list[str]:
     exe = shutil.which("claude") or "claude"
-    return [exe, "-p", "--output-format", "json", "--max-turns", MAX_TURNS, "--allowedTools", *TOOLS]
+    return [exe, "-p", "--output-format", "json", *bot_chay_claude.GON, *bot_chay_claude.KHONG_MCP, "--max-turns", MAX_TURNS, "--allowedTools", *TOOLS]
 
 
 def che_bi_mat(chu: str, bi_mat: list[str]) -> str:

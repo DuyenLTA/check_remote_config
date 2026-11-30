@@ -114,7 +114,7 @@ PROMPT = (
 
 def lenh() -> list[str]:
     exe = shutil.which("claude") or "claude"
-    return [exe, "-p", "--output-format", "json", "--max-turns", MAX_TURNS, "--allowedTools", *TOOLS]
+    return [exe, "-p", "--output-format", "json", "--settings", '{"disableAllHooks": true}', "--max-turns", MAX_TURNS, "--allowedTools", *TOOLS]
 
 
 def ghi_test_pass(ma: str, version: str, ngay: dt.date, out_dir: Path, chay=subprocess.run) -> dict:
