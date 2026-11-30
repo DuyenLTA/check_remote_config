@@ -58,6 +58,7 @@ Quyết định nghiệp vụ (không phải do đầu ra sai). Mỗi ngày "ch�
 
 | Ngày | Luật | File luật | Commit |
 |---|---|---|---|
+| 30/11/2026 | Báo dev ở kênh project chỉ tag dev gửi build, không biết thì dev được giao bug (assignee); không rõ cả hai → không tag ai, bỏ tag 2 dev mặc định `DISCORD_DEV_IDS` (AIP919 23/11 tin /check không có link tin build → tag cả 2) | `src/rcr/bot_kenh_project.py` ids_can_tag | — |
 | 30/11/2026 | Nút bấm trên tin bot (Check, Verify, Log Jira, Huỷ, Dừng…) chỉ chủ bot (`DISCORD_DUYET_USER_IDS`) bấm được; người khác bấm → bot không làm gì, nhắn riêng chủ bot ai bấm nút nào ở tin nào. Lệnh slash ai cũng dùng được | `src/rcr/bot_nut_bam.py` bao_chu_bam_nut | — |
 | 30/11/2026 | Hỏi đáp: chỉ chủ bot (`DISCORD_DUYET_USER_IDS`) hỏi là trả lời ngay; người khác hỏi → bot nhắn riêng chủ bot kèm nút Duyệt trả lời / Bỏ qua, câu hỏi gắn ⏳, chưa duyệt không gọi Claude. Lệnh slash / nút vẫn ai cũng dùng được | `src/rcr/bot_hoi_dap.py` xin_duyet / xu_ly_nut, `discord_bot.py` on_interaction | — |
 | 30/11/2026 | Giảm chi phí lượt bot: phiên `claude -p` không nạp hook / CLAUDE.md / rule / skill cấp user (context mở đầu 61K → 36K token), lượt /rc-check và hỏi đáp bỏ MCP; chấm tay giao từng case cho subagent (Agent, tuần tự) để phiên chính không phình (lượt đắt nhất 88 triệu token cache-read, $25,9) | `src/rcr/bot_chay_claude.py` GON / KHONG_MCP / NHAC_GIAO_SUBAGENT, `bot_hoi_dap.py`, `bot_log_jira.py`, `plan_tuan_ghi.py` | — |

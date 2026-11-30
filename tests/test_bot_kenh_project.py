@@ -54,9 +54,9 @@ def test_gui_kenh_project_va_tag_dev():
     tin = _Tin()
     asyncio.run(kp.bao(_bot([_Kenh("aip918-x"), k]), C, "🐞 Nhờ dev check bug", tin))
     chu, opt = k.sent[0]
-    assert chu.startswith("<@784763920862674944> <@1023384330803879977>\n🐞 Nhờ dev check bug")
+    assert chu.startswith("🐞 Nhờ dev check bug")              # khong biet dev gui build / assignee -> khong tag ai
     am = opt["allowed_mentions"]
-    assert [u.id for u in am.users] == [784763920862674944, 1023384330803879977] and not am.everyone
+    assert not am.everyone and not any("<@" in x for x in [chu])
     assert tin.replies == []
 
 
@@ -123,8 +123,8 @@ def test_doc_ten_nguoi_gui_tin_build(monkeypatch):
 
     bot = SimpleNamespace(dev_ids="1,2", get_channel=lambda i: _KenhBuild() if i == 1562042798134263920 else None)
     assert asyncio.run(kp.ids_can_tag(bot, [], C)) == [222]
-    tac_gia.global_name = None                                      # webhook / nguoi khac gui -> tag nhu cu
-    assert asyncio.run(kp.ids_can_tag(bot, [], C)) == [1, 2]
+    tac_gia.global_name = None                                      # webhook / nguoi khac gui -> khong tag 2 dev mac dinh
+    assert asyncio.run(kp.ids_can_tag(bot, [], C)) == []
 
 
 def test_login_jira_cua_dev_gui_build(monkeypatch):
