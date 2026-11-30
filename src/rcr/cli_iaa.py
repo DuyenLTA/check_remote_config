@@ -19,7 +19,7 @@ import sys
 from pathlib import Path
 
 from . import bot_hang_doi
-from . import cham_tay, iaa_cham_log, iaa_nhom, luot_file, run_batch, tc_iaa_tu_sheet_kt, tc_source, tc_tinh_nang_rieng
+from . import cham_tay, iaa_cham_dong_mo_ta, iaa_cham_log, iaa_nhom, luot_file, run_batch, tc_iaa_tu_sheet_kt, tc_source, tc_tinh_nang_rieng
 from .models import RcError
 from .verdict_levels import FAIL, PASS
 
@@ -118,9 +118,11 @@ def ket_qua(ds, logs: dict[str, str]) -> list[tuple[str, int, str, str]]:
 
 def cham(args, ds=None) -> dict:
     ds = ds if ds is not None else doc_vi_tri(args.package, args.out_dir, getattr(args, "unit_that", None))
-    kq = ket_qua(ds, _logs(args.log))
+    logs = _logs(args.log)
     data = luot_file.doc(args.luot, args.package)
     records = data["records"]
+    # Dong ID / bien the (ket_qua) + dong mo ta cua `-01` doc duoc tu log (thu tu, tat, reload, khoang cach show).
+    kq = ket_qua(ds, logs) + iaa_cham_dong_mo_ta.ket_qua(ds, logs, records)
     theo_key = {r.get("key"): k for k, r in enumerate(records)}
     for r in records:
         if not r.get("overrides"):

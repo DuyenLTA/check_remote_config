@@ -93,12 +93,10 @@ def cham_mot_tang(ev: list[dict], i: int, bat: str, tat: str, unit_bat: str, uni
     if b["show"]:
         ra.append((2, "PASS", f"ad_show {_duoi(unit_bat)} lúc {_gio(next(e for e in b['ds'] if e['ten'] == 'ad_show' and e['ok']))}"))
     elif b["req"] and not b["load_ok"]:
-        # Dong 2 la "Co fill thi ... van hien thi": khong fill = chua co dieu kien de kiem hien thi -> BLOCKED, khong
-        # PASS (user chot 13/11/2026: report IAA AIP893 PASS 7 dong hien thi ma khong ai thay ad). Dong request
-        # (dong 1) van giu luat cu "request dung unit la dat".
-        ra.append((2, "BLOCKED", f"request đúng {_duoi(unit_bat)} {b['req']} lần nhưng kho không fill "
-                                 f"({b['load_fail']} fail) — chưa có ad hiện để kiểm hiển thị, cần fill (lắc máy chọn "
-                                 "ad source / test mode network)"))
+        # Dong 2 la "Co fill thi ... van hien thi": kho khong fill ma request dung unit -> PASS, khong BLOCKED - no fill
+        # khong phai precondition thieu (user chot 30/11/2026, AIP933-94; thay luat BLOCKED 13/11/2026).
+        ra.append((2, "PASS", f"request đúng {_duoi(unit_bat)} {b['req']} lần, kho không fill ({b['load_fail']} "
+                              "fail) — no fill, chưa thấy ad; request đúng unit là đạt"))
     elif b["load_ok"]:
         # Request + load ok dung unit ma khong show (app chua toi cho goi show / chan theo logic rieng): DAT - QA chot
         # 17/11/2026 (AIP935 inter feature load san nhung khong show bi bao FAIL): "chi can co request load la dung".
