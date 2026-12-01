@@ -12,8 +12,11 @@ token) — report mỗi lượt là file HTML, bot đính kèm vào tin gốc. U
    - Tham số là đường dẫn `.html` → dùng file đó.
    - Tham số là package → report mới nhất của package trong `<repo>/out/` (`ls -t <repo>/out/*<package>*.html | head -1`).
    - Không thấy file → dừng, nói đã tìm ở đâu.
-2. Đọc **toàn bộ** file trước khi publish; kiểm `<title>` là report lượt chấm do tool repo này sinh (`rcr-check`,
-   `rcr-sdk-check`). Không sửa nội dung report.
+2. Đọc nội dung trước khi publish, nhưng **qua bản sao đã bỏ ảnh**: report trung bình ~4 MB (tới ~15 MB), gần hết là
+   ảnh base64 — đọc nguyên file đốt token và không vừa context. Tạo bản sao trong scratchpad:
+   `sed -E 's#data:image/[a-z+]+;base64,[A-Za-z0-9+/=]+#data:image/png;base64,ANH#g' <file> > <scratchpad>/xem.html`,
+   đọc hết bản sao đó; kiểm `<title>` là report lượt chấm do tool repo này sinh (`rcr-check`, `rcr-sdk-check`).
+   **Publish file gốc** (giữ ảnh), không sửa nội dung report.
 3. Link cũ: có `--url` thì dùng; không có thì `<bin>/rcr-artifact --package <package>` xem app đã có link chưa. Có link
    → publish vào đúng link đó (giữ link người ta đã chia sẻ); chưa có → publish mới, `icon` = `report`.
 4. Publish bằng tool Artifact, rồi ghi link: `<bin>/rcr-artifact --package <package> --url <link>` (lệnh tự báo Discord
