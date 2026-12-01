@@ -13,8 +13,10 @@ def test_rc_them_vao_config_nhom_nhung_key_ep_cua_nhom_thang():
     assert gt["limit_gen_image_free_per_day"] == "3"
 
 
-def test_khong_co_rc_them_giu_nguyen():
-    assert config_nhom(REC, "chung") == {"limit_gen_image_free_per_day": "3"}
+def test_khong_co_rc_them_chi_them_ads_per_1():
+    """Gen ngam khong mua sub: moi nhom dat ads_per_* = 1 (xem 1 reward ad roi tao)."""
+    assert config_nhom(REC, "chung") == {"limit_gen_image_free_per_day": "3", "ads_per_image_generate": "1",
+                                         "ads_per_video_generate": "1"}
 
 
 def test_hypix_mo_paywall_qua_rc():

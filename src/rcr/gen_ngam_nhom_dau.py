@@ -70,7 +70,8 @@ async def vao_nhom(c: Ctx, cho_phep: bool = True) -> dict:
     v = await tao.mo_lanh_user_moi(c.client, c.serial, c.package, cho_phep)
     if not v["home"]:
         raise LaiHut("mở lạnh user mới không lái được tới Home")
-    v["sub"] = await tao.dam_bao_premium(c.client, c.serial, c.package, v["premium"])
+    # Khong mua goi test (user chot 01/12/2026): tao anh/video bang cach xem 1 reward ad (ads_per_* = 1).
+    v["sub"] = {"premium": v["premium"], "mua": False, "bo_mua": True}
     c.nho["anh_bat_dau"] = 0          # dem lan tao anh bat dau duoc trong nhom (pm clear dat lai luot ngay)
     if not cho_phep:
         await giu_tu_choi_quyen(c)
@@ -97,12 +98,17 @@ async def nhom_r01(c: Ctx) -> None:
         so.ep(k, "nhóm R01 đặt generating_wait_image_seconds=45 (Test Data 15) để ảnh (server 30–34s) xong trước mốc "
                  "popup — user chốt 16/11/2026")
     v = await vao_nhom(c)
-    so.ghi("GEN-R01-01", "xin quyền thông báo", v["hoi_quyen"],
-           "mở app lần đầu sau clear data: " + ("hiện hộp thoại hệ thống xin quyền thông báo, bấm Allow"
-                                                if v["hoi_quyen"] else "không hiện hộp thoại xin quyền thông báo"))
-    so.ghi("GEN-R01-01", "trạng thái Premium", v["sub"]["premium"],
-           f"log billing verifyPurchased SUBS: premium={v['sub']['premium']}"
-           + (" (mua gói test weekly)" if v["sub"]["mua"] else ""))
+    if not c.nho.get("khong_hop_quyen"):      # may < Android 13 khong co hop thoai: de dong nay cham tay BLOCKED
+        so.ghi("GEN-R01-01", "xin quyền thông báo", v["hoi_quyen"],
+               "mở app lần đầu sau clear data: " + ("hiện hộp thoại hệ thống xin quyền thông báo, bấm Allow"
+                                                    if v["hoi_quyen"] else "không hiện hộp thoại xin quyền thông báo"))
+    if v["sub"].get("bo_mua"):              # TC user free: "App o trang thai free (khong Premium)"
+        so.ghi("GEN-R01-01", "trạng thái free", v["sub"]["premium"] is False,
+               f"không mua sub, log billing verifyPurchased SUBS: premium={v['sub']['premium']}")
+    else:
+        so.ghi("GEN-R01-01", "trạng thái Premium", v["sub"]["premium"],
+               f"log billing verifyPurchased SUBS: premium={v['sub']['premium']}"
+               + (" (mua gói test weekly)" if v["sub"]["mua"] else ""))
     m = await tao.ve_main(c.client, c.serial, c.package, ct)
     ls = m.tim(ct["lich_su"])
     so.ghi("GEN-R01-01", "nút đồng hồ", ls is not None and ls.bounds.top < 400,
@@ -114,8 +120,11 @@ async def nhom_r01(c: Ctx) -> None:
     kq = _can(await tao.tao_quay(c.client, c.serial, c.package, ct, "anh", "doi", c.out, "r01", kieu="t2i"),
               "R01-02 tạo ảnh")
     vao_s = kq["log_vao"] - kq["t_confirm"] if kq.get("log_vao") else -1
-    so.ghi("GEN-R01-02", "Không có ads thưởng", not kq["ad"] and 0 <= vao_s < 2.5,
-           f"Confirm → ProcessingActivity sau {_s(vao_s)}, AdActivity: {'có' if kq['ad'] else 'không'}")
+    # TC user free (01/12/2026): bam Tao -> xem 1 ads thuong (ads_per_image_generate=1) roi vao man cho.
+    if not kq.get("mua_sub_du_phong"):     # ad khong fill, da mua sub du phong: dong nay cham tay
+        so.ghi("GEN-R01-02", "Hiện ads thưởng", bool(kq.get("xem_ads")) and 0 <= vao_s < 2.5,
+             f"bấm Tạo → {'hiện ads thưởng, xem 1 ads' if kq.get('xem_ads') else 'KHÔNG hiện ads thưởng'}, "
+             f"xem xong → màn chờ sau {_s(vao_s)}")
     creating = [p for p in kq["push_luc_cho"] if re.search(ct["push_dang_tao"], p["text"] + p["title"])]
     so.ghi("GEN-R01-02", "Creating your content", bool(creating),
            f"thông báo lúc ở màn chờ: {[(p['title'], p['text']) for p in kq['push_luc_cho']]}")

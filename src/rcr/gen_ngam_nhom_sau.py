@@ -45,9 +45,10 @@ async def nhom_r06(c: Ctx) -> None:
                f"mỗi toast đứng trên màn trong khoảng {[f'{ngan:.1f}–{dai:.1f}s' for ngan, dai in an]} (nhìn UI "
                "~2,1s/lần, lúc đang ở màn khác thì khoảng rộng hơn) rồi tự mất")
     v = _can(await tao.tao(c.client, c.serial, c.package, ct, "video", "doi"), "R06-03 video")
-    so.ghi("GEN-R06-03", "Tạo video bình thường", bool(v["t_cho"]) and not v["ad"] and not v["het_luot"],
-           f"hết lượt ảnh rồi tạo video: vào màn chờ {'có' if v['t_cho'] else 'không'}, AdActivity "
-           f"{'có' if v['ad'] else 'không'}, chặn: {v['het_luot'] or 'không'}")
+    if not v.get("mua_sub_du_phong"):
+        so.ghi("GEN-R06-03", "Tạo video bình thường", bool(v["t_cho"]) and bool(v.get("xem_ads")) and not v["het_luot"],
+             f"hết lượt ảnh rồi tạo video: xem 1 ads thưởng {'có' if v.get('xem_ads') else 'không'}, vào màn chờ "
+             f"{'có' if v['t_cho'] else 'không'}, chặn: {v['het_luot'] or 'không'}")
     if c.nho.get("giu_video") and c.so.nho.get("video_dem"):
         c.log(f"  giữ số video/ngày đã đếm ở lượt trước: {c.so.nho['video_dem']}")
         return
@@ -82,13 +83,16 @@ async def dem_het_luot_video(c: Ctx, da: int) -> int:
 async def nhom_r07(c: Ctx) -> None:
     so, ct = c.so, c.ct
     v = await vao_nhom(c)
-    so.ghi("GEN-R07-01", "Mua thành công", v["sub"]["premium"],
-           ("mua gói test weekly (thẻ test), " if v["sub"]["mua"] else "gói test còn hạn, ")
-           + f"log billing sau mở lại: premium={v['sub']['premium']}")
+    if not v["sub"].get("bo_mua"):
+        # Dong rieng cua user sub (mua thanh cong / khong co ads): khong mua sub (user chot 01/12/2026) -> cham tay.
+        so.ghi("GEN-R07-01", "Mua thành công", v["sub"]["premium"],
+               ("mua gói test weekly (thẻ test), " if v["sub"]["mua"] else "gói test còn hạn, ")
+               + f"log billing sau mở lại: premium={v['sub']['premium']}")
     kq = await tao_anh(c, "doi", "r07")
     vao = kq["log_vao"] - kq["t_confirm"] if kq.get("log_vao") else -1
-    so.ghi("GEN-R07-02", "Không có ads", not kq["ad"] and 0 <= vao < 2.5,
-           f"Confirm → ProcessingActivity sau {_s(vao)}, AdActivity: {'có' if kq['ad'] else 'không'}")
+    if not v["sub"].get("bo_mua"):
+        so.ghi("GEN-R07-02", "Không có ads", not kq["ad"] and 0 <= vao < 2.5,
+               f"Confirm → ProcessingActivity sau {_s(vao)}, AdActivity: {'có' if kq['ad'] else 'không'}")
     # Ve Home cho anh xong, bam View tren toast; tach khung video (popup giay 12) SAU buoc nay - lam truoc thi toast da
     # an khi toi luc nhin (luot 16/11: tach khung 10-20s).
     await tao.vao_tab(c.client, c.serial, c.package, ct, "tab_home")
@@ -160,6 +164,11 @@ async def s01_trong_nhom(c: Ctx, v: dict) -> None:
     """User tu choi quyen luc mo dau. Chay DAU nhom chung (cung config Test Data): bam Allow o S01-02 la cap quyen
     luon cho R02-R08 -> bot mot lan dat config + clear data + lai FO (~2 phut)."""
     so, ct = c.so, c.ct
+    if not v["hoi_quyen"] and c.nho.get("khong_hop_quyen"):
+        # May < Android 13: khong co hop thoai he thong de tu choi quyen -> S01 khong tao duoc precondition (chấm tay
+        # BLOCKED), nhom chung chay tiep R02-R08 thay vi dung ca nhom.
+        c.log("  S01: máy < Android 13 không có hộp thoại xin quyền → bỏ S01 (chấm tay BLOCKED), chạy tiếp R02–R08")
+        return False
     if not v["hoi_quyen"]:
         raise LaiHut("S01: mở lần đầu không thấy hộp thoại quyền để bấm Don't allow")
     await tao_anh(c, "doi")

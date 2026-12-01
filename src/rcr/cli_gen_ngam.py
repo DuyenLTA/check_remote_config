@@ -35,7 +35,10 @@ NHOM = {
     "s01": ("GEN-S01-01", {}),
     "dem_r01": ("GEN-R02-01", {}),       # chi dem luot anh R01-06 (Test Data R01 = Test Data chung)
 }
-MAC_DINH = "r01,chung,r06,r07"
+MAC_DINH = "r01,chung,r06"             # r07 = kich ban Premium: chi chay khi mua duoc sub (`--nhom r07`)
+# Gen ngam KHONG mua sub nua (user chot 01/12/2026: nhieu app khong mua duoc goi test -> BLOCKED mai): moi nhom dat
+# so ad phai xem truoc moi lan tao = 1 de chi xem 1 reward ad roi tao (nhanh). Key ep cua nhom van thang.
+ADS_PER_1 = {"ads_per_image_generate": "1", "ads_per_video_generate": "1"}
 # Case thuoc nhom: chay lai nhom thi bo so do cu cua cac case nay (`ghi_luot` lay so do khop DAU TIEN).
 CASE_NHOM = {"r01": r"^GEN-R01-0[1-5]$", "chung": r"^GEN-(?:S01|R0[2-5]|R08)-|^GEN-R01-06$", "r06": r"^GEN-R06-",
              "r07": r"^GEN-R07-", "s01": r"^GEN-S01-", "dem_r01": r"^GEN-R01-06$"}
@@ -52,7 +55,7 @@ def config_nhom(records: list[dict], nhom: str, rc_them: dict | None = None) -> 
     r = next((x for x in records if x.get("key") == key), None)
     if r is None:
         raise RcError(f"file lượt không có case {key} (nhóm {nhom})")
-    return {**(r.get("overrides") or {}), **{k: str(v) for k, v in (rc_them or {}).items()}, **them}
+    return {**(r.get("overrides") or {}), **ADS_PER_1, **{k: str(v) for k, v in (rc_them or {}).items()}, **them}
 
 
 def dat(package: str, serial: str, gt: dict[str, str], log) -> None:
@@ -115,11 +118,12 @@ def chay(a) -> dict:
     so.luu = lambda: luu_so(f_so, so)
     client = AdbClient(None)
     sdk, _, _ = asyncio.run(client.shell(a.serial, "getprop", "ro.build.version.sdk"))
-    if int((sdk or "0").strip() or 0) < ANDROID_TOI_THIEU:
-        # Bo TC xin quyen thong bao (R01-01, S01) chi co tren Android 13+: may Android 12 khong co hop thoai -> nhom
-        # chung dung o S01, ~22 case khong do (Pixel 4 16/11/2026). Dung ngay, bao chon may khac.
-        raise RcError(f"máy {a.serial} là API {sdk.strip()} (< {ANDROID_TOI_THIEU}, Android 13): bộ gen ngầm cần hộp "
-                      "thoại xin quyền thông báo POST_NOTIFICATIONS — chạy trên máy Android 13+ (vd Pixel 6)")
+    khong_hop_quyen = int((sdk or "0").strip() or 0) < ANDROID_TOI_THIEU
+    if khong_hop_quyen:
+        # Hop thoai xin quyen thong bao (R01-01, S01) chi co tren Android 13+. May cu van chay (user chot 30/11/2026:
+        # "may nao chay cung duoc"): bo qua dong can hop thoai - de cham tay BLOCKED - con lai do binh thuong.
+        _log(f"máy {a.serial} là API {sdk.strip()} (< {ANDROID_TOI_THIEU}): không có hộp thoại xin quyền thông báo -> "
+             "bỏ dòng R01-01 'xin quyền' + case S01 (chấm tay BLOCKED), các case khác chạy bình thường")
     gen_ngam_may.MAU_TOAST[:] = [ct["toast_xong"]]
     # App Compose (moi man chung mot activity): nhan man cho / ket qua / History theo chu, khong theo activity.
     gen_ngam_may.MAN_THEO_CHU.clear()
@@ -129,6 +133,7 @@ def chay(a) -> dict:
         if ct.get("man_theo_chu") else []
     asyncio.run(client.shell(a.serial, "logcat", "-G", "16M"))
     ctx = dau.Ctx(client, a.serial, a.package, ct, so, Path(a.out_dir) / "gen-ngam-video", _log)
+    ctx.nho["khong_hop_quyen"] = khong_hop_quyen
     chay_nhom = {"r01": dau.nhom_r01, "chung": dau.nhom_chung, "r06": sau.nhom_r06, "r07": sau.nhom_r07,
                  "s01": sau.nhom_s01, "dem_r01": dau.nhom_dem_r01}     # s01 / dem_r01: chi khi chay lai rieng
     hut = {}

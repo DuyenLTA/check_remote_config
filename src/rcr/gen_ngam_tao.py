@@ -197,6 +197,23 @@ def phan_tich_video(kq: dict) -> dict:
 
 async def tao(client, serial, package, ct, loai: str, che_do: str = "doi", style: int = 1, ok_luc: float = 0.0,
               hop_ok=None, popup_luc: float | None = None, kieu: str | None = None) -> dict:
+    """Tao 1 anh / video, UU TIEN XEM ADS (ads_per_* = 1). Ad thuong khong fill (bam 3 lan khong mo) -> duong du phong
+    (user chot 01/12/2026): mua sub test roi tao lai DUNG lan nay de chay not case, khoi chay lai ca bo. Lan do ghi
+    `mua_sub_du_phong`: dong ky vong "xem 1 ads" cua no khong cham tu dong."""
+    kq = await _tao_mot_lan(client, serial, package, ct, loai, che_do, style, ok_luc, hop_ok, popup_luc, kieu)
+    if not kq.get("khong_fill_ads"):
+        return kq
+    await ve_main(client, serial, package, ct)
+    sub = await dam_bao_premium(client, serial, package, False)
+    if not sub.get("premium"):
+        return {**kq, "loi": kq["loi"] + " — mua sub dự phòng cũng không được"}
+    kq = await _tao_mot_lan(client, serial, package, ct, loai, che_do, style, ok_luc, hop_ok, popup_luc, kieu)
+    return {**kq, "mua_sub_du_phong": True}
+
+
+async def _tao_mot_lan(client, serial, package, ct, loai: str, che_do: str = "doi", style: int = 1,
+                       ok_luc: float = 0.0, hop_ok=None, popup_luc: float | None = None,
+                       kieu: str | None = None) -> dict:
     """Tab anh / video -> style thu `style` -> anh mau dau tien -> Confirm, roi theo doi man cho.
 
     che_do: "doi" = khong bam gi toi khi roi man cho; "ok" = bam OK ngay khi popup hien; "nhanh" = chi cho vao man cho
@@ -208,7 +225,11 @@ async def tao(client, serial, package, ct, loai: str, che_do: str = "doi", style
         bd = await t2i.bat_dau(client, serial, package, ct, vao_tab, co_prompt=kieu != "t2i_trong")
         if bd.get("loi"):
             return bd
-        kq = {"style": bd["style"], "loai": loai, "kieu": "t2i", "t_confirm": bd["t_confirm"], "popup": [],
+        xa = await xem_1_ads(client, serial, package, ct)
+        if xa.get("khong_fill"):
+            return {"loi": "ad thưởng không fill (bấm 3 lần không mở)", "khong_fill_ads": True}
+        bd["t_confirm"] = xa["t"] or bd["t_confirm"]
+        kq = {"style": bd["style"], "loai": loai, "kieu": "t2i", "t_confirm": bd["t_confirm"], "xem_ads": xa["xem"], "popup": [],
               "ad": False, "het_luot": "", "push_luc_cho": [], "t_ok": 0.0, "t_roi": 0.0, "roi_toi": ""}
         if popup_luc is None:
             popup_luc = float(ct.get("popup_anh_giay") or 0)
@@ -240,11 +261,58 @@ async def tao(client, serial, package, ct, loai: str, che_do: str = "doi", style
         await bam(client, serial, anh, 0.8)
         t_confirm = await may.gio(client, serial)
         await bam(client, serial, ok, 0.3)
-    kq = {"style": ten, "loai": loai, "t_confirm": t_confirm, "popup": [], "ad": False, "het_luot": "",
+    xa = await xem_1_ads(client, serial, package, ct)
+    if xa.get("khong_fill"):
+        return {"loi": "ad thưởng không fill (bấm 3 lần không mở)", "khong_fill_ads": True, "style": ten}
+    t_confirm = xa["t"] or t_confirm
+    kq = {"style": ten, "loai": loai, "t_confirm": t_confirm, "xem_ads": xa["xem"], "popup": [], "ad": False, "het_luot": "",
           "push_luc_cho": [], "t_ok": 0.0, "t_roi": 0.0, "roi_toi": ""}
     if popup_luc is None:
         popup_luc = float(ct.get("popup_anh_giay" if loai == "anh" else "popup_video_giay") or 0)
     return kq | await theo_doi_cho(client, serial, package, ct, che_do, t_confirm, ok_luc, hop_ok, popup_luc)
+
+
+NUT_XEM_ADS = r"^(Watch Ads?.*|Free Generate)$"
+XEM_ADS_TAP_TAI = (0.5, 0.932)         # nut co chu ma bounds rong (Compose, AIP893 'Watch Ads (0/2)' o day sheet)
+
+
+async def xem_1_ads(client, serial, package, ct, giay_tim: float = 6.0, toi_da: float = 150.0) -> dict:
+    """-> {t: gio may luc xem xong (0 = khong co sheet), xem: da bam xem ads, ad: thay AdActivity}.
+    Gen ngam khong mua sub (user chot 01/12/2026): bam Confirm / Generate ma app hien sheet xem reward ad (ads_per_*
+    da dat = 1) -> bam xem, cho ad het dem nguoc roi dong, toi khi sheet bien mat. Tra gio may luc xem xong (moc moi
+    cua t_confirm), 0 khi khong co sheet (Premium, app khong co reward) - de nguyen luong cu."""
+    mau = ct.get("nut_xem_ads") or NUT_XEM_ADS
+    het_tim = await may.gio(client, serial) + giay_tim
+    da_bam, so_lan, co_ad = False, 0, False
+    het = await may.gio(client, serial) + toi_da
+    while await may.gio(client, serial) < het:
+        m = await may.nhin(client, serial, package)
+        if m.o("AdActivity"):
+            co_ad = True
+            await fo_flow.dong_ad_dang_che(client, serial, cho=45)
+            continue
+        if m.tim(ct["het_luot"]) is not None or m.o(ct["man_cho"]):
+            return {"t": await may.gio(client, serial) if da_bam else 0.0, "xem": da_bam, "ad": co_ad}
+        nut = m.tim(mau)
+        if nut is not None and so_lan >= 3:
+            await asyncio.sleep(1.0)        # da bam 3 lan (ad no-fill): chi cho app tu di tiep, khong bam them
+            continue
+        if nut is None:
+            if da_bam or await may.gio(client, serial) > het_tim:
+                return {"t": await may.gio(client, serial) if da_bam else 0.0, "xem": da_bam, "ad": co_ad}
+            await asyncio.sleep(0.5)
+            continue
+        if nut.bounds.empty:
+            rong, cao = await device_app.screen_size(client, serial)
+            x, y = ct.get("xem_ads_tap_tai") or XEM_ADS_TAP_TAI
+            await device_app.tap(client, serial, int(rong * float(x)), int(cao * float(y)))
+        else:
+            await bam(client, serial, nut, 0.5)
+        da_bam = True
+        so_lan += 1
+        await asyncio.sleep(4.0)            # cho reward ad mo (high + thuong no-fill co the mat ~7-15s)
+    return {"t": await may.gio(client, serial) if da_bam else 0.0, "xem": da_bam, "ad": co_ad,
+            "khong_fill": so_lan >= 3 and not co_ad}
 
 
 async def _chon_anh_he_thong(client, serial) -> float:

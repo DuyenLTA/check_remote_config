@@ -203,8 +203,10 @@ async def r04(c: Ctx) -> None:
     kq = _can(await tao.tao_quay(c.client, c.serial, c.package, ct, "video", "doi", c.out, "r04"), "R04 tạo video")
     c.nho["video_style"] = kq["style"]
     vao = kq["log_vao"] - kq["t_confirm"] if kq.get("log_vao") else -1
-    so.ghi("GEN-R04-01", "Không có ads thưởng", not kq["ad"] and 0 <= vao < 2.5,
-           f"Confirm → ProcessingActivity sau {_s(vao)}, AdActivity: {'có' if kq['ad'] else 'không'}")
+    if not kq.get("mua_sub_du_phong"):
+        so.ghi("GEN-R04-01", "Hiện ads thưởng", bool(kq.get("xem_ads")) and 0 <= vao < 2.5,
+             f"bấm Tạo video → {'hiện ads thưởng, xem 1 ads' if kq.get('xem_ads') else 'KHÔNG hiện ads thưởng'}, "
+             f"xem xong → màn chờ sau {_s(vao)}")
     ve = kq["log_ra"] - kq["log_vao"] if kq.get("log_ra") else -1
     so.ghi("GEN-R04-01", "Giây 8", 7.5 <= ve <= 8.6 and kq["ra_man"] == "MainActivity",
            f"log START {kq.get('ra_man')} {_s(ve)} sau vào màn chờ")
@@ -341,9 +343,10 @@ async def r05(c: Ctx) -> None:
     a = await tao_anh(c, "doi", kieu="style")          # TC R05: anh I2I (anh tu anh) -> style + anh, khong T2I
     m = await c.nhin()
     bd = may.badge(m, ct)
-    so.ghi("GEN-R05-01", "Cả 2 lần", bool(v["t_cho"] and a["t_cho"]) and not (v["ad"] or a["ad"]),
-           f"video '{v['style']}' rồi ảnh '{a['style']}' (video trước để 2 lượt chạy chồng): cả 2 vào màn chờ, "
-           f"AdActivity: {'có' if v['ad'] or a['ad'] else 'không'}")
+    if not (v.get("mua_sub_du_phong") or a.get("mua_sub_du_phong")):
+        so.ghi("GEN-R05-01", "Cả 2 lần", bool(v["t_cho"] and a["t_cho"]) and bool(v.get("xem_ads") and a.get("xem_ads")),
+             f"video '{v['style']}' rồi ảnh '{a['style']}' (video trước để 2 lượt chạy chồng): vào màn chờ "
+             f"{bool(v['t_cho'])}/{bool(a['t_cho'])}, xem 1 ads thưởng {bool(v.get('xem_ads'))}/{bool(a.get('xem_ads'))}")
     so.ghi("GEN-R05-01", "Badge History = 2", bd == 2, f"về Home sau lượt 2: số trên nút History = {bd}")
     m = await tao.mo_lich_su(c.client, c.serial, c.package, ct)
     o = may.o_lich_su(m, ct) if m else []
@@ -404,8 +407,9 @@ async def r08(c: Ctx) -> None:
         kq = await tao_anh(c, "doi")
         hai.append(kq)
     xong = await _cho_xong(c, hai[0]["t_confirm"], 2, 120)
-    so.ghi("GEN-R08-02", "không qua ads", all(k["t_cho"] and not k["ad"] for k in hai),
-           f"app không có T2I: tạo 2 ảnh I2I, AdActivity: {[k['ad'] for k in hai]}")
+    if not any(k.get("mua_sub_du_phong") for k in hai):
+        so.ghi("GEN-R08-02", "xem 1 ads thưởng", all(k["t_cho"] and k.get("xem_ads") for k in hai),
+             f"tạo 2 ảnh: vào màn chờ {[bool(k['t_cho']) for k in hai]}, xem 1 ads thưởng {[bool(k.get('xem_ads')) for k in hai]}")
     so.ghi("GEN-R08-02", "đúng kết quả", len(xong) == 2 and all(s == "SUCCESS" for _t, s in xong),
            f"GenerationWorker: {[s for _t, s in xong]}")
     kq = await tao_anh(c, "doi")

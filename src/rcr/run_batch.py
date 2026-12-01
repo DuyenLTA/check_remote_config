@@ -280,7 +280,9 @@ async def run_cases(client, baseline, args, runnable, rows, tc_info, log_fn=_noo
             # case thang.
             nen = {k: "true" for k in rc_guards.NEN_ADS if k in baseline.configs}
             # Tab rating: config app can de toi duoc man cua case (rating_gen.yaml `ep_cau_hinh`), key case thang.
-            ep_rating = rating_cong_thuc.ep_cau_hinh(baseline.package) if key.startswith("rating#") else {}
+            # Khong mua sub (user chot 01/12/2026): xem 1 ads moi lan gen + du luot free - chi key app co tren server.
+            ep_rating = ({k: v for k, v in rating_cong_thuc.KHONG_MUA_SUB.items() if k in baseline.configs}
+                         | rating_cong_thuc.ep_cau_hinh(baseline.package)) if key.startswith("rating#") else {}
             if ep_rating:
                 log_fn("  ép điều kiện tab rating: " + ", ".join(f"{k}={v}" for k, v in ep_rating.items()))
             runs = [nen | ep_rating | dict(luot) | them for luot in chosen["runs"]]
