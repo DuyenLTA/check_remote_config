@@ -100,7 +100,8 @@ class BuildBot(discord.Client):
             return
         asyncio.create_task(self.worker())
         asyncio.create_task(bot_keo_sprint.vong_lap(self))   # bug log luc chua co sprint -> keo vao sprint moi
-        asyncio.create_task(bot_cho_publish.vong_lap(self, OUT))   # report chua co artifact -> thay link khi publish
+        # Khong chay vong publish / tu mo lai phien `rcr-publish` nua: report HTML dinh kem tin goc, can artifact thi
+        # user tu goi /publish-report (user chot 01/12/2026, phien /loop ton token).
         asyncio.create_task(bot_don_forum_chu_nhat.vong_lap(self))   # Chu nhat xoa bai build cu o qa-builds
         asyncio.create_task(bot_don_forum_theo_plan.vong_lap(self))  # plan tuan ghi Released -> xoa bai cua app
 

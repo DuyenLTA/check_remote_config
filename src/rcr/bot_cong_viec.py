@@ -13,7 +13,7 @@ import sys
 import time
 from pathlib import Path
 
-from . import ad_units_sheet, bot_cho_publish, bot_tien_trinh, build_ma_app, tc_source
+from . import ad_units_sheet, bot_tien_trinh, build_ma_app, tc_source
 from . import bot_jira_rest as jira_rest
 from .models import RcError
 
@@ -99,7 +99,10 @@ def tin_hoi(c: dict) -> str:
 
 
 def file_report(kq: dict, out_dir: Path) -> Path | None:
-    """File HTML cua luot KHONG co link artifact -> dua vao hang cho publish (bot_cho_publish), khong dinh kem.
+    """File HTML cua luot (khong phai link artifact) -> bot dinh kem vao tin goc ket qua.
+
+    Workflow khong tu publish artifact nua (user chot 01/12/2026: phien publish `/loop` ton token); can link thi
+    user tu goi `/publish-report`.
 
     `link` do Claude ghi -> chi nhan file .html nam trong `out_dir`, khong dinh kem file bat ky.
     """
@@ -127,8 +130,8 @@ def tin_ket_qua(c: dict, kq: dict, dinh_kem: Path | None = None) -> str:
     if kq.get("link", "").startswith("https://"):
         dong.append(f"Report: {kq['link']}")
     elif dinh_kem:
-        # Khong dinh kem HTML nua (user 10-11/11/2026): phien publish thay dong nay bang link (bot_cho_publish).
-        dong.append(bot_cho_publish.CHO)
+        # Report HTML dinh kem ngay tin nay; workflow khong tu publish artifact (user chot 01/12/2026).
+        dong.append(f"📄 Report: file `{Path(dinh_kem).name}` đính kèm")
     elif kq.get("link"):
         dong.append(f"Report trên máy chạy bot: `{kq['link']}`")
     if kq.get("phut") is not None:
@@ -152,7 +155,7 @@ def tin_bug(bugs: list[dict], chon: list[int] | None = None, c: dict | None = No
     if link.startswith("https://"):              # duong dan file tren may thi QA khong mo duoc
         dong.append(f"📄 [Mở report]({link})")
     elif link.lower().endswith(".html"):         # publish hong -> bot dinh kem file report vao tin nay
-        dong.append(f"📄 Report: file `{link.replace(chr(92), '/').rsplit('/', 1)[-1]}` đính kèm (chưa publish được artifact)")
+        dong.append(f"📄 Report: file `{link.replace(chr(92), '/').rsplit('/', 1)[-1]}` đính kèm ở tin gốc")
     for i, b in enumerate(bugs):
         dau = "☑" if chon and i in chon else "☐"
         muc = f" · {b['muc_do']}" if b.get("muc_do") else ""

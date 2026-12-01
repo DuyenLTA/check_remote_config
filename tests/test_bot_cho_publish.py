@@ -27,11 +27,11 @@ def test_them_khong_trung_va_xong_ghi_link(tmp_path):
         cp.xong(tmp_path, "khong-co", "https://claude.ai/artifact/abc")
 
 
-def test_tin_ket_qua_khong_noi_dinh_kem_ma_ghi_dang_publish(tmp_path):
+def test_tin_ket_qua_ghi_report_dinh_kem_khong_cho_publish(tmp_path):
+    """Luat 01/12/2026: workflow khong tu publish artifact -> tin ket qua ghi file report dinh kem, khong dong CHO."""
     kq = {"trang_thai": "XONG", "tom_tat": "xong", "link": str(tmp_path / "r.html")}
     chu = bot_cong_viec.tin_ket_qua({"ma": "AIP893", "version": "2.5.0", "ten": "Slideshow", "package": "a.b"}, kq, tmp_path / "r.html")
-    assert cp.CHO in chu and "đính kèm" not in chu
-    assert cp.thay_link(chu, "https://claude.ai/artifact/abc").count("Report: https://claude.ai/artifact/abc") == 1
+    assert "`r.html` đính kèm" in chu and cp.CHO not in chu
 
 
 class _Embed:
