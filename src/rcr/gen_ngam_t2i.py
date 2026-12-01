@@ -31,10 +31,19 @@ async def bat_dau(client, serial, package, ct, ve_home, co_prompt: bool = True) 
     `ve_home(...)` = ham ve Home cua gen_ngam_tao (truyen vao de tranh import vong)."""
     cf = ct["t2i"]
     m = await ve_home(client, serial, package, ct, "tab_home")
-    nut_mo = m.tim(cf["mo"])
-    if nut_mo is None:
-        return {"loi": f"Home không có nút mở T2I ({cf['mo']})"}
-    await device_app.tap(client, serial, *nut_mo.bounds.center)
+    if cf.get("mo_buoc"):
+        # Mo man T2I bang buoc lai IAA (AIP933 Hypix: the "Text to Image Generate" nam trong carousel tu xoay ~4s ->
+        # buoc `tap` + `vua_hien` / `sau_chu` cua rating_cong_thuc moi bam trung).
+        from . import iaa_lai
+        log: list[str] = []
+        for b in cf["mo_buoc"]:
+            if not await iaa_lai.buoc(client, serial, package, b, log):
+                return {"loi": f"không mở được màn T2I: {'; '.join(log[-2:])}"}
+    else:
+        nut_mo = m.tim(cf["mo"])
+        if nut_mo is None:
+            return {"loi": f"Home không có nút mở T2I ({cf['mo']})"}
+        await device_app.tap(client, serial, *nut_mo.bounds.center)
     m = await may.cho(client, serial, package, lambda x: x.tim(cf["o"]) is not None or x.tim(r"^\d+/\d+$") is not None, 15.0)
     if m is None:
         return {"loi": "bấm mở T2I không tới màn nhập prompt"}

@@ -108,3 +108,25 @@ def test_tao_ad_khong_fill_thi_mua_sub_du_phong_roi_tao_lai(monkeypatch):
     monkeypatch.setattr(tao, "dam_bao_premium", premium)
     kq = asyncio.run(tao.tao(None, "s", "p", CT, "anh"))
     assert len(lan) == 2 and kq["t_cho"] == 5.0 and kq["mua_sub_du_phong"]
+
+
+def test_ad_kep_co_reward_granted_thi_dong_ngay(monkeypatch):
+    lenh = []
+
+    class _Client:
+        async def shell(self, serial, *a):
+            lenh.append(a)
+            return "", "", 0
+
+    async def focus(*a):
+        return "p", "MainActivity"
+    monkeypatch.setattr(tao.device_app, "focus", focus)
+    async def ngu(*a):
+        return None
+    monkeypatch.setattr(tao.asyncio, "sleep", ngu)
+    m = _Man("AdActivity", chu=["Ad 2 of 2", "Reward granted"])
+    m.nodes = []
+    assert asyncio.run(tao._dong_ad_khi_da_thuong(_Client(), "s", m))
+    assert ("input", "keyevent", "KEYCODE_BACK") in lenh
+    chua = _Man("AdActivity", chu=["Ad 1 of 2", "Next Ad"])
+    assert not asyncio.run(tao._dong_ad_khi_da_thuong(_Client(), "s", chua))

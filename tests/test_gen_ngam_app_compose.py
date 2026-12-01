@@ -45,6 +45,11 @@ def test_ten_man_ao_theo_chu_khong_theo_desc():
     assert may.ten_man_ao(picker, P) == "PhotoPicker"
 
 
+def test_reward_ad_trong_package_app_giu_ten_adactivity():
+    ad = may.Man(0, P, "AdActivity", [_n("Ad 1 of 2", b=(21, 57, 300, 120)), _n("Reward granted", b=(660, 57, 1000, 120))])
+    assert may.ten_man_ao(ad, P) == "AdActivity"           # khong doi thanh ManKhac -> xem_1_ads cho ad xong roi dong
+
+
 def test_app_nhieu_activity_giu_ten_that():
     may.MAN_THEO_CHU.clear()
     m = may.Man(0, P, "ProcessingActivity", [_n("Result", b=(1, 1, 50, 50))])

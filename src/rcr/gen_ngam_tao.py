@@ -42,6 +42,9 @@ async def dong_rate(client, serial, package, ct, man=None) -> bool:
     if x is None:
         return False
     await bam(client, serial, x, 1.2)
+    # Cho popup bien mat han: con trong cay UI them mot nhip ma vong sau bam "Close" lan nua thi trung nut ben duoi
+    # (AIP933 Hypix 01/12/2026: mui ten tren the carousel Home cung desc "Close" -> mo tinh nang + PhotoPicker).
+    await may.cho(client, serial, package, lambda x2: not x2.tim(ct["rate"]), 4.0)
     return True
 
 
@@ -105,6 +108,11 @@ async def ve_main(client, serial, package, ct) -> may.Man:
     da_lai_fo = False
     for _ in range(6):
         m = await may.nhin(client, serial, package)
+        if m.pkg != package and rating_cong_thuc.TRINH_CHON_RE.search(f"{m.pkg} {m.act}"):
+            # Trinh chon anh he thong nam CHUNG task voi app (AIP933 Hypix 01/12/2026: luot truoc hong giua chung de lai
+            # PhotoPicker) -> mo lai app van ra trinh chon; BACK de dong no.
+            await back(client, serial)
+            continue
         if m.pkg != package:
             await device_app.launch(client, serial, package)
             await asyncio.sleep(2.5)
@@ -127,7 +135,12 @@ async def ve_main(client, serial, package, ct) -> may.Man:
 
 
 def dang_o_tab(m: may.Man, ct: dict, tab: str) -> bool:
-    """Tab Image / Video Studio: tieu de cung chu voi nut tab, nam o dau man (nut tab nam o day man)."""
+    """Tab Image / Video Studio: tieu de cung chu voi nut tab, nam o dau man (nut tab nam o day man).
+    App khai `tab_dau_hieu: {tab: {co: regex, khong: regex}}` (AIP933 Hypix: tab khong co tieu de, chi khac nhau o noi
+    dung) thi nhan tab theo chu dac trung do."""
+    dh = (ct.get("tab_dau_hieu") or {}).get(tab)
+    if dh:
+        return m.tim(dh["co"]) is not None and not (dh.get("khong") and m.tim(dh["khong"]) is not None)
     if tab == "tab_home":
         return m.o(ct["man_home"]) and not any(n.bounds.top < 400 for n in m.tat_ca(ct["tab_anh"] + "|" + ct["tab_video"]))
     return any(n.bounds.top < 400 for n in m.tat_ca(ct[tab]))
@@ -239,10 +252,14 @@ async def _tao_mot_lan(client, serial, package, ct, loai: str, che_do: str = "do
         return {"loi": f"không vào được tab {'tạo ảnh' if loai == 'anh' else 'tạo video'} ({m.act})"}
     the = [n for n in m.nodes if n.content_desc and not n.text and n.bounds.bottom - n.bounds.top > 300
            and n.bounds.top > 250]
+    if not the and ct.get("the_style"):
+        # The style khong co desc / chu rieng (AIP933 Hypix): neo theo nhan tren the ("HOT" / "TRENDING"), bam nhan la
+        # bam the.
+        the = [n for n in m.tat_ca(ct["the_style"]) if 250 < n.bounds.top < 1800]
     the.sort(key=lambda n: (n.bounds.top, n.bounds.left))
     if len(the) < style:
         return {"loi": f"không thấy thẻ style thứ {style} ở tab {loai}"}
-    ten = the[style - 1].content_desc
+    ten = the[style - 1].content_desc or f"thẻ style {style} ({the[style - 1].text})"
     await bam(client, serial, the[style - 1], 0.5)
     m = await may.cho(client, serial, package, lambda x: x.o(ct["man_chon_anh"]) or x.o("AdActivity"), CHO_MAN)
     if m is None or not m.o(ct["man_chon_anh"]):
@@ -283,23 +300,32 @@ async def xem_1_ads(client, serial, package, ct, giay_tim: float = 6.0, toi_da: 
     cua t_confirm), 0 khi khong co sheet (Premium, app khong co reward) - de nguyen luong cu."""
     mau = ct.get("nut_xem_ads") or NUT_XEM_ADS
     het_tim = await may.gio(client, serial) + giay_tim
-    da_bam, so_lan, co_ad = False, 0, False
+    da_bam, so_lan, co_ad, t_ad, t_thuong = False, 0, False, 0.0, 0.0
     het = await may.gio(client, serial) + toi_da
     while await may.gio(client, serial) < het:
         m = await may.nhin(client, serial, package)
         if m.o("AdActivity"):
+            if not co_ad:
+                t_ad = await may.gio(client, serial)
             co_ad = True
-            await fo_flow.dong_ad_dang_che(client, serial, cho=45)
+            if m.tim(DA_THUONG) is not None and not t_thuong:
+                t_thuong = m.t          # app bat dau tao + dem gio man cho tu luc nhan thuong, khong phai luc dong ad
+            if await _dong_ad_khi_da_thuong(client, serial, m):
+                continue
+            if await may.gio(client, serial) - t_ad > 60:
+                await fo_flow.dong_ad_dang_che(client, serial, cho=45)     # ad khong bao "Reward granted"
+            else:
+                await asyncio.sleep(0.5)
             continue
         if m.tim(ct["het_luot"]) is not None or m.o(ct["man_cho"]):
-            return {"t": await may.gio(client, serial) if da_bam else 0.0, "xem": da_bam, "ad": co_ad}
+            return {"t": (t_thuong or await may.gio(client, serial)) if da_bam else 0.0, "xem": da_bam, "ad": co_ad}
         nut = m.tim(mau)
         if nut is not None and so_lan >= 3:
             await asyncio.sleep(1.0)        # da bam 3 lan (ad no-fill): chi cho app tu di tiep, khong bam them
             continue
         if nut is None:
             if da_bam or await may.gio(client, serial) > het_tim:
-                return {"t": await may.gio(client, serial) if da_bam else 0.0, "xem": da_bam, "ad": co_ad}
+                return {"t": (t_thuong or await may.gio(client, serial)) if da_bam else 0.0, "xem": da_bam, "ad": co_ad}
             await asyncio.sleep(0.5)
             continue
         if nut.bounds.empty:
@@ -311,8 +337,31 @@ async def xem_1_ads(client, serial, package, ct, giay_tim: float = 6.0, toi_da: 
         da_bam = True
         so_lan += 1
         await asyncio.sleep(4.0)            # cho reward ad mo (high + thuong no-fill co the mat ~7-15s)
-    return {"t": await may.gio(client, serial) if da_bam else 0.0, "xem": da_bam, "ad": co_ad,
+    return {"t": (t_thuong or await may.gio(client, serial)) if da_bam else 0.0, "xem": da_bam, "ad": co_ad,
             "khong_fill": so_lan >= 3 and not co_ad}
+
+
+DA_THUONG = r"^Reward granted$"
+
+
+async def _dong_ad_khi_da_thuong(client, serial, m: may.Man) -> bool:
+    """Reward ad kep ("Ad 1 of 2" / "Ad 2 of 2"): co "Reward granted" la da nhan thuong -> bam X dong NGAY, khong cho
+    ad thu 2 chay het (user chot 01/12/2026). App bat dau tao tu luc nhan thuong va dem gio man cho tu do (AIP933:
+    worker start ~ luc "Reward granted"), cho ad het dem nguoc 12-40s la man cho bi an mat / popup giay 12 do hut.
+    -> True khi da dong (hoac da thu dong), False khi chua nhan thuong."""
+    if m.tim(DA_THUONG) is None:
+        return False
+    from . import fo_steps
+    nut = fo_steps.find_close_ad(m.nodes, cho_dem_nguoc=False)
+    if nut is not None:
+        await device_app.tap(client, serial, *nut.bounds.center)
+    else:
+        await client.shell(serial, "input", "keyevent", "KEYCODE_BACK")
+    for _ in range(8):                  # AdActivity con focus ~1s sau khi dong: doi han, tranh BACK them lan nua
+        await asyncio.sleep(0.5)
+        if "AdActivity" not in (await device_app.focus(client, serial))[1]:
+            break
+    return True
 
 
 async def _chon_anh_he_thong(client, serial) -> float:
@@ -325,8 +374,14 @@ async def _chon_anh_he_thong(client, serial) -> float:
         await asyncio.sleep(1.0)
     else:
         return 0.0
+    t_anh = await may.gio(client, serial)
     await bam(client, serial, anh, 1.0)
     for _ in range(4):
+        _pkg, act = await device_app.focus(client, serial)
+        if not rating_cong_thuc.TRINH_CHON_RE.search(act or "") and not rating_cong_thuc.TRINH_CHON_RE.search(_pkg or ""):
+            # Trinh chon 1 anh (AIP933 Hypix, Pixel 4 01/12/2026): bam anh la dong ngay, khong co nut Done -> moc
+            # Confirm = luc bam anh.
+            return t_anh
         nodes = ui_dump.parse_dump(await ui_dump.dump(client, serial))
         nut = next((n for n in nodes if rating_cong_thuc.XAC_NHAN_ANH_RE.match(n.text or "") and not n.bounds.empty), None)
         if nut is not None:

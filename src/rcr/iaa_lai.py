@@ -354,17 +354,24 @@ async def _co_man(client, serial: str) -> tuple[int, int]:
     return (int(m[-1][0]), int(m[-1][1])) if m else (1080, 2400)
 
 
+CHO_SAU_BAM_CUOI = 25.0   # giay cho app tu di tiep sau lan bam "Watch Ads" cuoi ma reward khong mo
+
+
 async def _xem_ads_chu(client, serial: str, package: str, b: dict, log: list[str]) -> bool:
     het = time.monotonic() + float(b.get("toi_da", 150))
     rong, cao = await _co_man(client, serial)
     bam_khong_mo = 0
+    lan_bam_cuoi = 0.0
     while time.monotonic() < het:
         _pkg, act = await device_app.focus(client, serial)
         if "AdActivity" in (act or ""):
             bam_khong_mo = 0
             log.append(await fo_flow.dong_ad_dang_che(client, serial, cho=45) or "chờ ad hết giờ")
             continue
-        if bam_khong_mo >= rating_cong_thuc.BAM_KHONG_MO_TOI_DA:
+        # Reward high + thuong deu no-fill mat ~7-15s, sau do app co the tu cho di tiep (vao loading): bam du so lan
+        # thi van cho them CHO_SAU_BAM_CUOI giay xem `toi_chu` co hien khong roi moi ket luan "khong fill".
+        if (bam_khong_mo >= rating_cong_thuc.BAM_KHONG_MO_TOI_DA
+                and time.monotonic() - lan_bam_cuoi >= CHO_SAU_BAM_CUOI):
             log.append(rating_cong_thuc.KHONG_FILL_THUONG)
             return False
         nodes = await rating_cong_thuc._nodes(client, serial, package)
@@ -376,6 +383,8 @@ async def _xem_ads_chu(client, serial: str, package: str, b: dict, log: list[str
             log.append("xem ads xong")
             return True
         nut = next((n for n in nodes if rating_cong_thuc._khop(n, b["xem_ads_chu"])), None)
+        if nut is not None and bam_khong_mo >= rating_cong_thuc.BAM_KHONG_MO_TOI_DA:
+            nut = None                                # da bam du lan: chi cho app tu di tiep, khong bam them
         if nut is not None:
             if nut.bounds.empty and b.get("tap_tai"):
                 x, y = (int(rong * float(b["tap_tai"][0])), int(cao * float(b["tap_tai"][1])))
@@ -387,6 +396,7 @@ async def _xem_ads_chu(client, serial: str, package: str, b: dict, log: list[str
             log.append(f"bấm {nut.text or nut.content_desc}")
             await device_app.tap(client, serial, x, y)
             bam_khong_mo += 1
+            lan_bam_cuoi = time.monotonic()
             await asyncio.sleep(4.0)
             continue
         await asyncio.sleep(rating_cong_thuc.NHIP)

@@ -1376,6 +1376,32 @@ khuon:
           - back: 1
           - dong_ad: 8
           - cho: 4
+      - ten: Image to Video gen (reward, loading, native result dùng chung màn gen video)
+        buoc:
+          - ve_chu: "^Explore styles$"
+            tab: "^Image Studio$"
+          - dong_neu_co: "^(Close|Close sheet)$"
+          - tap: "^Video Studio$"
+          - cho: 2
+          - vuot_xuong: 2
+          - tap: "^Image to Video$"
+          - dong_ad: 6
+          - cho_chu: "^Tap to upload a photo$"
+          - tap: "^Tap to upload a photo$"
+          - chon_anh: true
+          - tap_neu_co: "^Confirm( \\(\\d+/\\d+\\))?$"
+          - cho: 4
+          - nhap: "a cat walking in space"
+            o: "^e\\.g\\. Turn me into"
+          - tap: "^Generate$"
+          - xem_ads_chu: "^(Watch Ads.*|Free Generate)$"
+            tap_tai: [0.5, 0.932]
+            toi_chu: "^\\d{1,3}%$"
+            dung_neu: "(Daily Free limit Reached|Daily Limit Reached|Today.s Free limit Reached)"
+            toi_da: 300
+          - cho_chu: "^(Result|Back to Home|Explore styles)$"
+            toi_da: 400
+          - cho: 10
       - ten: Style ở Home (inter style 1 lần/session, back từ upload không inter back)
         buoc:
           - mo_lai: "MainActivity"      # session moi: inter style 1 lan/session
