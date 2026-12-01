@@ -83,14 +83,18 @@ def ten_man_ao(m: Man, package: str) -> str:
         return m.act
     if m.pkg and m.pkg != package and TRINH_CHON_RE.search(m.pkg):
         return "PhotoPicker"
-    if m.pkg != package:
+    if m.pkg != package or AD_RE.search(f".{m.act}"):
+        # Reward ad (AdActivity) chay trong package app: giu ten that de xem_1_ads / theo_doi_cho cho ad xong roi dong
+        # (AIP933 01/12/2026: doi thanh "ManKhac" -> tool tuong xem xong, ad dung o "Reward granted" ca luot).
         return m.act
     chu = [n.text for n in m.nodes if n.text and not n.bounds.empty]
     ten = next((ten for ten, mau in MAN_THEO_CHU.items() if any(re.search(mau, s) for s in chu)), "")
     if ten:
         return ten
-    if THANH_TAB and m.nodes and not any(re.search(THANH_TAB[0], n.text) and n.bounds.top > 1500
-                                         for n in m.nodes if n.text and not n.bounds.empty):
+    # Thanh tab duoi: xet ca chu lan desc cua nut tab (AIP933 Hypix 01/12/2026: o tab Home chu tab bounds rong, chi
+    # nut co desc "AI Generate" la co toa do -> chi xet chu thi Home bi coi la "ManKhac", ve_main BACK mai).
+    if THANH_TAB and m.nodes and not any(re.search(THANH_TAB[0], s or "") and n.bounds.top > 1500
+                                         for n in m.nodes if not n.bounds.empty for s in (n.text, n.content_desc)):
         return "ManKhac"
     return m.act
 
@@ -137,7 +141,7 @@ async def gio(client, serial: str) -> float:
 
 async def nhin(client, serial: str, package: str) -> Man:
     from .adb_parsers import AdbError
-    for lan in range(5):
+    for lan in range(8):
         t = await gio(client, serial)
         try:
             xml = await ui_dump.dump(client, serial)
@@ -145,9 +149,9 @@ async def nhin(client, serial: str, package: str) -> Man:
         except AdbError:
             # uiautomator thinh thoang khong ghi file dump ("No such file", Pixel 6) hoac khong cho duoc man dung yen
             # ("could not get idle state", Pixel 4 luc anh dong) -> nhin lai cham dan, dung chet ca nhom.
-            if lan == 4:
+            if lan == 7:
                 raise
-            await asyncio.sleep(0.5 + lan)
+            await asyncio.sleep(0.5 + min(lan, 3))
     pkg, act = await device_app.focus(client, serial)
     m = Man(t, pkg, (act or "").rsplit(".", 1)[-1], ui_dump.app_nodes(ui_dump.parse_dump(xml), package))
     them_nut_ao(m, package)

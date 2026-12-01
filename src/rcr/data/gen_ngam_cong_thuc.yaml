@@ -46,7 +46,7 @@ khuon_chung:
   o_dang_tao: "^Generating(?:\\.*|…)$"
   o_moi: "^New$"
   o_loi: "^Failed$"
-  het_luot: "Daily [Ll]imit [Rr]eached"
+  het_luot: "Daily [Ll]imit [Rr]eached|hit the free limit for today"
   het_luot_dong: "^Back to Home$"
   luu: "^(Download in HD|Download)$"
   da_luu: "^(Saved|Saved to your device)$"
@@ -153,7 +153,40 @@ photoslideshow.videoslideshow.addimage.photogen:
   push_xong: "creation is ready|almost here"
 com.ai.videogenerator.photocreator.aiart:
   # AIP933 Hypix 2.3.0 (do 23/11/2026 Samsung A13): RC paywall_placement mac dinh off -> Home khong co nut PRO, FO
-  # khong co man Billing, khong mua duoc goi test. Dat paywall_placement=home moi nhom thi Home co nut chu PRO.
-  # Chu tren man dung khuon chung.
+  # khong co man Billing, khong mua duoc goi test. Dat paywall_placement=home moi nhom thi Home co nut chu PRO (de mua
+  # sub du phong khi ad thuong khong fill; 01/12/2026 Play tra 0 san pham creatorhub.vip.* - mua khong duoc).
+  # Do tren Pixel 4 Android 12 01/12/2026: app Compose (moi man chung AIP933MainActivity). Thanh duoi 3 tab "AI Generate"
+  # (Home, co "Hi dear" + "Hypix") / "AI Photos" / "AI Videos" - nut tab co desc + toa do, chu tab bounds rong; tab
+  # KHONG co tieu de o dau man -> nhan theo noi dung (`tab_dau_hieu`). The style (hang "AI Film Filter" / "AI Film
+  # Video") khong co chu / desc, chi co nhan "HOT" / "TRENDING" tren the (`the_style`). Bam the style mo PhotoPicker
+  # chon 1 anh (bam anh la dong) -> sheet "Watch Ads (0/N)" + "Unlock Now" -> xem ads -> man cho "<n>%". T2I: the
+  # "Text to Image Generate" trong carousel tu xoay o tab AI Photos -> o "A pretty girl...", hang style duoi
+  # "Image style" (the co desc ten style), nut "Generate".
+  tab_home: "^AI Generate$"
+  tab_anh: "^AI Photos$"
+  tab_video: "^AI Videos$"
+  tab_dau_hieu:
+    tab_home: {co: "^Hi dear$"}
+    tab_anh: {co: "^AI Film Filter$", khong: "^Hi dear$"}
+    tab_video: {co: "^AI Film Video$"}
+  the_style: "^(HOT|TRENDING|NEW)$"
+  man_theo_chu:
+    ProcessingScreen: '^\d{1,3}%$|^Taking you to Home in'
+    ResultScreen: "^Result$"
+    HistoryScreen: "^History$"
+  t2i:
+    mo_buoc:
+      - dong_neu_co: "^(Close|Close sheet)$"
+      - tap: "^AI Photos$"
+      - tap: '^Text to Image\sGenerate$'
+        vua_hien: true
+        sau_chu: "^Text to Image$"
+        dong_sau_back: "^Close$"
+        vuot_neu_vang: '\sGenerate$'
+        toi_da: 150
+      - dong_ad: 6
+    o: "^A pretty girl"
+    style_duoi: "^Image style$"
+    nut: "^Generate$"
   rc_them:
     paywall_placement: home

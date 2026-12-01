@@ -679,3 +679,42 @@ def test_tap_vua_hien_bam_khi_carousel_dung_yen(monkeypatch):
     b = {"tap": r"^Image to Image\sGenerate$", "vua_hien": True, "toi_da": 60}
     assert asyncio.run(rating_cong_thuc._mot_buoc(C(), "S", P, b, []))
     assert st["tap"] == [4]                           # dump 1 t=2.5 ... dump 4 t=10 (o yen 7.5s >= 6s) -> bam
+
+
+def test_xem_ads_chu_reward_khong_fill_app_tu_vao_loading_thi_di_tiep(monkeypatch):
+    """AIP919 Pixel 7 30/11/2026: bam "Watch Ads" lan 2, reward high + thuong no-fill mat ~7s roi app tu vao loading
+    ("37%"). Tool cu bo cuoc ngay sau 4s -> doan gen HONG, khong toi man Result. Phai cho them roi moi ket luan."""
+    import asyncio
+    from rcr import device_app, iaa_lai, rating_cong_thuc
+    from rcr.ui_dump import Bounds, DeviceNode
+    P = "p.app"
+    st = {"vong": 0, "tap": 0}
+
+    def n(chu):
+        return DeviceNode("0", "", "android.widget.TextView", chu, "", Bounds(100, 2000, 900, 2100), True, True, True,
+                          P, None, 0)
+
+    async def nodes(c, s, p):
+        st["vong"] += 1
+        return [n("37%")] if st["tap"] >= 2 and st["vong"] > 4 else [n("Watch Ads (1/2)")]
+
+    async def tap(c, s, x, y):
+        st["tap"] += 1
+
+    async def focus(c, s):
+        return (P, "MainActivity")
+
+    async def ngu(*_a):
+        return None
+
+    class C:
+        async def shell(self, serial, *a):
+            return ("Physical size: 1080x2400", "", 0)
+    monkeypatch.setattr(rating_cong_thuc, "_nodes", nodes)
+    monkeypatch.setattr(device_app, "tap", tap)
+    monkeypatch.setattr(device_app, "focus", focus)
+    monkeypatch.setattr(asyncio, "sleep", ngu)
+    b = {"xem_ads_chu": "^Watch Ads.*$", "toi_chu": "^\d{1,3}%$", "toi_da": 5}
+    log: list[str] = []
+    assert asyncio.run(iaa_lai._xem_ads_chu(C(), "S", P, b, log))
+    assert st["tap"] == 2 and log[-1] == "xem ads xong"
