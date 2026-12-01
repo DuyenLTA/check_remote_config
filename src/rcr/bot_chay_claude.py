@@ -164,7 +164,7 @@ PROMPT = (
     "Sua tool giua luot: chi chay test cua file vua sua (pytest tests/test_<file>.py), KHONG chay ca bo test - "
     "may dung im trong luc cho.\n"
     "Dong CUOI cung cua cau tra loi phai dung mau (mot dong JSON):\n"
-    'KET_QUA: {{"trang_thai": "XONG|DUNG|LOI", "link": "<link artifact claude.ai neu publish duoc, khong thi duong dan TUYET DOI file report .html>", '
+    'KET_QUA: {{"trang_thai": "XONG|DUNG|LOI", "link": "<duong dan TUYET DOI file report .html - KHONG publish artifact, bot dinh kem file>", '
     '"tom_tat": "<tieng Viet, toi da 300 ky tu: so PASS/FAIL hoac ly do dung>", '
     '"bugs": [{{"case": "<ma case>", "tieu_de": "<tom tat bug>", "precondition": "<config/user state>", '
     '"buoc": "<buoc tai hien>", "expected": "<dong Expected>", "thuc_te": "<so do that>", '
@@ -182,7 +182,7 @@ PROMPT_VERIFY = (
     "tren (bo TC mac dinh), bo muc 3c (check ID ads), van ra lai FAIL theo muc 5d. Khong co nguoi ngoi truoc may: gap diem "
     "can nguoi quyet thi dung. Khong commit/push. KHONG doc/sua/log Jira - bot tu lam theo verdict.\n"
     "Dong CUOI cung cua cau tra loi phai dung mau (mot dong JSON):\n"
-    'KET_QUA: {{"trang_thai": "XONG|DUNG|LOI", "link": "<link artifact claude.ai neu publish duoc, khong thi duong dan TUYET DOI file report .html>", '
+    'KET_QUA: {{"trang_thai": "XONG|DUNG|LOI", "link": "<duong dan TUYET DOI file report .html - KHONG publish artifact, bot dinh kem file>", '
     '"tom_tat": "<tieng Viet co dau, toi da 300 ky tu>", '
     '"cases": [{{"case": "<ma case dung nhu tren>", "verdict": "PASS|FAIL|BLOCKED|NEEDS_HUMAN|KHONG_ON_DINH", '
     '"thuc_te": "<so do that, tieng Viet co dau>"}}]}}\n'
@@ -207,7 +207,7 @@ PROMPT_VERIFY_IAA = (
     "muc 5d. Khong co nguoi ngoi truoc may: gap diem can nguoi quyet thi dung. Khong commit/push. KHONG doc/sua/log "
     "Jira - bot tu lam theo verdict.\n"
     "Dong CUOI cung cua cau tra loi phai dung mau (mot dong JSON):\n"
-    'KET_QUA: {{"trang_thai": "XONG|DUNG|LOI", "link": "<link artifact claude.ai neu publish duoc, khong thi duong dan TUYET DOI file report .html>", '
+    'KET_QUA: {{"trang_thai": "XONG|DUNG|LOI", "link": "<duong dan TUYET DOI file report .html - KHONG publish artifact, bot dinh kem file>", '
     '"tom_tat": "<tieng Viet co dau, toi da 300 ky tu>", '
     '"cases": [{{"case": "<ma case dung nhu tren>", "verdict": "PASS|FAIL|BLOCKED|NEEDS_HUMAN|KHONG_ON_DINH", '
     '"thuc_te": "<so do that, tieng Viet co dau>"}}]}}\n'
@@ -224,7 +224,7 @@ PROMPT_VERIFY_CHECKLIST = (
     "Khong co nguoi ngoi truoc may: gap diem can nguoi quyet thi dung. Khong commit/push. KHONG doc/sua/log Jira - bot tu lam "
     "theo verdict.\n"
     "Dong CUOI cung cua cau tra loi phai dung mau (mot dong JSON), moi ma dong mot phan tu trong `cases`:\n"
-    'KET_QUA: {{"trang_thai": "XONG|DUNG|LOI", "link": "<link artifact claude.ai neu publish duoc, khong thi duong dan TUYET DOI file report .html>", '
+    'KET_QUA: {{"trang_thai": "XONG|DUNG|LOI", "link": "<duong dan TUYET DOI file report .html - KHONG publish artifact, bot dinh kem file>", '
     '"tom_tat": "<tieng Viet co dau, toi da 300 ky tu>", '
     '"cases": [{{"case": "<ma dong dung nhu tren>", "verdict": "PASS|FAIL|NEEDS_HUMAN", '
     '"thuc_te": "<so do that, tieng Viet co dau>"}}]}}\n'
@@ -235,7 +235,7 @@ TIMEOUT_VERIFY_CHECKLIST = KHONG_GIOI_HAN
 # Check sub Android (/check-sub): ca bo 45 TC, moi lan quay lai "chua mua" phai cho het mot chu ky test (~5 phut).
 DUOI_KET_QUA = (
     "Dong CUOI cung cua cau tra loi phai dung mau (mot dong JSON):\n"
-    'KET_QUA: {{"trang_thai": "XONG|DUNG|LOI", "link": "<link artifact claude.ai neu publish duoc, khong thi duong dan TUYET DOI file report .html>", '
+    'KET_QUA: {{"trang_thai": "XONG|DUNG|LOI", "link": "<duong dan TUYET DOI file report .html - KHONG publish artifact, bot dinh kem file>", '
     '"tom_tat": "<tieng Viet co dau, toi da 300 ky tu: so PASS/FAIL/CAN_TEST_TAY hoac ly do dung>", '
     '"bugs": [{{"case": "sub#<so TC>", "tieu_de": "<tom tat bug>", "precondition": "<trang thai tai khoan / app>", '
     '"buoc": "<buoc tai hien>", "expected": "<dong Expected>", "thuc_te": "<so do that>", '

@@ -283,7 +283,7 @@ không viết "bạn tự mở app xem".
    - **Không nối qua `| head`/`| tail`** (pipe đóng sớm, mất lần chấm) — đẩy ra file rồi đọc.
    - Hạ PASS giả: `--ket NEEDS_HUMAN`. Đo tay **đã tạo được** precondition mà tool không tạo được: thêm
      `--dieu-kien-dat "<cách tạo>"`.
-   - User báo **đã sửa TC** → tải lại sheet, chấm lại **và** sửa câu kỳ vọng `lines[].e` theo TC mới, publish vào link cũ,
+   - User báo **đã sửa TC** → tải lại sheet, chấm lại **và** sửa câu kỳ vọng `lines[].e` theo TC mới, dựng lại report HTML,
      báo qa-auto — không hỏi.
 
 ## 5c. Rà PASS giả TRƯỚC khi báo — bắt buộc
@@ -304,7 +304,7 @@ không viết "bạn tự mở app xem".
 cd <repo> && <bin>/rcr-check --package <pkg> --tc "<link>" --case <key,key> --gop out/run-x.luot.json \
   --report out/run-x-gop.html --app-label "<tên> <ver>"
 ```
-Đừng tự viết Python gộp record. Publish đè **cùng link**.
+Đừng tự viết Python gộp record. Report đã từng publish (user bảo) thì publish đè **cùng link**.
 
 ## 5d. Rà FAIL giả TRƯỚC khi báo — bắt buộc
 
@@ -350,10 +350,10 @@ cd <repo> && <bin>/rcr-check --package <pkg> --tc "<link>" --case <key,key> --go
 Feature, mỗi dòng Expected mang nhãn + lý do riêng. Chỉ **4 nhãn** (`report_row.nhan_cua`); mã thao tác nội bộ (`noop`,
 `goto`, `net`) không lộ ra.
 
-Lượt **đo được thật** → publish thành artifact và **chỉ đưa link**, **không tự mở trang**. Report mà mọi case
-`NEEDS_HUMAN` thì không publish — làm 5b trước.
+Report là **file HTML**, **không tự publish** artifact (user chốt 01/12/2026: phiên publish tốn token): lượt bot thì bot
+đính file vào tin gốc; lượt terminal thì đưa đường dẫn file. Mọi case `NEEDS_HUMAN` → làm 5b trước rồi mới báo.
 
-Publish xong ghi link, `generated_at` lấy từ **chính dòng JSON của lượt vừa chạy**:
+Chỉ khi user bảo publish: `/publish-report <file>`, xong ghi link, `generated_at` lấy từ **dòng JSON của lượt**:
 ```
 cd <repo> && <bin>/rcr-artifact --package <pkg> --url <link> --generated-at <generated_at>
 cd <repo> && <bin>/rcr-artifact --package <pkg>          # link da luu cua app nay
@@ -367,7 +367,7 @@ nhóm)>" --result "<x PASS · y FAIL · …>" --bugs "<bug>" --tool-minutes <ph�
 Mở đầu bằng kết quả check ID ads (3c: khớp/tổng, vị trí lệch, link audit — hoặc lý do chưa check) và cảnh báo ID test
 (3b) nếu có. Rồi: app + máy, số key RC / key mirror, số case chạy được, verdict cuối từng case kèm số đo chính, việc cần
 báo dev/PO, trạng thái máy (đã restore chưa, có `pm clear` không). **Không liệt kê "bạn tự kiểm tiếp"** cho dòng 5b làm
-được. **Đưa link artifact ngay trong câu trả lời.**
+được. **Đưa đường dẫn file report HTML ngay trong câu trả lời** (link artifact nếu user đã bảo publish).
 
 ## 7a. Không check policy
 
@@ -381,7 +381,7 @@ user tự gọi `/policy-check <package> --serial <serial> [--chi-ads]` khi cầ
    hợp lệ, link report.
 2. **Lượt terminal (có người):** **không hỏi ở terminal**. Ghi bug ra JSON (`case`, `tieu_de`, `precondition`, `buoc`,
    `expected`, `thuc_te`, `muc_do`) rồi đưa lên kênh QA qua bot đang chạy (**không tắt bot**):
-   `<bin>/rcr-bao-bug --bugs <file.json> --link <link artifact> --package <pkg> --version "<x.y.z (n)>"` (hoặc `--msg-id`).
+   `<bin>/rcr-bao-bug --bugs <file.json> [--link <link artifact nếu đã publish>] --package <pkg> --version "<x.y.z (n)>"` (hoặc `--msg-id`).
    Bot quét `out/bot-hop-thu-bug/` mỗi 20s, trả lời dưới tin build bằng menu tick bug; QA bấm **Log Jira** thì bot log và
    báo dev ở kênh project (tag đúng dev theo assignee, `src/rcr/bot_kenh_project.py`). Không gắn được tin build → file
    `.loi`. Xong thì dừng, không tự log Jira.
