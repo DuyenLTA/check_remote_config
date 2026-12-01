@@ -5,8 +5,15 @@
 
 ## Chạy
 
-**Máy Android 13+** (API ≥ 33, vd Pixel 6): R01-01 / S01 cần hộp thoại xin quyền `POST_NOTIFICATIONS`; máy Android 12
-(Pixel 4) không có → tool dừng ngay, báo chọn máy khác (16/11/2026: chạy trên Pixel 4 ra FAIL giả, nhóm chung dừng ở S01).
+**Máy nào cũng chạy được** (user chốt 30/11/2026). Máy dưới Android 13 không có hộp thoại xin quyền `POST_NOTIFICATIONS`
+→ tool bỏ dòng R01-01 "xin quyền" + case S01 (chấm tay BLOCKED), các case khác chạy bình thường.
+
+**User free, ưu tiên xem ads** (user chốt 01/12/2026: nhiều app không mua được gói test → BLOCKED mãi). Mua sub chỉ là
+đường dự phòng để chạy nốt lần tạo đang dở (ad thưởng không fill, bấm 3 lần không mở) — lần đó ghi `mua_sub_du_phong`,
+dòng "xem 1 ads" của nó chấm tay. Mỗi nhóm đặt
+`ads_per_image_generate=1`, `ads_per_video_generate=1`; bấm Tạo mà app hiện sheet xem ads thì tool xem 1 reward ad (đóng
+sau đếm ngược, no-fill bấm tối đa 3 lần) rồi theo dõi màn chờ. TC trên sheet đã viết lại cho user free (lượt free 10/5,
+`daily_reward_by_ads_limit=20`); R07 là kịch bản Premium, chỉ chạy khi mua được sub (`--nhom r07`).
 
 ```
 <bin>/rcr-gen-ngam chay --package <pkg> --serial <S> --app-label "<app> <bản>"      # cả tab, ~25–30 phút
@@ -33,10 +40,10 @@ giống IAA (`iaa_duong_lai.yaml`).
 | r01 | R01 | ép `generating_wait_image_seconds=45`: ảnh server 30–34s phải xong TRƯỚC mốc popup (user chốt 16/11/2026), report ghi điều kiện ép |
 | chung | S01 → R02–R05 → R08, R01-06 | mở lần đầu bấm Don't allow cho S01; Allow ở S01-02 là cấp quyền cho phần còn lại. Ảnh S01 được mở hết trước R02 (badge = 1). R01-06 đếm hết lượt ở đây (cùng Test Data R01) |
 | r06 | R06 | đếm hết lượt video (max_concurrent=3 nhanh nhất) cho R06-03 |
-| r07 | R07 | mua gói test; đếm ảnh / video tới khi bị chặn theo `limit_gen_*_sub_per_day` của Test Data nhóm (TC 16/11: 3 / 2), bấm lần 4 kiểm chữ chặn |
+| r07 | R07 | kịch bản Premium, KHÔNG nằm trong lượt mặc định (`--nhom r07` khi mua được sub) |
 | dem_r01 | R01-06 | chỉ đếm hết lượt ảnh (khi nhóm chung hỏng ở bước cuối) |
 
-Mỗi nhóm: gói test weekly gia hạn 5 phút/lần — log billing chưa rõ thì mở lạnh đọc lại, chỉ mua khi chắc hết hạn.
+Mỗi nhóm: user free, không mua gói (dòng R01-01 "trạng thái free" chấm theo log billing `premium=False`).
 
 ## Cách đo (đã kiểm trên AIP892 Pixel 6)
 
@@ -45,7 +52,7 @@ Mỗi nhóm: gói test weekly gia hạn 5 phút/lần — log billing chưa rõ 
   quay màn hình 540x1200, tách 10 khung/s (imageio-ffmpeg), so vùng tiêu đề popup (popup hiện) và đếm điểm ảnh đổi hẳn
   ở dòng đếm (đổi số); neo giờ khung vào START MainActivity. Đo được: hiện 12,0s, đổi 12,9 / 13,9, về Home 15,0.
 - **Bấm OK "ngay"**: nhìn UI không kịp → canh vào màn chờ bằng `dumpsys window` (0,02s), tới giây 12,6 bấm toạ độ nút
-  OK đọc ở popup trước cùng lượt (màn chờ Premium không có ad).
+  OK đọc ở popup trước cùng lượt (ad thưởng xem xong TRƯỚC khi vào màn chờ, màn chờ không có ad).
 - **Toast tự ẩn 8s**: mọi lần nhìn UI đều ghi có toast không; thời gian toast đứng = [lần thấy cuối − lần thấy đầu, lần
   mất − lần chưa thấy trước đó] (tính từ lúc TOAST HIỆN — app có thể hiện toast trễ hơn worker vài giây); PASS khi khoảng
   đó chạm 7–9s.
@@ -54,7 +61,7 @@ Mỗi nhóm: gói test weekly gia hạn 5 phút/lần — log billing chưa rõ 
 - **Popup đếm ngược là dialog**: lúc nó giữ focus `dumpsys window` có thể không ra tên activity → vẫn coi là ở màn chờ.
   Khung chữ popup / nút OK lấy từ lần nhìn đúng giây `popup_anh_giay` / `popup_video_giay`, dự phòng `popup_hop_*` trong
   công thức app.
-- **Quyền thông báo (S01)**: mua lại gói → mở lạnh → app hỏi quyền lần nữa, bộ lái FO bấm Cho phép → tool thu hồi lại
+- **Quyền thông báo (S01)**: mở lạnh lại mà app hỏi quyền lần nữa, bộ lái FO bấm Cho phép → tool thu hồi lại
   (pm revoke + cờ user-set) để giữ trạng thái đã từ chối.
 - **2 lượt chạy chồng (R05)**: tạo VIDEO trước (≥45s) rồi ảnh — ảnh trước thì xong trước khi kịp mở History.
 - **Đếm lượt/ngày**: tạo tới khi app chặn; tổng lần vào màn chờ trong nhóm = limit → mỗi lần trừ đúng 1. Bị chặn vì

@@ -24,6 +24,13 @@ NHIP = 1.0
 DUNG_YEN_S = 6.0               # the carousel `vua_hien` o yen lau hon mot nhip xoay (~4s) = carousel da dung
 DONG_TOI_DA = 4
 LUONG_FO_RE = re.compile(r"Splash|AdActivity|Language|Onboarding|Question|Billing", re.I)
+# Tab rating UU TIEN XEM ADS (user chot 01/12/2026: nhieu app khong mua duoc goi test -> BLOCKED mai): moi case dat so
+# ad phai xem truoc moi lan gen = 1, du luot xem ads va luot gen free (chi key app co tren server). Mua sub chi la duong
+# du phong de chay not case dang do (het luot gen free / ad thuong khong fill) - xem `chay`.
+KHONG_MUA_SUB = {"ads_per_image_generate": "1", "ads_per_video_generate": "1", "daily_reward_by_ads_limit": "20",
+                 "free_image_generation_limit_per_day": "50", "free_video_generation_limit_per_day": "50"}
+
+
 GOI_SUB = "weekly"      # goi test ngan nhat (chu ky test 5 phut)
 # Mua sub qua nut tren sheet xem ads (AIP893 "Unlock Now"): user chot 17/11/2026 CHI mua weekly hoac monthly, KHONG
 # BAO GIO yearly. Goi test weekly het han sau ~30 phut (5 phut x 6 lan gia han) -> xem MUA_LAI_SAU.
@@ -458,8 +465,10 @@ async def chay_ds(client, serial: str, package: str, ds: list[dict], log: list[s
 
 
 async def chay(client, serial: str, package: str, loai: str) -> dict:
-    """{"co_cong_thuc", "xong", "log", "mua_sub"}: lai toi man result theo cong thuc; het luot gen thi mua sub
-    roi chay lai cong thuc tu dau (mot lan)."""
+    """{"co_cong_thuc", "xong", "log", "mua_sub"}: lai toi man result theo cong thuc, UU TIEN XEM ADS (config
+    `KHONG_MUA_SUB`: 1 ads moi lan gen). Mua sub chi la duong du phong de chay NOT case dang do (user chot 01/12/2026,
+    khoi chay lai ca bo): het luot gen free, hoac ad thuong khong fill ma sheet co nut mua (`mua_sub_chu`). Mua mot lan
+    roi chay lai cong thuc tu dau."""
     log: list[str] = []
     buoc = await cong_thuc_tren_may(client, serial, package, loai, log)
     if not buoc:
@@ -468,15 +477,23 @@ async def chay(client, serial: str, package: str, loai: str) -> dict:
     while True:
         try:
             for b in buoc:
-                if "mua_sub_chu" in b and nen_mua_qua_nut(serial, package):
-                    b = {**b, "mua_sub": True}        # chi luong rating mua; IAA (chay_ds / iaa_lai) khong bao gio
-                if not await _buoc(client, serial, package, b, log):
-                    return {"co_cong_thuc": True, "xong": False, "log": log, "mua_sub": da_mua}
+                if await _buoc(client, serial, package, b, log):
+                    continue
+                if (not da_mua and b.get("mua_sub_chu") and log and log[-1] == KHONG_FILL_THUONG
+                        and nen_mua_qua_nut(serial, package)):
+                    nut = tim(await _nodes(client, serial, package), b["mua_sub_chu"])
+                    if nut is not None:
+                        raise MuaSub(nut)
+                return {"co_cong_thuc": True, "xong": False, "log": log, "mua_sub": da_mua}
             return {"co_cong_thuc": True, "xong": True, "log": log, "mua_sub": da_mua}
         except MuaSub as e:
+            log.append("ad thưởng không fill → mua sub để chạy nốt case (đã ưu tiên xem ads trước)")
             _DA_MUA_QUA_NUT[(serial, package)] = time.monotonic()
-            da_mua = await _mua_qua_nut(client, serial, package, e.nut, log) or da_mua
-        except HetLuot:
+            if not await _mua_qua_nut(client, serial, package, e.nut, log):
+                return {"co_cong_thuc": True, "xong": False, "log": log, "mua_sub": da_mua}
+            da_mua = True
+        except HetLuot as e:
+            log.append(f"app báo hết lượt gen free ('{e}') → mua sub để chạy nốt case")
             if da_mua or not await _mua_sub(client, serial, package, log):
                 return {"co_cong_thuc": True, "xong": False, "log": log, "mua_sub": da_mua}
             da_mua = True
