@@ -98,7 +98,8 @@ def test_ban_sao_giu_noi_dung_khi_dung_lai_report(out, tmp_path):
     assert _srcdoc((d / "report.html").read_text("utf-8")) == FIX.read_text("utf-8")
 
 
-def test_bot_khong_dinh_kem_html_ma_dua_vao_hang_cho_publish(out, tmp_path, monkeypatch):
+def test_bot_dinh_kem_report_html_vao_tin_goc_khong_vao_hang_cho(out, tmp_path, monkeypatch):
+    """Luat 01/12/2026: report HTML dinh kem tin goc, khong vao hang cho publish (bo phien /loop ton token)."""
     rp = tmp_path / "out" / "report.html"
     rp.write_text("<html>r</html>", "utf-8")
     sent = {}
@@ -126,7 +127,6 @@ def test_bot_khong_dinh_kem_html_ma_dua_vao_hang_cho_publish(out, tmp_path, monk
     os.utime(f, (time.time() + 60, time.time() + 60))   # audit ghi trong luot bot
     asyncio.run(bot._chay(job, "S1", "May"))
     from rcr import bot_cho_publish
-    assert sent["files"] == [] and bot_cho_publish.CHO in sent["text"]   # khong gui HTML (user 10-11/11/2026)
-    cho = bot_cho_publish.chua_publish(rp.parent)
-    assert [(Path(m["file"]).name, m["kenh_id"], m["msg_id"]) for m in cho] == [("report.html", 7, 1)]
+    assert [x.filename for x in sent["files"]] == ["report.html"] and "`report.html` đính kèm" in sent["text"]
+    assert bot_cho_publish.CHO not in sent["text"] and bot_cho_publish.chua_publish(rp.parent) == []
     assert "54/54 khớp" in sent["text"]
