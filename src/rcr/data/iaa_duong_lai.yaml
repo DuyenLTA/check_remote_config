@@ -159,7 +159,7 @@ khuon:
             sau_chu: "^Image to Image$"            # Pixel 7 23/11/2026 van vao nham the ben canh -> BACK bam lai
             dong_sau_back: "^Close$"               # BACK tu T2I bat popup rate (nut Close) che carousel
             vuot_neu_vang: '\sGenerate$'          # carousel dung o the khac -> vuot (Pixel 7 23/11/2026)
-            toi_da: 60                             # dump Pixel 7 ~2.5s/lan -> can nhieu luot bam lai
+            toi_da: 150                            # dump Pixel 7 ~2.5s, Pixel 4 cham hon: carousel 4s/the hiem khi bat dung the T2I -> 150s (30/11/2026)
           - dong_ad: 6
           - cho_chu: "^Image to Image$"            # carousel xoay giua luc bam -> vao nham T2I thi doan HONG (bao ro)
           - cho_chu: "^Tap To Upload$"
@@ -276,7 +276,7 @@ khuon:
           - cho: 6
           - tap: "^(Too slow.*|Quá chậm.*)$"        # chon ly do lan 2: khong duoc reload native nua
           - cho: 6
-          - tap: "^(Uninstall|Gỡ cài đặt)$"
+          - tap_toa_do: [0.73, 0.957]               # nut Uninstall Compose khong co trong cay UI (Pixel 4, 30/11/2026)
           - dong_ad: 8
           - cho: 4
           - back: 3
