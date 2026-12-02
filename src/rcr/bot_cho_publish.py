@@ -36,6 +36,9 @@ CHU_KY = 30                     # giay giua hai lan bot quet hang cho
 MO_LAI_CACH = 30 * 60           # giay toi thieu giua hai lan tu mo lai phien publish
 SERVICE = "rcr-publish"
 _mo_lai_luc = 0.0               # lan cuoi bot mo lai phien publish (trong tien trinh bot)
+GOI_LAI_SAU = 4 * 60            # giay: report cho lau hon -> go lai lenh vao phien publish (/publish-report Discord)
+_goi_luc = 0.0                  # lan cuoi vong hang cho go lai lenh
+BO_SAU = 24 * 3600              # giay: muc cho lau hon ma chua co link thi bo khoi hang cho
 
 
 def _duong(out_dir: Path) -> Path:
@@ -131,11 +134,27 @@ async def _mo_lai_neu_ket(ds: list[dict], mo_lai) -> bool:
     return bool(await asyncio.to_thread(mo_lai))
 
 
-async def mot_vong(bot, out_dir: Path, bao_kenh, mo_lai=mo_lai_phien_publish) -> None:
-    """Mot lan quet: sua tin da co link; report cho qua lau thi tu mo lai phien publish va canh bao mot lan.
-    `bao_kenh(chu)` gui len kenh QA."""
-    ds, doi = doc(out_dir), False
+async def _goi_lai_neu_cho(ds: list[dict], goi_lai) -> None:
+    """Phien publish khong /loop (02/12/2026): chi chay khi duoc go lenh. Report cho qua `GOI_LAI_SAU` (phien vua
+    mo lai / dang ban luc go) -> go lenh lai, cach nhau it nhat `GOI_LAI_SAU`."""
+    global _goi_luc
+    bay_gio = time.time()
+    if goi_lai is None or bay_gio - _goi_luc < GOI_LAI_SAU:
+        return
+    if any(not m["url"] and bay_gio - m["luc"] > GOI_LAI_SAU for m in ds):
+        _goi_luc = bay_gio
+        await asyncio.to_thread(goi_lai)
+
+
+async def mot_vong(bot, out_dir: Path, bao_kenh, mo_lai=mo_lai_phien_publish, goi_lai=None) -> None:
+    """Mot lan quet: sua tin da co link; report cho lau thi go lenh lai vao phien publish, qua lau thi mo lai phien
+    va canh bao mot lan. `bao_kenh(chu)` gui len kenh QA."""
+    tat_ca = doc(out_dir)
+    # Muc cho qua 1 ngay chua co link (vd con tu thoi vong /loop truoc 01/12/2026) -> bo, khong goi / mo lai phien mai.
+    ds = [m for m in tat_ca if m["url"] or time.time() - m["luc"] < BO_SAU]
+    doi = len(ds) != len(tat_ca)
     da_mo_lai = await _mo_lai_neu_ket(ds, mo_lai)
+    await _goi_lai_neu_cho(ds, goi_lai)
     for m in ds:
         if m["url"] and not m["da_sua"]:
             try:
@@ -153,16 +172,19 @@ async def mot_vong(bot, out_dir: Path, bao_kenh, mo_lai=mo_lai_phien_publish) ->
     # Giu 7 ngay gan nhat cho de tra cuu, bo muc da xong cu hon.
     con = [m for m in ds if not (m["da_sua"] and time.time() - m["luc"] > 7 * 86400)]
     if doi or len(con) != len(ds):
-        _ghi(out_dir, con)
+        # /publish-report co the them muc trong luc vong dang cho sua tin -> giu muc moi, khong ghi de mat.
+        cu = {m["id"] for m in tat_ca}
+        _ghi(out_dir, con + [m for m in doc(out_dir) if m["id"] not in cu])
 
 
 async def vong_lap(bot, out_dir: Path) -> None:
     async def bao(chu: str) -> None:
         kenh = await bot._kenh_qa()
         await kenh.send(chu)
+    from .bot_lenh_publish import danh_thuc_phien
     while True:
         try:
-            await mot_vong(bot, out_dir, bao)
+            await mot_vong(bot, out_dir, bao, goi_lai=danh_thuc_phien)
         except Exception:                     # noqa: BLE001 - vong nen khong duoc chet
             log.exception("vong hang cho publish loi")
         await asyncio.sleep(CHU_KY)
