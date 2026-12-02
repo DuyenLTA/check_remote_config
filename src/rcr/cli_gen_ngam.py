@@ -77,7 +77,7 @@ def _file_so(out_dir: Path, package: str) -> Path:
 
 
 def luu_so(f: Path, so: So) -> None:
-    luot_file.ghi_nguyen_tu(f, json.dumps({"dong": so.dong, "dieu_kien": so.dieu_kien, "nho": so.nho}, ensure_ascii=False, indent=1))
+    luot_file.ghi_nguyen_tu(f, json.dumps({"dong": so.dong, "dieu_kien": so.dieu_kien, "nho": so.nho, "anh": so.anh}, ensure_ascii=False, indent=1))
 
 
 def doc_so(f: Path) -> So:
@@ -87,6 +87,7 @@ def doc_so(f: Path) -> So:
         so.dong = {k: [tuple(x) for x in v] for k, v in d.get("dong", {}).items()}
         so.dieu_kien = d.get("dieu_kien", {})
         so.nho = d.get("nho", {})
+        so.anh = d.get("anh", {})
     return so
 
 

@@ -158,10 +158,16 @@ async def nhom_r01(c: Ctx) -> None:
         raise LaiHut("R01-05: không mở được History")
     o = may.o_lich_su(m, ct)
     dau = o[0] if o else {}
+    await so.chup("GEN-R01-05", "man_history", c.client, c.serial)
     nhan = re.search(r"\b(?:Image|Video|Ảnh)\b", dau.get("chu", "") + " " + " ".join(
         n.text for n in m.nodes if n.text))
-    so.ghi("GEN-R01-05", "nằm trên cùng", bool(dau) and dau["ten"] == kq["style"] and bool(nhan),
-           f"ô đầu History: tên '{dau.get('ten')}' (style vừa tạo '{kq['style']}'), chữ trong ô [{dau.get('chu')}], "
+    # Style T2I cua Hypix khong co ten (user chot 02/12/2026) -> o T2I khong hien ten la dung; app khai
+    # `t2i.style_co_ten: false` thi bo dieu kien ten, chi con nam tren cung + nhan Image/Video.
+    can_ten = kq.get("kieu") != "t2i" or (ct.get("t2i") or {}).get("style_co_ten", True)
+    dung_ten = dau.get("ten") == kq["style"] if can_ten else True
+    so.ghi("GEN-R01-05", "nằm trên cùng", bool(dau) and dung_ten and bool(nhan),
+           f"ô đầu History: tên '{dau.get('ten')}' (style vừa tạo '{kq['style']}'"
+           + ("" if can_ten else "; style T2I của app không có tên, không bắt tên") + f"), chữ trong ô [{dau.get('chu')}], "
            + ("có nhãn Image/Video" if nhan else "KHÔNG có nhãn Image/Video"))
     await device_app.tap(c.client, c.serial, *dau["xy"])
     kqm = await may.cho(c.client, c.serial, c.package, lambda x: x.o(ct["man_ket_qua"]), 10.0)
