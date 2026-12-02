@@ -20,6 +20,7 @@ class So:
         self.dong: dict[str, list[tuple[str, bool, str]]] = {}
         self.dieu_kien: dict[str, str] = {}
         self.nho: dict = {}          # so do dung chung giua nhom (vd so video/ngay dem o R06 cho R07-01)
+        self.anh: dict[str, list[dict]] = {}   # case -> [{ten, src}] anh man dang cham, chup dung luc so do
         self.log = None              # in tung so do ngay khi co (theo doi luot dang chay)
         self.luu = None              # ghi file so do sau MOI so do: luot bi kill giua chung khong mat so do da do
 
@@ -29,6 +30,17 @@ class So:
             self.log(f"  {case} {'PASS' if dat else 'FAIL'} · {mau}: {' '.join(str(ly_do).split())[:160]}")
         if self.luu:
             self.luu()
+
+    async def chup(self, case: str, ten: str, client, serial: str) -> None:
+        """Chup man hien tai lam bang chung cua `case` (anh_tay): report + Jira lay dung man dang cham, khong lay
+        anh buoc cuoi cua khung (vd verify GEN-R01-05 dinh anh man gen thay vi History, user 02/12/2026)."""
+        from . import screencap
+        shot = await screencap.capture(client, serial)
+        if shot.get("thumb"):
+            self.anh.setdefault(case, [])
+            self.anh[case] = [a for a in self.anh[case] if a["ten"] != ten] + [{"ten": ten, "src": shot["thumb"]}]
+            if self.luu:
+                self.luu()
 
     def ep(self, case: str, cach: str) -> None:
         """Case nay tool TU TAO dieu kien (vd doi generating_wait de anh xong truoc popup) - ghi len report."""
@@ -60,7 +72,7 @@ def ghi_luot(luot: str, package: str, so: So, bo: list[dict], log_fn) -> dict:
                     con.append(f"{r['key']} dòng {i}: {l.get('e')}")
                 continue
             r = cham_tay.cham(r, [i], PASS if k[1] else FAIL, f"rcr-gen-ngam: {k[2]}", ai="Tool",
-                              dieu_kien=so.dieu_kien.get(r.get("key"), ""))
+                              dieu_kien=so.dieu_kien.get(r.get("key"), ""), anh=so.anh.get(r.get("key"), []))
             ghi.append(f"{r['key']} dòng {i}: {'PASS' if k[1] else 'FAIL'}")
         records.append(r)
     meta = {k: v for k, v in data.items() if k not in ("records", "phien_ban", "xong")}

@@ -133,3 +133,24 @@ def test_vao_man_cho_chi_tinh_khi_thay_man_cho(monkeypatch):
     assert asyncio.run(tao._vao_man_cho_nhanh(None, "S", P, CT)) == (0.0, "")
     monkeypatch.setattr(may, "cho", cho_man("ProcessingScreen"))
     assert asyncio.run(tao._vao_man_cho_nhanh(None, "S", P, CT)) == (100.0, "43eebab")
+
+
+def test_hypix_style_t2i_khong_ten_va_so_luu_anh_bang_chung():
+    ct = may.cong_thuc("com.ai.videogenerator.photocreator.aiart")
+    assert ct["t2i"]["style_co_ten"] is False             # o T2I History khong ten khong phai bug
+    assert CT.get("t2i", {}).get("style_co_ten", True)       # app khac van bat ten style
+    import asyncio
+    from rcr import gen_ngam_cham, screencap
+
+    async def cap(*a, **k):
+        return {"thumb": "data:image/jpeg;base64,AAAA", "warning": ""}
+
+    so = gen_ngam_cham.So()
+    mp = pytest.MonkeyPatch()
+    mp.setattr(screencap, "capture", cap)
+    try:
+        asyncio.run(so.chup("GEN-R01-05", "man_history", None, "S"))
+        asyncio.run(so.chup("GEN-R01-05", "man_history", None, "S"))
+    finally:
+        mp.undo()
+    assert so.anh == {"GEN-R01-05": [{"ten": "man_history", "src": "data:image/jpeg;base64,AAAA"}]}

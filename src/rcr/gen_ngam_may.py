@@ -116,6 +116,8 @@ def moc_cua_so(dong: list[str], package: str, tu: float, vao_san: float = 0.0) -
         # Khong qua trinh chon anh (T2I): vao da biet; cua so chinh = cua so app dang focus truoc dialog.
         vao, chinh = vao_san, "?"
     for d in dong:
+        if "AdActivity" in d:
+            continue            # cua so reward ad cung package app: khong phai man cho / popup dem nguoc
         f = FOCUS_RE.search(d)
         if f and float(f.group(1)) >= tu:
             t, tu_pkg, toi_ma, toi_pkg = float(f.group(1)), f.group(3), f.group(4), f.group(5)

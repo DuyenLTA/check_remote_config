@@ -293,7 +293,7 @@ NUT_XEM_ADS = r"^(Watch Ads?.*|Free Generate)$"
 XEM_ADS_TAP_TAI = (0.5, 0.932)         # nut co chu ma bounds rong (Compose, AIP893 'Watch Ads (0/2)' o day sheet)
 
 
-async def xem_1_ads(client, serial, package, ct, giay_tim: float = 6.0, toi_da: float = 150.0) -> dict:
+async def xem_1_ads(client, serial, package, ct, giay_tim: float = 15.0, toi_da: float = 150.0) -> dict:
     """-> {t: gio may luc xem xong (0 = khong co sheet), xem: da bam xem ads, ad: thay AdActivity}.
     Gen ngam khong mua sub (user chot 01/12/2026): bam Confirm / Generate ma app hien sheet xem reward ad (ads_per_*
     da dat = 1) -> bam xem, cho ad het dem nguoc roi dong, toi khi sheet bien mat. Tra gio may luc xem xong (moc moi
@@ -518,8 +518,13 @@ async def gio_vao_ra_man_cho(client, serial, package, ct, kq: dict) -> dict:
         # App Compose: khong co START activity. Vao = focus tu trinh chon anh ve app; ra = dialog popup bi Remove (ve
         # Home). Khong co popup (anh xong truoc -> app tu sang Ket qua) thi ra = lan nhin dau tien da roi man cho.
         # T2I khong qua trinh chon anh: vao man cho = luc bam Generate (worker bat dau ngay, do 18/11/2026).
-        w = may.moc_cua_so(dong, package, kq["t_confirm"] - 0.5,
-                           vao_san=kq["t_confirm"] if kq.get("kieu") == "t2i" else 0.0)
+        vao_san = kq["t_confirm"] if kq.get("kieu") == "t2i" else 0.0
+        if kq.get("xem_ads"):
+            # Xem reward ad (AIP933 01/12/2026): app bat dau tao + dem gio man cho tu luc nhan thuong (worker start),
+            # luc ad con che man -> moc vao man cho = worker start dau tien quanh luc nhan thuong.
+            bd = [t for t, k in may.worker(dong) if k == "bat_dau" and t >= kq["t_confirm"] - 15]
+            vao_san = bd[0] if bd else kq["t_confirm"]
+        w = may.moc_cua_so(dong, package, (vao_san or kq["t_confirm"]) - 0.5, vao_san=vao_san)
         ra = w["ra"] or (kq.get("t_roi") or 0.0)
         return {"log_vao": w["vao"], "log_ra": ra if w["vao"] else 0.0, "log_popup": w["popup"],
                 "ra_man": kq.get("roi_toi", "")}
