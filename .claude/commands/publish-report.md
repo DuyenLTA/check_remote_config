@@ -1,10 +1,15 @@
 ---
 description: Publish một report HTML của lượt chấm thành artifact claude.ai — chỉ khi user tự gọi, không nằm trong workflow
-argument-hint: "<file .html | package> [--url <link artifact cũ>]"
+argument-hint: "<file .html | package | hang-cho> [--url <link artifact cũ>]"
 ---
 
 Lệnh **dùng tay**. Workflow `/rc-check` và bot không tự publish nữa (user chốt 01/12/2026: phiên publish `/loop` tốn
 token) — report mỗi lượt là file HTML, bot đính kèm vào tin gốc. User cần link artifact thì gọi lệnh này.
+
+**Tham số `hang-cho`** (bot gõ vào phiên tmux `rcr-publish` khi QA gõ `/publish-report` trên Discord, 02/12/2026):
+`<bin>/rcr-publish ds` → mỗi mục `{id, file, ten}`: làm bước 2 với `file`, publish mới (`icon` = `report`, không dò
+link cũ, không chạy `rcr-artifact`), rồi `<bin>/rcr-publish xong <id> <link>` — bot tự thay link vào tin gốc. Danh
+sách rỗng → trả lời "Không có report chờ." rồi dừng. Một mục lỗi thì bỏ qua, làm tiếp mục khác.
 
 `<repo>` = thư mục repo `check_remote_config`. `<bin>` = `<repo>/.venv/bin` (Windows: `<repo>/.venv/Scripts`).
 

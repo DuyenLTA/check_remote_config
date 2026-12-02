@@ -26,7 +26,7 @@ import re
 import discord
 from discord import app_commands
 
-from . import (bot_cong_viec, bot_forum, bot_hang_doi, bot_lenh_rollout, bot_lenh_xoa_bai, bot_nhan_build,
+from . import (bot_cong_viec, bot_forum, bot_hang_doi, bot_lenh_publish, bot_lenh_rollout, bot_lenh_xoa_bai, bot_nhan_build,
                bot_testvsl, build_ma_app)
 from .bot_giao_dien import NUT_HUY, nut as nut_tin
 from . import bot_jira_rest as jira
@@ -92,6 +92,7 @@ def dang_ky(bot) -> None:
     bot_lenh_rollout.dang_ky(tree, goi_y_ma)
     bot_lenh_xoa_bai.dang_ky(bot, goi_y_ma)
     bot_testvsl.dang_ky(bot, goi_y_ma)
+    bot_lenh_publish.dang_ky(bot)
 
 
 async def dong_bo(bot) -> None:
