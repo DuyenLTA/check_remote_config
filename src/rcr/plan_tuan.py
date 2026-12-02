@@ -71,7 +71,7 @@ def yeu_cau(path, ma: str, ngay: dt.date) -> dict | None:
         if ws is None:
             return None
         ra = {"tab": ws.title.strip(), "sdk": [], "next_gen": False, "dong": [], "version": [], "loai": "",
-              "pham_vi": []}
+              "pham_vi": [], "hang": []}
         cot: dict[str, int] = {}
         for r in ws.iter_rows(values_only=True):
             tieu_de = cot_tieu_de(r)
@@ -81,18 +81,25 @@ def yeu_cau(path, ma: str, ngay: dt.date) -> dict | None:
             o = [str(v).strip() for v in r if isinstance(v, str) and v.strip()]
             if not any((m := build_ma_app.MA_RE.match(c)) and m.group(1).upper() == ma for c in o):
                 continue
+            # Moi dong app giu rieng version + scope (`hang`): app co nhieu dong trong tuan (AIP919 02/12/2026: dong
+            # 2.1.0 Released ghi IAA/Widget/... va dong 2.2.0 chi SDK) -> tinh nang lay theo dung dong cua version build.
+            hang = {"version": [], "pham_vi": []}
+            ra["hang"].append(hang)
             if cot:
-                _doc_theo_cot(r, cot, ra)
+                _doc_theo_cot(r, cot, ra, hang)
                 continue
             for c in o:
                 bo_sdk = build_ma_app.SDK_RE.sub(" ", c)
                 ra["version"] += [v for v in PLAN_VER_RE.findall(bo_sdk) if v not in ra["version"]]
+                hang["version"] += [v for v in PLAN_VER_RE.findall(bo_sdk) if v not in hang["version"]]
                 if RELEASE_RE.search(c):
                     ra["loai"] = "release"
                 elif DEBUG_RE.search(c) and not ra["loai"]:
                     ra["loai"] = "debug"
-                if (SCOPE_RE.search(c) or build_ma_app.SDK_RE.search(c)) and c not in ra["pham_vi"]:
-                    ra["pham_vi"].append(c)
+                if SCOPE_RE.search(c) or build_ma_app.SDK_RE.search(c):
+                    if c not in ra["pham_vi"]:
+                        ra["pham_vi"].append(c)
+                    hang["pham_vi"].append(c)
                 so = [s for s in build_ma_app.SDK_RE.findall(c) if s not in ra["sdk"]]
                 ng = bool(build_ma_app.NEXT_GEN_RE.search(c)) and not build_ma_app.REVERT_RE.search(c)
                 if so or ng:
@@ -117,7 +124,7 @@ def cot_tieu_de(r) -> dict[str, int]:
     return {"ten": ten.get("tên dự án", -1), "version": ten["app version"], "detail": ten["detail"]}
 
 
-def _doc_theo_cot(r, cot: dict[str, int], ra: dict) -> None:
+def _doc_theo_cot(r, cot: dict[str, int], ra: dict, hang: dict | None = None) -> None:
     """Mot dong app cua bang co cot: version tu cot "App version", SDK + scope tu cot "Detail"."""
     def o(ten):
         i = cot.get(ten, -1)
@@ -125,6 +132,9 @@ def _doc_theo_cot(r, cot: dict[str, int], ra: dict) -> None:
         return "" if v is None else str(v).strip()
     ver, detail = o("version"), o("detail")
     ra["version"] += [v for v in re.findall(r"\d+\.\d+\.\d+", ver) if v not in ra["version"]]
+    if hang is not None:
+        hang["version"] = re.findall(r"\d+\.\d+\.\d+", ver)
+        hang["pham_vi"] = [detail] if detail else []
     for c in (ver, detail):
         if RELEASE_RE.search(c):
             ra["loai"] = "release"
@@ -175,11 +185,21 @@ def tai(link: str, out_dir) -> str:
         raise RcError(f"không tải được plan tuần: {exc}") from None
 
 
-def tinh_nang(ma: str, out_dir, ngay: dt.date | None = None) -> list[str]:
+def pham_vi_theo_version(yc: dict, version: str) -> list[str]:
+    """Scope cac dong plan danh cho `version` build (so X.Y.Z, bo build number). Dong khong ghi version tinh cho moi
+    ban. Khong biet version build / ket qua khong co `hang` -> toan bo scope nhu truoc."""
+    v = re.search(r"\d+\.\d+\.\d+", version or "")
+    if not v or not yc.get("hang"):
+        return list(yc.get("pham_vi") or [])
+    return [c for h in yc["hang"] if not h["version"] or v.group(0) in h["version"] for c in h["pham_vi"]]
+
+
+def tinh_nang(ma: str, out_dir, ngay: dt.date | None = None, version: str = "") -> list[str]:
     """Bo tinh nang plan tuan ghi cho app `ma` (o scope: "- Apply IAA - SDK Widget - ..."), theo cung tu khoa
     tin build (`build_ma_app.tinh_nang`). User 17/11/2026: AIP944 1.5.0 tin build chi ghi SDK nhung plan ghi
-    IAA / Widget / Rating / Daily Checkin / gen ngam / Uninstall -> bot phai chay ca cac bo do. Plan chua cau hinh /
-    tai hong / khong co dong app -> [] (luot van chay theo tin build)."""
+    IAA / Widget / Rating / Daily Checkin / gen ngam / Uninstall -> bot phai chay ca cac bo do. Chi lay dong plan cua
+    dung `version` build (AIP919 02/12/2026: build 2.2.0 chi SDK bi chay ca tinh nang cua dong 2.1.0 da Released).
+    Plan chua cau hinh / tai hong / khong co dong app -> [] (luot van chay theo tin build)."""
     import os
     link = os.environ.get(ENV, "")
     if not link or not ma:
@@ -188,4 +208,4 @@ def tinh_nang(ma: str, out_dir, ngay: dt.date | None = None) -> list[str]:
         yc = yeu_cau(tai(link, out_dir), ma, ngay or dt.date.today())
     except Exception:      # noqa: BLE001 - plan hong khong duoc chan luot check
         return []
-    return build_ma_app.tinh_nang("\n".join((yc or {}).get("pham_vi") or []))
+    return build_ma_app.tinh_nang("\n".join(pham_vi_theo_version(yc or {}, version)))
