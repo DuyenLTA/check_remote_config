@@ -26,6 +26,9 @@ MAX_CUON_DS = 40          # danh sach ~93 app (29/10/2026), moi lan cuon ~5 dong
 MAX_CUON_BAN = 8          # build moi luon o dau danh sach release
 TIMEOUT_CAI = 1200.0   # mang cham: tai ~80 MB mat ~10 phut (AIP922 29/10/2026)
 NHIP = 2.0
+# Man khong nhan ra (khac/danh_sach/consent, khong nut dong y) lien tuc bao lau moi bao "man la khi dang cai".
+# OPPO CPH2375 cai xong sau khi bot da bao loi o moc cu 5 nhip (~10s) - AIP919 2.2.0 (19) 02/12/2026.
+CHO_MAN_LA = 90.0
 LAN_CHUP_LAI = 8
 CHO_NULL_ROOT = 4.0       # dump "null root node": 8 lan x (~1s dump + 1s bat man + 4s) ~ 45s moi bo
 LAN_DOI_TRANG = 5         # doi trang chi tiet app load: toi da 5 nhip x NHIP
@@ -314,7 +317,7 @@ async def cai(client, serial, package, version, loai, out_dir: Path) -> dict:
 async def _cho_cai_xong(client, serial, package, version, loai, go, out_dir) -> dict:
     """Doi app cai xong. App da go truoc khi bam Download -> version khop la ban vua cai, khong nham ban cu."""
     het = time.monotonic() + TIMEOUT_CAI
-    la = 0
+    la_tu = None                          # thoi diem bat dau chuoi man la lien tuc
     while time.monotonic() < het:
         hien = await ban_dang_cai(client, serial, package)
         if hien.get("version") == version and hien["debuggable"] == (loai == "debug"):
@@ -333,10 +336,11 @@ async def _cho_cai_xong(client, serial, package, version, loai, go, out_dir) -> 
         # Hop cai Android bam theo id; hop quet cua moi hang (chu khac nhau) bam nut dong y bat ky.
         nut = (s._co(nodes, "button1", package=s.INSTALLER) if man == "hop_cai"
                else s.nut_chap_nhan(nodes) if man not in ("danh_sach", "chi_tiet", "consent") else None)
-        la = la + 1 if man in ("khac", "danh_sach", "consent") and nut is None else 0
+        la = man in ("khac", "danh_sach", "consent") and nut is None
+        la_tu = (la_tu or time.monotonic()) if la else None
         if nut is not None:
             await _bam(client, serial, nut)
-        elif la >= 5:                     # hop cai "Installing…" thoang qua thi khong tinh
+        elif la and time.monotonic() - la_tu >= CHO_MAN_LA:   # cai cham / hop "Installing…" thi chua tinh
             raise await _luu_man_la(client, serial, out_dir, "màn lạ khi đang cài")
         else:
             await asyncio.sleep(NHIP)

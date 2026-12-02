@@ -411,3 +411,53 @@ def test_ban_moi_nhat_cu_hon_ban_can_tim_thi_khong_cuon(monkeypatch):
 
 def test_ma_build():
     assert ui.s.ma_build("2.2.0 (16)") == 16 and ui.s.ma_build("2.2.0") is None
+
+
+def test_man_la_thoang_qua_khi_cai_cham_thi_cho_den_khi_cai_xong(monkeypatch):
+    """OPPO cai cham: man khong nhan ra keo dai hon 5 nhip roi app moi len dung version -> cai xong, khong bao loi."""
+    goi = []
+    gio = [0.0]
+
+    async def ban_dang_cai(*a):
+        goi.append(1)
+        return {"version": "2.2.0 (19)", "debuggable": False} if len(goi) > 12 else {}
+
+    async def nodes(*a):
+        return []
+
+    async def ngu(t):
+        gio[0] += t
+    monkeypatch.setattr(ui, "ban_dang_cai", ban_dang_cai)
+    monkeypatch.setattr(ui, "_nodes", nodes)
+    monkeypatch.setattr(ui.asyncio, "sleep", ngu)
+    monkeypatch.setattr(ui.time, "monotonic", lambda: gio[0])
+    monkeypatch.setattr(ui.s, "man", lambda n: "khac")
+    monkeypatch.setattr(ui.s, "nut_chap_nhan", lambda n: None)
+    kq = asyncio.run(ui._cho_cai_xong(_Client(), "S1", "pkg.a", "2.2.0 (19)", "release", True, Path(".")))
+    assert kq["da_cai"] is True
+
+
+def test_man_la_keo_dai_qua_nguong_thi_bao_loi(monkeypatch):
+    gio = [0.0]
+
+    async def ban_dang_cai(*a):
+        return {}
+
+    async def nodes(*a):
+        return []
+
+    async def ngu(t):
+        gio[0] += t
+
+    async def luu(client, serial, out_dir, ly_do):
+        return ui.LoiCai(ly_do)
+    monkeypatch.setattr(ui, "ban_dang_cai", ban_dang_cai)
+    monkeypatch.setattr(ui, "_nodes", nodes)
+    monkeypatch.setattr(ui, "_luu_man_la", luu)
+    monkeypatch.setattr(ui.asyncio, "sleep", ngu)
+    monkeypatch.setattr(ui.time, "monotonic", lambda: gio[0])
+    monkeypatch.setattr(ui.s, "man", lambda n: "khac")
+    monkeypatch.setattr(ui.s, "nut_chap_nhan", lambda n: None)
+    with pytest.raises(ui.LoiCai, match="màn lạ khi đang cài"):
+        asyncio.run(ui._cho_cai_xong(_Client(), "S1", "pkg.a", "2.2.0 (19)", "release", True, Path(".")))
+    assert ui.CHO_MAN_LA <= gio[0] < ui.CHO_MAN_LA + 2 * ui.NHIP
