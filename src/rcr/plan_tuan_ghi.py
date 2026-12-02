@@ -70,12 +70,18 @@ def tim_dong(path, ma: str, version: str, ngay: dt.date) -> dict:
         ws = _tab_tuan(wb, ngay)
         if ws is None:
             raise RcError("plan chưa có tab của tuần này")
-        hd, khop = None, []
+        hd, khop, co_hd = None, [], False
         for hang in ws.iter_rows():
             gt = [str(c.value).strip() if c.value is not None else "" for c in hang]
             chuan = [" ".join(g.split()).casefold() for g in gt]
             if "trạng thái" in chuan and "tên dự án" in chuan:
                 hd = {k: chuan.index(k) for k in ("tên dự án", "trạng thái", "release thực tế", "app version") if k in chuan}
+                co_hd = True
+                continue
+            if "tên dự án" in chuan:
+                # Tieu de bang khac duoi bang plan (bang "Report" cong viec hang ngay: Tên dự án / Thứ 2...): dong
+                # cua bang do khong phai dong plan -> ngung doi chieu (AIP933 2.3.0 khop 3 dong, 02/12/2026).
+                hd = None
                 continue
             if not hd or "release thực tế" not in hd:
                 continue
@@ -85,13 +91,13 @@ def tim_dong(path, ma: str, version: str, ngay: dt.date) -> dict:
             ver_dong = re.findall(r"\d+\.\d+\.\d+", gt[hd["app version"]]) if "app version" in hd else []
             if version and ver_dong and version not in ver_dong:
                 continue
-            khop.append((hang[0].row, gt))
-        if hd is None:
+            khop.append((hang[0].row, gt, hd))
+        if not co_hd:
             raise RcError(f"tab {ws.title.strip()} không có dòng tiêu đề «Tên dự án / Trạng thái»")
         if len(khop) != 1:
             ai = f"{ma} {version}".strip()
             raise RcError(f"tab {ws.title.strip()}: " + (f"{len(khop)} dòng khớp {ai}" if khop else f"không thấy dòng {ai}"))
-        dong, gt = khop[0]
+        dong, gt, hd = khop[0]
         return {"tab": ws.title.strip(), "dong": dong, "o_ten": f"{cot(hd['tên dự án'] + 1)}{dong}",
                 "o_tt": f"{cot(hd['trạng thái'] + 1)}{dong}", "o_rel": f"{cot(hd['release thực tế'] + 1)}{dong}",
                 "truoc": gt[hd["trạng thái"]]}

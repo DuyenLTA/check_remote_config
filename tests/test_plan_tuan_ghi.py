@@ -56,6 +56,26 @@ def test_hai_dong_cung_ma_thi_phan_biet_bang_version(plan):
         g.tim_dong(plan, "AIP919", "2.2.0", NGAY)
 
 
+def test_bang_report_duoi_plan_khong_tinh_la_dong_plan(tmp_path):
+    """Tab that 30/11-04/12/2026: duoi bang plan co bang "Report" (Tên dự án / Thứ 2..., khong co cot Trạng thái);
+    dong AIP933 o do ghi "test v2.3.0 doing" vao cot E -> truoc day khop 3 dong, bot nho QA sua tay."""
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "3011-04122026"
+    ws.append(["Plan"]); ws.append(HD)
+    ws.append([7, "VSL - Inhouse", "Android", "AIP933", "2.3.0", "- Apply IAA", 2, "Duyên", "Testing"])
+    ws.append([16, "VSL - Inhouse", "Android", "AIP933", "2.4.0", "- Apply SDK 3.6.2", 11, "", "Chưa có build"])
+    ws.append([]); ws.append(["Report"])
+    ws.append(["STT", "Loại dự án", "OS", "Tên dự án", "Dự án", "", "", "", "", "Vấn đề phát sinh"])
+    ws.append(["", "", "", "", "Thứ 2", "Thứ 3", "Thứ 4"])
+    ws.append([6, "VSL - Inhouse", "Android", "AIP933", "test v2.3.0 doing ", "test v2.3.0 còn bug", "test v2.3.0 rls"])
+    ws.append([15, "VSL - Inhouse", "Android", "AIP933"])
+    p = tmp_path / "plan.xlsx"
+    wb.save(p)
+    vt = g.tim_dong(p, "AIP933", "2.3.0", dt.date(2026, 12, 2))
+    assert (vt["dong"], vt["o_tt"], vt["o_rel"], vt["truoc"]) == (3, "I3", "L3", "Testing")
+
+
 def test_version_trong_tin_pass():
     assert g.version_trong("test pass v1.4.0(14) rls") == "1.4.0"
     assert g.version_trong("AIP919 2.1.0 pass") == "2.1.0"
