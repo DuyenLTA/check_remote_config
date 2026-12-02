@@ -51,6 +51,7 @@ def test_doc_tuan_tu_ten_tab(ten, tuan):
 
 def test_lay_yeu_cau_sdk_tab_tuan_nay_bo_dong_qa(tmp_path):
     yc = pt.yeu_cau(_plan(tmp_path), "AIP882", NGAY)
+    yc.pop("hang")                       # scope tung dong rieng: test o test_plan_tuan_tinh_nang
     assert yc == {"tab": "2610-30102026", "sdk": ["3.6.1"], "next_gen": False, "dong": ["- SDK 3.6.1"],
                   "version": ["4.3.0"], "loai": "", "pham_vi": ["- SDK 3.6.1"]}
     assert pt.yeu_cau(_plan(tmp_path), "AIP882", dt.date(2026, 11, 5)) is None
