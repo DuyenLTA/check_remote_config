@@ -128,7 +128,8 @@ def test_doc_ten_nguoi_gui_tin_build(monkeypatch):
 
 
 def test_login_jira_cua_dev_gui_build(monkeypatch):
-    monkeypatch.setattr(kp, "env", lambda ten: "Nguyễn Tấn Dũng:111;DungNT2:111;TrungHD:222")
+    monkeypatch.setattr(kp, "env", lambda ten: "Nguyễn Tấn Dũng:111;DungNT2:111;TrungHD:222"
+                        if ten == "DISCORD_DEV_THEO_ASSIGNEE" else "")
     tac_gia = SimpleNamespace(name="DungNT2-Assistant", global_name=None, nick=None)
 
     class _KenhBuild:
@@ -168,3 +169,32 @@ def test_check_khong_link_tin_build_thi_tim_nguoi_gui_trong_kenh_project(monkeyp
     c = {"ma": "AIP919", "version": "2.1.0 (18)", "link_tin": ""}
     assert asyncio.run(kp.ids_can_tag(bot, [], c)) == [111]
     assert asyncio.run(kp.ids_can_tag(bot, [], {**c, "version": "9.9.9 (1)"})) == [1, 2]   # khong co tin build -> ca 2
+
+
+def test_login_jira_khong_ra_dung_version_thi_lay_nguoi_gui_cung_app_roi_mac_dinh(monkeypatch):
+    """Khong de Jira tu gan nguoi mac dinh cua project (Bui Dinh Quan): nguoi gui build version khac cung app,
+    roi `JIRA_ASSIGNEE_MAC_DINH`."""
+    cau_hinh = {"DISCORD_DEV_THEO_ASSIGNEE": "TrungHD:222;DungNT2:111", "JIRA_ASSIGNEE_MAC_DINH": ""}
+    monkeypatch.setattr(kp, "env", lambda ten: cau_hinh.get(ten, ""))
+
+    def tin(ten, chu):
+        return SimpleNamespace(author=SimpleNamespace(name=ten, global_name=None, nick=None), content=chu)
+
+    class _Kenh:
+        async def _h(self):
+            yield tin("DungNT2-Assistant", "Bản build **AIP919** v2.1.0 (18) đã được hoàn thiện. Please check")
+
+        def history(self, limit):
+            return self._h()
+
+    async def kenh_project(bot, c):
+        return _Kenh()
+    monkeypatch.setattr(kp, "_kenh_project", kenh_project)
+    bot = SimpleNamespace(dev_ids="1,2", q=SimpleNamespace(tin={}))
+    c = {"ma": "AIP919", "version": "2.2.0 (19)", "link_tin": ""}
+    assert asyncio.run(kp.login_jira_gui_build(bot, c)) == "dungnt2"          # version khac, cung app
+    assert asyncio.run(kp.ids_can_tag(bot, [], c)) == [1, 2]                  # tag dev giu nguyen luat cu
+    c2 = {**c, "ma": "AIP999"}
+    assert asyncio.run(kp.login_jira_gui_build(bot, c2)) is None              # khong ra ai, chua cau hinh
+    cau_hinh["JIRA_ASSIGNEE_MAC_DINH"] = "dungnt2"
+    assert asyncio.run(kp.login_jira_gui_build(bot, c2)) == "dungnt2"

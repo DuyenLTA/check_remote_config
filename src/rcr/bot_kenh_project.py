@@ -80,24 +80,25 @@ def dev_theo_assignee(assignee: dict[str, list[str]], keys: list[str], bang: dic
     return ra or list(mac_dinh)
 
 
-def link_tin_cung_build(bot, c: dict) -> str:
+def link_tin_cung_build(bot, c: dict, cung_version: bool = True) -> str:
     """Tin do QA tao bang /check (ke ca /check tinh_nang) khong co `link_tin` -> lay link tin build cua dev moi nhat
     CUNG ma app + version trong hang doi. Thieu buoc nay bot tag ca `DISCORD_DEV_IDS` thay vi nguoi gui build
     (AIP918-147 12/11/2026: tin /check rong link, bug log xong tag 2 dev mac dinh)."""
     tin = getattr(getattr(bot, "q", None), "tin", None) or {}
     cung = [t for t in tin.values() if t.get("link_tin") and t.get("ma") == c.get("ma")
-            and str(t.get("version") or "").strip() == str(c.get("version") or "").strip()]
+            and (not cung_version or str(t.get("version") or "").strip() == str(c.get("version") or "").strip())]
     return max(cung, key=lambda t: int(t.get("msg_id") or 0))["link_tin"] if cung else ""
 
 
-async def _ten_gui_build(bot, c: dict, bang: dict[str, int]) -> str | None:
+async def _ten_gui_build(bot, c: dict, bang: dict[str, int], cung_version: bool = True) -> str | None:
     """Dev (hoac bot Assistant cua dev) gui tin build -> ten dev trong bang ('trunghd'); webhook
-    'Build Notification' hay QA gui lai tin -> None. Doc tin loi cung None (van bao dev, tag nhu cu)."""
-    m = LINK_RE.search(c.get("link_tin") or link_tin_cung_build(bot, c))
+    'Build Notification' hay QA gui lai tin -> None. Doc tin loi cung None (van bao dev, tag nhu cu).
+    `cung_version=False`: chap nhan tin build cua version khac cung app (dev phu trach app it khi doi)."""
+    m = LINK_RE.search(c.get("link_tin") or link_tin_cung_build(bot, c, cung_version))
     if not bang:
         return None
     if not m or not m.group(3):          # /check khong co link tin build -> tim tin build trong kenh project
-        return await _ten_gui_trong_kenh_project(bot, c, bang)
+        return await _ten_gui_trong_kenh_project(bot, c, bang, cung_version=cung_version)
     try:
         kenh = bot.get_channel(int(m.group(2))) or await bot.fetch_channel(int(m.group(2)))
         tin = await kenh.fetch_message(int(m.group(3)))
@@ -109,12 +110,13 @@ async def _ten_gui_build(bot, c: dict, bang: dict[str, int]) -> str | None:
                                                    getattr(a, "nick", None)))), bang)
 
 
-async def _ten_gui_trong_kenh_project(bot, c: dict, bang: dict[str, int], so_tin: int = 200) -> str | None:
+async def _ten_gui_trong_kenh_project(bot, c: dict, bang: dict[str, int], so_tin: int = 200,
+                                      cung_version: bool = True) -> str | None:
     """Tin build moi nhat cung ma app + version trong kenh project, do dev trong bang gui -> ten dev do.
     Luot tao bang /check (khong link tin build) truoc day tag ca 2 dev du DungNT2-Assistant da gui tin build
     AIP919 2.1.0 (18) o `aip919-geniai` (18/11, bao dev 23/11/2026)."""
     ma, ver = str(c.get("ma") or "").upper(), str(c.get("version") or "").strip()
-    if not ma or not ver:
+    if not ma or (cung_version and not ver):
         return None
     try:
         kenh = await _kenh_project(bot, c)
@@ -125,7 +127,8 @@ async def _ten_gui_trong_kenh_project(bot, c: dict, bang: dict[str, int], so_tin
             ten = ten_dev_theo_ten(" ".join(filter(None, (a.name, getattr(a, "global_name", None),
                                                           getattr(a, "nick", None)))), bang)
             b = build_ma_app.tach(tin.content or "") if ten else None
-            if b and str(b.get("ma") or "").upper() == ma and str(b.get("version") or "").strip() == ver:
+            if b and str(b.get("ma") or "").upper() == ma and (
+                    not cung_version or str(b.get("version") or "").strip() == ver):
                 return ten
     except Exception as exc:                 # noqa: BLE001 - khong doc duoc kenh khong duoc chan bao dev
         log.warning("khong tim duoc tin build %s %s trong kenh project: %s", ma, ver, exc)
@@ -134,9 +137,16 @@ async def _ten_gui_trong_kenh_project(bot, c: dict, bang: dict[str, int], so_tin
 
 async def login_jira_gui_build(bot, c: dict) -> str | None:
     """Login Jira cua dev gui build ('dungnt2') de gan assignee khi log bug (user chot 30/10/2026: khong de
-    Jira tu gan nguoi mac dinh cua project). Ten trong bang co dau cach la ho ten, khong phai login -> None."""
-    t = await _ten_gui_build(bot, c, bang_dev(env("DISCORD_DEV_THEO_ASSIGNEE")))
-    return t if t and " " not in t else None
+    Jira tu gan nguoi mac dinh cua project). Ten trong bang co dau cach la ho ten, khong phai login -> bo qua.
+    Khong ra nguoi gui dung version -> nguoi gui build gan nhat cua CUNG app -> `JIRA_ASSIGNEE_MAC_DINH`; khong de
+    rong vi Jira se tu gan nguoi mac dinh cua project (Bui Dinh Quan: AIP919-81, AIP916, AIP927, AIP935 - user
+    chot 07/12/2026)."""
+    bang = bang_dev(env("DISCORD_DEV_THEO_ASSIGNEE"))
+    for cung_version in (True, False):
+        t = await _ten_gui_build(bot, c, bang, cung_version)
+        if t and " " not in t:
+            return t
+    return (env("JIRA_ASSIGNEE_MAC_DINH") or "").strip() or None
 
 
 async def ids_can_tag(bot, keys: list[str], c: dict | None = None) -> list[int]:
