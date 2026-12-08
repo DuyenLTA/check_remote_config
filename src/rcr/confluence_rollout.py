@@ -67,18 +67,53 @@ def chon_trang_rollout(ket_qua: list[dict], ma: str) -> dict | None:
     return next((p for p in ket_qua if "rollout" in p["title"].lower() and _co_ma(p["title"], ma)), None)
 
 
-def link_checklist(body: str) -> list[str]:
-    """Moi link Google Sheet co nhan "checklist" ngay truoc (khong tinh "checklist test"), theo thu tu trong trang."""
+def _link_va_nhan(body: str) -> list[tuple[str, str]]:
+    """(link Google Sheet, ~80 ky tu chu dung truoc no - da bo the, chu thuong) theo thu tu trong trang."""
     ra = []
     for m in LINK_SHEET.finditer(body):
         dau_the = body.rfind("<", 0, m.start())          # bo the <a ...> dang mo cua chinh link nay
         truoc = html.unescape(re.sub(r"<[^>]+>", " ", body[max(0, dau_the - 600):dau_the]))
-        truoc = re.sub(r"\s+", " ", truoc).lower()[-TRUOC_LINK:]
+        ra.append((html.unescape(m.group(1)), re.sub(r"\s+", " ", truoc).lower()[-TRUOC_LINK:]))
+    return ra
+
+
+def _la_checklist_test(gon: str) -> bool:
+    return gon.endswith(("checklisttest", "checklisttest:"))
+
+
+def link_checklist(body: str) -> list[str]:
+    """Moi link Google Sheet co nhan "checklist" ngay truoc (khong tinh "checklist test"), theo thu tu trong trang."""
+    ra = []
+    for link, truoc in _link_va_nhan(body):
         # Nhan co the bi tach the giua chu ("Ch ecklist") -> so khi bo khoang trang.
         gon = truoc.replace(" ", "")
-        if "checklist" in gon and not gon.endswith(("checklisttest", "checklisttest:")):
-            ra.append(html.unescape(m.group(1)))
+        if "checklist" in gon and not _la_checklist_test(gon):
+            ra.append(link)
     return ra
+
+
+def sheet_khong_nhan(body: str) -> list[tuple[str, str]]:
+    """Du phong khi khong co sheet nao nhan Checklist: file sheet dan o dong khac cua trang version (Ads Script, IAA...)
+    chinh la file checklist cua app (AIP508 08/12/2026: dong "Checklist:" tro app.pen.dev - khong lay link pen -, file
+    checklist nam o dong Ads Script). Bo sheet nhan Report (file report chung) / Checklist test.
+    -> [(link file khong kem gid, nhan dong)]."""
+    ra = []
+    for link, truoc in _link_va_nhan(body):
+        gon = truoc.replace(" ", "")
+        if _la_checklist_test(gon) or gon.endswith(("report", "report:")):
+            continue
+        ra.append((f"https://docs.google.com/spreadsheets/d/{sheet_id(link)}/edit", _nhan_dong(body, link)))
+    return ra
+
+
+def _nhan_dong(body: str, link: str) -> str:
+    """Chu dau dong chua link (tu the <li>/<p>/<td>/<br> gan nhat toi link), vd "Ads Script" - de bao lay tu dong nao."""
+    i = body.find(html.escape(link, quote=True))
+    i = body.find(link) if i < 0 else i
+    i = body.rfind("<", 0, i)                            # dau the <a ...> cua chinh link
+    dau = max(body.rfind(t, 0, i) for t in ("<li", "<p", "<td", "<th", "<br"))
+    chu = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", body[max(dau, 0):i]))).strip()
+    return chu.strip(" :-")[:60]
 
 
 def sheet_id(link: str) -> str:
@@ -158,15 +193,21 @@ def tim(ma_app: str) -> dict:
     ra["app"] = apps[0]["title"]
     pham_vi = " OR ".join(f"ancestor={a['id']} OR id={a['id']}" for a in apps)
     con = _get(base, token, "/rest/api/content/search", limit=SO_TRANG_DO, expand="body.storage,ancestors",
-               cql=f'({pham_vi}) AND type=page AND text ~ "checklist" ORDER BY lastmodified DESC')
-    ung_vien, co_link = [], set()
+               cql=f'({pham_vi}) AND type=page ORDER BY lastmodified DESC')
+    ung_vien, du_phong, co_link = [], [], set()
     for p in con.get("results", []):
         app = _thuoc_app(p, apps)
-        for link in link_checklist(p.get("body", {}).get("storage", {}).get("value", "")):
+        body = p.get("body", {}).get("storage", {}).get("value", "")
+        nguon = {"trang": p["title"], "trang_url": base + p["_links"]["webui"], "app": app["title"] if app else None}
+        for link in link_checklist(body):
             co_link.add(app["id"] if app else None)
-            ung_vien.append((link, {"trang": p["title"], "trang_url": base + p["_links"]["webui"],
-                                    "app": app["title"] if app else None}))
+            ung_vien.append((link, nguon))
+        du_phong += [(link, {**nguon, "nhan": nhan}) for link, nhan in sheet_khong_nhan(body)]
     ra["checklist"], ra["bo"] = chon_checklist(ung_vien, ma, doc_ten=ten_sheet)
+    if not ra["checklist"]:
+        # Khong co sheet nao nhan Checklist -> file sheet o dong khac (Ads Script...) cua trang version.
+        ra["checklist"], bo = chon_checklist(du_phong, ma, doc_ten=ten_sheet)
+        ra["bo"] += bo
     if ra["checklist"] and ra["checklist"].get("app"):
         ra["app"] = ra["checklist"]["app"]
     if len(apps) > 1:
@@ -181,7 +222,8 @@ def tin_tra_loi(kq: dict) -> str:
     dong.append(f"• Rollout: [{ro['title']}]({ro['url']})" if ro else "• Rollout: không thấy trang Rollout trên Confluence")
     if ck:
         ten = f"**{ck['ten']}**" if ck.get("ten") else "chưa xác nhận tên file (sheet không mở cho người có link)"
-        dong.append(f"• Checklist: {ck['url']}\n  {ten} — lấy từ trang [{ck['trang']}]({ck['trang_url']})")
+        tu = f" (file sheet ở dòng “{ck['nhan'] or '?'}”, không gắn nhãn Checklist)" if "nhan" in ck else ""
+        dong.append(f"• Checklist: {ck['url']}\n  {ten} — lấy từ trang [{ck['trang']}]({ck['trang_url']}){tu}")
     else:
         dong.append("• Checklist: không thấy link checklist trên các trang của app")
     if kq.get("bo"):
