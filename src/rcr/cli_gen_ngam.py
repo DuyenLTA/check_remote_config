@@ -143,6 +143,9 @@ def chay(a) -> dict:
         _chay_cac_nhom(a, records, so, f_so, ctx, chay_nhom, hut, dau.LaiHut, _log)
     finally:
         tra(a.package, a.serial)       # luot hong giua chung van tra config testvsl (dung chung giua cac may)
+    from . import thoi_gian
+    # Case gen ngam trong khung ghi 0s; ca bo lai theo nhom -> chia deu cho case truoc khi cham + dung report.
+    thoi_gian.chia_nhom_vao_file(a.luot, a.package, time.monotonic() - bat_dau)
     kq = ghi_luot(a.luot, a.package, so, ct.get("bo_dong") or [], _log)
     return {"lai_hut": hut, "so_do": str(f_so), "thoi_gian_s": round(time.monotonic() - bat_dau), **kq}
 

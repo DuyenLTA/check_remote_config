@@ -31,14 +31,16 @@ const pill = s => `<span class="pill ${s}">${LABEL[s] || s}</span>`;
 
 function tally() {
   const el = document.getElementById("tally");
+  // The thoi gian: so lon = ca luot that (gom cai app, check ID ads, cho); tong lai tung case chi la phu.
   el.innerHTML = Object.keys(TILE).map(s => {
     const n = DATA.filter(d => d.status === s).length;
     // Thẻ BLOCKED / N/A bằng 0 thì bỏ: report đã chấm xong chỉ còn PASS và FAIL.
     if (!n && s !== "PASS" && s !== "FAIL") return "";
     return `<button class="tile ${s}" data-f="${s}" aria-pressed="false">` +
       `<span class="num">${n}</span><span class="lab">${TILE[s]}</span></button>`;
-  }).join("") + (TG ? `<div class="tile TG"><span class="num">${esc(TG.tong)}</span>` +
-      `<span class="lab">thời gian chạy · TB ${esc(TG.tb)}/case` +
+  }).join("") + (TG ? `<div class="tile TG"><span class="num">${esc(TG.ca_luot || TG.tong)}</span>` +
+      `<span class="lab">` + (TG.ca_luot ? `cả lượt (gồm cài app, check ID ads, chờ) · lái case ${esc(TG.tong)}`
+                                          : `thời gian lái case`) + ` · TB ${esc(TG.tb)}/case` +
       (TG.thieu ? ` · ${TG.thieu} case lượt cũ chưa đo` : "") + `</span></div>` : "");
   el.querySelectorAll(".tile").forEach(b =>
     b.onclick = () => setFilter(filter === b.dataset.f ? "ALL" : b.dataset.f));

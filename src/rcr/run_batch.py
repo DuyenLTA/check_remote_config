@@ -43,6 +43,7 @@ from . import (
 from . import bo_case_thieu_cong_thuc as thieu_ct
 from . import rating_cong_thuc
 from . import ma_app_theo_package
+from . import thoi_gian
 from . import mang_cham_cua_so as cua_so_mod
 from .adb_parsers import AdbError, AdbTransportError
 from .models import RcError
@@ -153,6 +154,7 @@ async def run_cases(client, baseline, args, runnable, rows, tc_info, log_fn=_noo
     code_nay = luot_file.phien_ban_code()
 
     def luu(xong: bool = False) -> list[dict]:
+        thoi_gian.dong_dau(records)    # moc gio that -> the "ca luot" tren report
         # Case hong vi loi chay khong duoc de len ket qua that cua luot truoc.
         moi = [r for r in records if not (r.get("loi_chay") and r["key"] in co_ket_qua)]
         tat_ca = luot_file.gop(list(goc), moi)

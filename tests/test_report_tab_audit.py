@@ -120,7 +120,7 @@ def test_bot_dinh_kem_report_html_vao_tin_goc_khong_vao_hang_cho(out, tmp_path, 
     bot.q = SimpleNamespace(tin_cua=lambda _i: None, nho_tin=lambda _c: None, cap_nhat=lambda j, **t: j.update(t))
     monkeypatch.setattr(discord_bot.bot_cong_viec, "cai", lambda *a: {})
     monkeypatch.setattr(discord_bot.bot_chay_claude, "chay",
-                        lambda *a: {"trang_thai": "xong", "link": str(rp)})
+                        lambda *a, **k: {"trang_thai": "xong", "link": str(rp)})
     monkeypatch.setattr(discord_bot, "OUT", rp.parent)
     job = {"msg_id": 1, "ma": "AIP", "ten": "Ai Song", "package": PKG, "version": "1", "loai_ban": "release"}
     f = out / f"{PKG}-artifact.html"

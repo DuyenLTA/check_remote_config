@@ -23,7 +23,7 @@ import subprocess
 import time
 from pathlib import Path
 
-from . import audit_tom_tat, bot_het_han_muc, bot_tien_trinh
+from . import audit_tom_tat, bot_het_han_muc, bot_tien_trinh, thoi_gian
 from .bot_het_han_muc import HET_HAN_MUC  # noqa: F401 - bot_job_check dung qua module nay
 
 SERIAL_RE = re.compile(r"[A-Za-z0-9.:_-]+")
@@ -525,10 +525,12 @@ def _khoa_job(repo: Path, serial: str):
 def chay(package: str, serial: str, repo: Path, timeout: int, log_dir: Path,
          cases: list[str] | None = None, next_gen: bool = False, sdk: str = "", sub_version: str = "",
          bo_qua_plan: bool = False, tabs: list[str] | None = None,
-         them_tinh_nang: list[str] | None = None, chay_tiep_tu: float | None = None) -> dict:
+         them_tinh_nang: list[str] | None = None, chay_tiep_tu: float | None = None,
+         bat_dau_job: float | None = None) -> dict:
     """Chay mot luot, log day du o `log_dir/bot-luot-<gio>.log`. Qua gio -> kill, trang_thai HET_GIO.
     `them_tinh_nang`: bo tinh nang chay sau phan SDK trong cung luot (tin build ghi ca hai).
-    `chay_tiep_tu`: phien truoc cua job het han muc Claude - gio bat dau phien dau, tab xong tu do khong chay lai."""
+    `chay_tiep_tu`: phien truoc cua job het han muc Claude - gio bat dau phien dau, tab xong tu do khong chay lai.
+    `bat_dau_job`: gio bot nhan job (truoc cai app) -> env cho the "ca luot" tren report."""
     log_dir.mkdir(parents=True, exist_ok=True)
     log = log_dir / f"bot-luot-{time.strftime('%Y%m%d-%H%M%S')}-{serial}.log"
     try:
@@ -541,7 +543,8 @@ def chay(package: str, serial: str, repo: Path, timeout: int, log_dir: Path,
         # chen vao. Lenh con biet cha da giu qua env RCR_GIU_MAY. May dang bi luot tay giu -> chay nhu cu (khoa tung lenh).
         with _khoa_job(repo, serial) as env_khoa:
             p = bot_tien_trinh.chay(cmd, serial, timeout, input=prompt, cwd=repo, encoding="utf-8", errors="replace",
-                                    env=moi_truong() | env_khoa | {"RCR_THU_MUC_LUOT": str(thu_muc)})
+                                    env=moi_truong() | env_khoa | {"RCR_THU_MUC_LUOT": str(thu_muc)}
+                                    | ({thoi_gian.ENV_BAT_DAU: str(bat_dau_job)} if bat_dau_job else {}))
     except bot_tien_trinh.BiDung as exc:
         log.write_text(f"DA DUNG: {exc}", encoding="utf-8")
         raise

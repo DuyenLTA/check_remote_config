@@ -19,7 +19,7 @@ from .verdict_levels import NEEDS_HUMAN
 KV_RE = re.compile(r"^\s*([A-Za-z_][\w]*)\s*=\s*(.+?)\s*$")
 GIU_NGUYEN_RE = re.compile(r"gi[áa]\s*tr[ịi]\s*hi[ệe]n\s*t[ạa]i", re.I)
 NEN = {"enable_all_ads": "true", "enable_all_ads_tutorial": "true"}
-BO_KEY_CU = ("cham_tay", "anh_tay", "dong_bo", "loi_chay")
+BO_KEY_CU = ("cham_tay", "anh_tay", "dong_bo", "loi_chay", "bat_dau_luc", "xong_luc", "bat_dau_bot")
 
 
 def overrides(test_data: str) -> dict[str, str]:
