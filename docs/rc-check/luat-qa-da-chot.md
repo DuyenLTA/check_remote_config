@@ -20,7 +20,11 @@ User thêm/sửa tab "Tổng hợp SDK x" bất cứ lúc nào: mỗi lượt to
 - Ad resume ở màn tutorial (LFO1, OB1, Question…): AOA hiện khi mở lại là **đúng**, kể cả TC cũ ghi "không show ad resume".
 - **Home không có resume.** Kỳ vọng resume ở Home mà không có thì không FAIL.
 - Native request hỏng 3 lần (no fill) thì app **thôi request**, đúng thiết kế (log NativeAdHelper "Resume repeat 3 times").
-  Dòng "đóng ad resume → reload native" mà không có request mới thì PASS.
+- **Đóng ad resume thì native của màn giữ nguyên, KHÔNG reload** (QA chốt 08/12/2026 theo spec SDK 3.6.2 / 3.7.2:
+  "native của màn hiện tại không reload trong lúc / ngay sau resume ad"). Spec 3.0.1 / 3.0.2 chỉ nói load/reload
+  chính ad resume (`load_ads_resume`); bảng "Load/Reload resume" là màn nào có ad resume, không phải reload native.
+  TC cũ ghi "đóng ad resume → reload native Y" là hiểu sai, đã sửa thành "native Y giữ nguyên, không reload".
+  Native chỉ load lại do thao tác khác: chọn item ở Question / OB Old, chọn ngôn ngữ ở LFO (202).
 - **Tên ad không chỉ ra màn:** `301_onb1_o_native` là ad của màn Question. Trước khi chấm FAIL "vẫn load X" phải biết màn
   nào dùng unit đó.
 - Splash GIF `video_loop=false` mà vẫn lặp là đúng.

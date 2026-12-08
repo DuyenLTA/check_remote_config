@@ -6,16 +6,18 @@ Cham theo dung luat QA da chot 03/11/2026:
 - resume co the hien o man tutorial; "khong show ad resume" o Splash / inter / notification la dung khi khong
   co show nao cua 50x;
 - kho test khong fill -> request dung unit resume la dat (khong co ad de hien);
-- "dong ad resume -> ve dung man X, reload native Y": man sau buoc cuoi phai la X; native Y khong fill thi app
-  thoi request sau 3 lan fail (dung thiet ke) -> chi can vi tri Y co request trong luot.
+- "dong ad resume -> ve dung man X, native Y giu nguyen, khong reload" (dung spec, QA chot 08/12/2026): man sau
+  buoc cuoi phai la X va native Y khong bi load lai trong case (`assert_giu_nguyen`);
+- dong TC cu "dong ad resume -> ve dung man X, reload native Y" (con o tab cu chua sua): man phai la X; native Y
+  khong fill thi app thoi request sau 3 lan fail (dung thiet ke) -> chi can vi tri Y co request trong luot.
 """
 
 from __future__ import annotations
 
 import re
 
-from . import assert_ui
-from .verdict_levels import CONFIG_BLOCKED, FAIL, NEEDS_HUMAN, PASS, out
+from . import assert_giu_nguyen, assert_ui
+from .verdict_levels import CONFIG_BLOCKED, FAIL, NEEDS_HUMAN, PASS, out, worst
 
 RESUME_RE = re.compile(r"(?:ad|aoa|inter|native\s+full)\s+resume|resume\s+(?:ad|aoa|inter|50[123])", re.I)
 MA_RESUME_RE = re.compile(r"(?<!\d)(50[123])(?!\d)")
@@ -69,9 +71,19 @@ def cham(text: str, ads: dict, drive: dict) -> dict | None:
         d = dict(drive or {})
         if d.get("final_sau_dong"):
             d["final"] = d["final_sau_dong"]       # man sau khi tool dong ad resume
-        man = assert_ui._man_da_toi(re.split(r"reload", text, flags=re.I)[0], d)
+        man = assert_ui._man_da_toi(re.split(r"reload|,\s*native", text, flags=re.I)[0], d)
         if man is None:
             return None
+        if assert_giu_nguyen.KHONG_RELOAD_RE.search(text):
+            # Spec SDK (3.6.2 / 3.7.2): native cua man hien tai KHONG reload trong luc / ngay sau resume ad - dong
+            # "dong ad resume -> ve dung X, native Y giu nguyen, khong reload". TC cu ghi "reload Y" la hieu sai bang
+            # "Load/Reload resume" (bang do noi ve ad resume, khong phai native) - QA sua TC 08/12/2026.
+            giu = assert_giu_nguyen._cham_khong_reload(
+                text, list((ads.get("units_don") or ads.get("units") or {}).values()), d)
+            if giu is None:
+                return out(NEEDS_HUMAN if man["verdict"] == PASS else man["verdict"],
+                           f"{man['reason']}; chưa đủ log để kết luận native giữ nguyên, không reload — xem tay", text)
+            return out(worst([man["verdict"], giu["verdict"]]), f"{man['reason']}; {giu['reason']}", text)
         native = [m for m in MA_VI_TRI_RE.findall(text.split("reload", 1)[-1]) if not m.startswith("50")]
         if not native:
             return man

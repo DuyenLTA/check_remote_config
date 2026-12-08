@@ -129,3 +129,37 @@ def test_chuoi_native_da_fail_3_lan_o_case_truoc_thi_thoi_reload_la_dung():
     # Truoc do da load duoc ad -> resume phai reload; khong co request la FAIL that.
     da_load = {"n": dict(hong["n"], loaded=1)}
     assert assert_resume.cham(dong, {"units": {}, "units_don": da_load}, d)["verdict"] == "FAIL"
+
+
+# Spec SDK 3.6.2 / 3.7.2: dong ad resume thi native cua man giu nguyen, KHONG reload (TC sua 08/12/2026).
+GIU = "Đóng ad resume → về đúng LFO1, native 201-lfo1-n-native-high giữ nguyên, không reload."
+
+
+def test_dong_ad_resume_native_giu_nguyen_khong_reload_la_pass():
+    ads = {"units": {"a": _u("*****440", ["id_501_aoa_high"], shown=1),
+                     "n": _u("*****814", ["id_201_lfo1_n_native_high"], req=1, shown=1)}}
+    r = assert_resume.cham(GIU, ads, RA_NEN)
+    assert r["verdict"] == "PASS" and "không có lần load lại" in r["reason"]
+
+
+def test_dong_ad_resume_native_request_lai_thi_khong_ket_luan_bua():
+    # 201 request 3 lan: khong biet lan them truoc hay sau khi dong resume -> de nguoi xem, khong PASS/FAIL bua.
+    ads = {"units": {"n": _u("*****814", ["id_201_lfo1_n_native_high"], req=3, shown=1)}}
+    assert assert_resume.cham(GIU, ads, RA_NEN)["verdict"] == "NEEDS_HUMAN"
+    # Kho khong fill lan nao: khong co ad de kiem "giu nguyen" -> BLOCKED (luat cu cua assert_giu_nguyen).
+    assert assert_resume.cham(GIU, AOA_SHOW, RA_NEN)["verdict"] == "BLOCKED"
+
+
+def test_dong_ad_resume_native_giu_nguyen_ve_sai_man_van_fail():
+    ads = {"units": {"n": _u("*****814", ["id_201_lfo1_n_native_high"], req=1, shown=1)}}
+    sai = dict(RA_NEN, final={"activity": "x.MainActivity"})
+    assert assert_resume.cham(GIU, ads, sai)["verdict"] == "FAIL"
+
+
+def test_question_native_giu_nguyen_khong_nham_onboarding():
+    d = {"steps": [{"step": "Bấm Home hệ thống → mở lại từ Recent."}],
+         "final": {"activity": "x.onboarding.question.VslTemplate4QuestionActivity"}}
+    ads = {"units": {"n": _u("*****669", ["id_305_onb5_n_native_high"], req=1, shown=1)}}
+    r = assert_resume.cham("Đóng ad resume → về đúng Question, native 305-onb5-n-native-high giữ nguyên, "
+                           "không reload.", ads, d)
+    assert r["verdict"] == "PASS" and "QuestionActivity" in r["reason"]
