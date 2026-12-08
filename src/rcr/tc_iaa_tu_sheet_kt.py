@@ -33,6 +33,7 @@ class Tang:
     ten: str
     id: str
     key: str
+    id_sheet: str = ""      # ID sheet goc khi `id` da bi thay bang unit that cua build (--unit-that); rong = id la ID sheet
 
 
 @dataclass
