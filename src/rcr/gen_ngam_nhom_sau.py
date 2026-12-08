@@ -9,7 +9,7 @@ import re
 from . import gen_ngam_may as may
 from . import gen_ngam_tao as tao
 from .gen_ngam_nhom_chung_2 import _nhin_toi_xong, _o_home_toi_xong, tao_anh, thoi_gian_toast
-from .gen_ngam_nhom_dau import Ctx, LaiHut, _can, _cho_xong, _popup_home, _s, bam_dong_het_luot, \
+from .gen_ngam_nhom_dau import Ctx, LaiHut, _can, _cho_xong, _kc, _popup_home, _s, trong, va, bam_dong_het_luot, \
     vao_nhom
 
 
@@ -89,9 +89,9 @@ async def nhom_r07(c: Ctx) -> None:
                ("mua gói test weekly (thẻ test), " if v["sub"]["mua"] else "gói test còn hạn, ")
                + f"log billing sau mở lại: premium={v['sub']['premium']}")
     kq = await tao_anh(c, "doi", "r07")
-    vao = kq["log_vao"] - kq["t_confirm"] if kq.get("log_vao") else -1
+    vao = _kc(kq.get("log_vao"), kq["t_confirm"])
     if not v["sub"].get("bo_mua"):
-        so.ghi("GEN-R07-02", "Không có ads", not kq["ad"] and 0 <= vao < 2.5,
+        so.ghi("GEN-R07-02", "Không có ads", va(not kq["ad"], trong(vao, 0, 2.5)),
                f"Confirm → ProcessingActivity sau {_s(vao)}, AdActivity: {'có' if kq['ad'] else 'không'}")
     # Ve Home cho anh xong, bam View tren toast; tach khung video (popup giay 12) SAU buoc nay - lam truoc thi toast da
     # an khi toi luc nhin (luot 16/11: tach khung 10-20s).
@@ -113,9 +113,9 @@ async def nhom_r07(c: Ctx) -> None:
            f"toast {chu_toast or 'không thấy'} (màu nền {mau or '?'}) → bấm View: "
            f"{kqm.act if kqm else 'không tới Kết quả'}")
     d = tao.phan_tich_video(kq)
-    hien = d["t_hien"] - kq["log_vao"] if d.get("t_hien") else -1
-    ve = kq["log_ra"] - kq["log_vao"] if kq.get("log_ra") else -1
-    so.ghi("GEN-R07-02", "Giây 12", 11.5 <= hien <= 12.8 and 14.5 <= ve <= 15.6,
+    hien = _kc(d.get("t_hien"), kq.get("log_vao"))
+    ve = _kc(kq.get("log_ra"), kq.get("log_vao"))
+    so.ghi("GEN-R07-02", "Giây 12", va(trong(hien, 11.5, 12.8), trong(ve, 14.5, 15.6)),
            f"popup hiện {_s(hien)} (khung video{', ' + d['loi'] if d.get('loi') else ''}), START {kq.get('ra_man')} "
            f"{_s(ve)} sau vào màn chờ")
     await tao.dong_rate(c.client, c.serial, c.package, ct)

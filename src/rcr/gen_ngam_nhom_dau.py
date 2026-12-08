@@ -18,7 +18,7 @@ from . import gen_ngam_tao as tao
 from . import gen_ngam_thao_tac as tt
 from .gen_ngam_cham import So
 
-POPUP_HOME_RE = r"^Add Widget$|rate us|Daily Check|Check-in|Get notified when it"
+POPUP_HOME_RE = r"^Add (\w+ )?Widget$|rate us|Daily Check|Check-in|Get notified when it"
 
 
 class LaiHut(Exception):
@@ -40,8 +40,28 @@ class Ctx:
         return await may.nhin(self.client, self.serial, self.package)
 
 
-def _s(x: float) -> str:
-    return f"{x:.1f}s"
+KHONG_MOC = "? (tool không bắt được mốc trong log)"
+
+
+def _s(x: float | None) -> str:
+    return KHONG_MOC if x is None else f"{x:.1f}s"
+
+
+def _kc(sau: float | None, truoc: float | None) -> float | None:
+    """Khoang cach 2 moc log; thieu moc (0 / None) -> None. Truoc day thieu moc thi lay -1 hoac tru cho 0 ->
+    so am / so epoch (vd 1796715907s, AIP872 08/12/2026) va dong bi FAIL oan."""
+    return sau - truoc if sau and truoc else None
+
+
+def trong(x: float | None, lo: float, hi: float) -> bool | None:
+    return None if x is None else lo <= x <= hi
+
+
+def va(*dk) -> bool | None:
+    """AND 3 gia tri: co dieu kien sai -> False (FAIL that); con lai co dieu kien khong do duoc -> None."""
+    if any(d is not None and not d for d in dk):
+        return False
+    return None if any(d is None for d in dk) else True
 
 
 def _can(kq: dict, buoc: str) -> dict:
@@ -119,10 +139,10 @@ async def nhom_r01(c: Ctx) -> None:
     # khong phan hoi -> go prompt (ghi ro trong report). App chi co style: style + anh nhu cu.
     kq = _can(await tao.tao_quay(c.client, c.serial, c.package, ct, "anh", "doi", c.out, "r01", kieu="t2i"),
               "R01-02 tạo ảnh")
-    vao_s = kq["log_vao"] - kq["t_confirm"] if kq.get("log_vao") else -1
+    vao_s = _kc(kq.get("log_vao"), kq["t_confirm"])
     # TC user free (01/12/2026): bam Tao -> xem 1 ads thuong (ads_per_image_generate=1) roi vao man cho.
     if not kq.get("mua_sub_du_phong"):     # ad khong fill, da mua sub du phong: dong nay cham tay
-        so.ghi("GEN-R01-02", "Hiện ads thưởng", bool(kq.get("xem_ads")) and 0 <= vao_s < 2.5,
+        so.ghi("GEN-R01-02", "Hiện ads thưởng", va(bool(kq.get("xem_ads")), trong(vao_s, 0, 2.5)),
              f"bấm Tạo → {'hiện ads thưởng, xem 1 ads' if kq.get('xem_ads') else 'KHÔNG hiện ads thưởng'}, "
              f"xem xong → màn chờ sau {_s(vao_s)}")
     creating = [p for p in kq["push_luc_cho"] if re.search(ct["push_dang_tao"], p["text"] + p["title"])]
@@ -130,7 +150,7 @@ async def nhom_r01(c: Ctx) -> None:
            f"thông báo lúc ở màn chờ: {[(p['title'], p['text']) for p in kq['push_luc_cho']]}")
     xong = await _cho_xong(c, kq["t_confirm"], 1, 90)
     m = await c.nhin()
-    tg = xong[0][0] - kq["log_vao"] if xong and kq.get("log_vao") else -1
+    tg = _kc(xong[0][0], kq.get("log_vao")) if xong else None
     so.ghi("GEN-R01-03", "Vào thẳng màn Kết quả", re.search(ct["man_ket_qua"], kq.get("ra_man", "")) and
            not kq["popup"], f"ảnh xong sau {_s(tg)} ở màn chờ → {kq.get('ra_man') or kq['roi_toi']}; popup đếm "
            f"ngược: {'không' if not kq['popup'] else kq['popup']}")
