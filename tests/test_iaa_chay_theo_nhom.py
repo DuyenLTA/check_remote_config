@@ -718,3 +718,21 @@ def test_xem_ads_chu_reward_khong_fill_app_tu_vao_loading_thi_di_tiep(monkeypatc
     log: list[str] = []
     assert asyncio.run(iaa_lai._xem_ads_chu(C(), "S", P, b, log))
     assert st["tap"] == 2 and log[-1] == "xem ads xong"
+
+
+def test_id_lech_sheet_dong_id_fail_va_moi_ket_luan_kem_bang_chung_sheet_vs_app():
+    """User chot 07/12/2026: ID lech hay khop deu phai co bang chung ID sheet vs ID app; app request unit khac sheet
+    thi dong ID cua case -01 FAIL du thu tu high/thuong dung (AIP933 2.3.0: muc 3 lech 16/16 ma IAA van PASS)."""
+    that_h, that_t = f"{PUB}/6732647736", f"{PUB}/6325453627"
+    ds, _ = iaa_nhom.ap_unit_that(DS, {"native_loading_high": that_h, "native_loading": that_t})
+    assert iaa_nhom.lech_sheet(ds[0]) and not iaa_nhom.lech_sheet(ds[1])
+    dc = iaa_nhom.doi_chieu_id(ds[0])
+    assert f"sheet {LOADING.high.id} ≠ app {that_h} (lệch)" in dc and f"sheet {LOADING.thuong.id} ≠ app {that_t}" in dc
+    assert f"sheet = app {STYLE.high.id} (khớp)" in iaa_nhom.doi_chieu_id(ds[1])
+    bat = _log(_dong(1.0, "track_ad_request", that_h), _dong(1.5, "ad_load", that_h, "failed"),
+               _dong(1.6, "track_ad_request", that_t),
+               _dong(5.0, "track_ad_request", STYLE.high.id), _dong(6.0, "ad_load", STYLE.high.id))
+    kq = {(m, d): (k, ly) for m, d, k, ly in cli_iaa.ket_qua(ds, {"bat": bat})}
+    assert kq[("IAA-01-01", 0)][0] == "FAIL" and "khác ID sheet" in kq[("IAA-01-01", 0)][1]
+    assert kq[("IAA-02-01", 0)][0] == "PASS"
+    assert iaa_nhom.vi_tri_cua_ma(ds, "IAA-02-04") is ds[1] and iaa_nhom.vi_tri_cua_ma(ds, "x") is None

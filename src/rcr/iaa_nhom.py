@@ -81,7 +81,7 @@ def ap_unit_that(ds: list[ViTri], unit_that: dict[str, str]) -> tuple[list[ViTri
             if t is not None and t.ten in con:
                 id_moi = con.pop(t.ten)
                 doi.append(f"{t.ten}: {t.id} -> {id_moi}")
-                moi[tang_ten] = replace(t, id=id_moi)
+                moi[tang_ten] = replace(t, id=id_moi, id_sheet=t.id)
         ra.append(replace(v, **moi) if moi else v)
     if con:
         co = sorted(t.ten for v in ds for t in (v.high, v.thuong) if t)
@@ -98,3 +98,29 @@ def ban_do_unit(ds: list[ViTri]) -> dict[str, tuple[int, str]]:
         if v.thuong:
             ra[v.thuong.id] = (i, "thuong")
     return ra
+
+
+def lech_sheet(v: ViTri) -> bool:
+    """Vi tri co tang dang cham theo unit that khac ID sheet."""
+    return any(t and t.id_sheet and t.id_sheet != t.id for t in (v.high, v.thuong))
+
+
+def doi_chieu_id(v: ViTri) -> str:
+    """Bang chung ID sheet vs ID app cua tung tang (user chot 07/12/2026: khop hay lech deu phai ghi ro),
+    vd 'ID sheet vs app — high: sheet …/4562011120 ≠ app …/6732647736 (lệch); thường: …/2170992363 (khớp)'."""
+    phan = []
+    for nhan, t in (("high", v.high), ("thường", v.thuong)):
+        if t is None:
+            continue
+        sheet = t.id_sheet or t.id
+        phan.append(f"{nhan}: sheet {sheet} ≠ app {t.id} (lệch)" if sheet != t.id
+                    else f"{nhan}: sheet = app {t.id} (khớp)")
+    return "ID sheet vs app — " + "; ".join(phan) if phan else ""
+
+
+def vi_tri_cua_ma(ds: list[ViTri], ma: str) -> ViTri | None:
+    """`IAA-ii-nn` -> vi tri thu ii (None khi ma khong dung khuon)."""
+    try:
+        return ds[int(ma.split("-")[1]) - 1]
+    except (ValueError, IndexError):
+        return None

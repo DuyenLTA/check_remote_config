@@ -291,7 +291,7 @@ không viết "bạn tự mở app xem".
 Đọc `reason` của **từng dòng PASS** (`lines[].r`):
 
 1. **Dòng ads phải đúng unit của vị trí** (tra sheet "Check thông số KT"; vị trí lệch ở 3c thì theo unit thật trong log).
-   Unit của vị trí khác = PASS giả. Log `ID ads tung vi tri: … 0 vị trí` / "không có tab nào ghi package" → báo user bổ
+   Unit của vị trí khác = PASS giả. `reason` dòng ads luôn ghi `ID sheet … ≠/= app …` (07/12/2026); vị trí lệch: dòng ID = FAIL. Log `ID ads tung vi tri: … 0 vị trí` / "không có tab nào ghi package" → báo user bổ
    sung tab, đừng chạy như thể có ID. `src/rcr/data/ad_units.yaml` chỉ là dự phòng.
 2. **Không fill = PASS chỉ khi có request đúng unit**, không phải "có ad nào đó". Thứ tự preload / alternate cũng vậy.
 3. Build dùng ID test (3b) → dòng ads của vị trí đó không PASS chỉ nhờ request.
