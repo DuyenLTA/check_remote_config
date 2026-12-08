@@ -14,6 +14,12 @@ from pathlib import Path
 from . import cham_tay, luot_file, run_batch
 from .verdict_levels import FAIL, PASS, worst
 
+NEEDS_HUMAN = "NEEDS_HUMAN"
+
+
+def _ket(dat: bool | None) -> str:
+    return NEEDS_HUMAN if dat is None else (PASS if dat else FAIL)
+
 
 class So:
     def __init__(self) -> None:
@@ -24,10 +30,12 @@ class So:
         self.log = None              # in tung so do ngay khi co (theo doi luot dang chay)
         self.luu = None              # ghi file so do sau MOI so do: luot bi kill giua chung khong mat so do da do
 
-    def ghi(self, case: str, mau: str, dat: bool, ly_do: str) -> None:
-        self.dong.setdefault(case, []).append((mau, bool(dat), " ".join(str(ly_do).split())))
+    def ghi(self, case: str, mau: str, dat: bool | None, ly_do: str) -> None:
+        """`dat=None`: tool khong do duoc (thieu moc log...) -> dong ra NEEDS_HUMAN kem ly do, khong FAIL."""
+        dat = None if dat is None else bool(dat)
+        self.dong.setdefault(case, []).append((mau, dat, " ".join(str(ly_do).split())))
         if self.log:
-            self.log(f"  {case} {'PASS' if dat else 'FAIL'} · {mau}: {' '.join(str(ly_do).split())[:160]}")
+            self.log(f"  {case} {_ket(dat)} · {mau}: {' '.join(str(ly_do).split())[:160]}")
         if self.luu:
             self.luu()
 
@@ -71,9 +79,11 @@ def ghi_luot(luot: str, package: str, so: So, bo: list[dict], log_fn) -> dict:
                 if l.get("v") not in (PASS, FAIL):
                     con.append(f"{r['key']} dòng {i}: {l.get('e')}")
                 continue
-            r = cham_tay.cham(r, [i], PASS if k[1] else FAIL, f"rcr-gen-ngam: {k[2]}", ai="Tool",
+            r = cham_tay.cham(r, [i], _ket(k[1]), f"rcr-gen-ngam: {k[2]}", ai="Tool",
                               dieu_kien=so.dieu_kien.get(r.get("key"), ""), anh=so.anh.get(r.get("key"), []))
-            ghi.append(f"{r['key']} dòng {i}: {'PASS' if k[1] else 'FAIL'}")
+            ghi.append(f"{r['key']} dòng {i}: {_ket(k[1])}")
+            if k[1] is None:
+                con.append(f"{r['key']} dòng {i}: tool không đo được — {k[2]}")
         records.append(r)
     meta = {k: v for k, v in data.items() if k not in ("records", "phien_ban", "xong")}
     if data.get("report"):
