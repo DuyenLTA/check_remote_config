@@ -110,3 +110,30 @@ def test_tin_tra_loi_du_hai_link():
           "bo": []}
     tin = c.tin_tra_loi(kq)
     assert "[AIP918 - Rollout](https://r)" in tin and SHEET_A in tin and "AIP918 - Checklist" in tin
+
+
+def test_tim_checklist_link_pen_thi_lay_file_sheet_o_dong_khac(monkeypatch):
+    """AIP508: dong "Checklist:" tro app.pen.dev (khong lay), file checklist la sheet o dong Ads Script; sheet dong
+    Report (file report chung) khong tinh."""
+    pen = "https://app.pen.dev/s/ZXMV"
+    tim_trang = [_p("app", "AIP508", ["VL"]), _p("ro", "AIP508 - Rollout", ["VL", "app"])]
+    con = [_p("ro", "AIP508 - Rollout", ["VL", "app"], f'<p>Report: <a href="{SHEET_B}">r</a></p>'),
+           _p("v1", "AIP508 Ver 1.0.0", ["VL", "app"],
+              f'<ul><li>SDK 3.5.4 : <a href="https://confluence.apero.vn/x">SDK</a></li>'
+              f'<li>Ads Script: <a class="" href="{SHEET_A}">{SHEET_A}</a></li>'
+              f'<li>Checklist: <a href="{pen}">{pen}</a></li></ul>')]
+    monkeypatch.setattr(c, "_cau_hinh", lambda: ("https://conf", "t"))
+    monkeypatch.setattr(c, "_get", lambda b, t, path, **pr: {"results": con if "body.storage" in pr["expand"]
+                                                                       else tim_trang})
+    monkeypatch.setattr(c, "ten_sheet", lambda l: None)
+    kq = c.tim("AIP508")
+    assert kq["checklist"]["url"] == "https://docs.google.com/spreadsheets/d/AAA111/edit"
+    assert kq["checklist"]["trang"] == "AIP508 Ver 1.0.0" and kq["checklist"]["nhan"] == "Ads Script"
+    tin = c.tin_tra_loi(kq)
+    assert pen not in tin and "dòng “Ads Script”" in tin
+
+
+def test_co_sheet_nhan_checklist_thi_khong_dung_du_phong():
+    body = (f'<li>Ads Script: <a href="{SHEET_A}">a</a></li><li>Checklist: <a href="{SHEET_B}">b</a></li>')
+    assert c.link_checklist(body) == [SHEET_B]
+    assert [n for _, n in c.sheet_khong_nhan(body)] == ["Ads Script", "Checklist"]
