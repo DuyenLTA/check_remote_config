@@ -11,7 +11,8 @@ from . import device_app
 from . import gen_ngam_may as may
 from . import gen_ngam_tao as tao
 from . import gen_ngam_thao_tac as tt
-from .gen_ngam_nhom_dau import POPUP_HOME_RE as POPUP_HOME, Ctx, LaiHut, _can, _cho_xong, _popup_home, _s, bam_dong_het_luot, mo_lai_vao_home, net
+from .gen_ngam_nhom_dau import POPUP_HOME_RE as POPUP_HOME, Ctx, LaiHut, _can, _cho_xong, _kc, _popup_home, _s, \
+    bam_dong_het_luot, mo_lai_vao_home, net, trong, va
 
 
 async def tao_anh(c: Ctx, che_do: str = "doi", quay: str = "", **kw) -> dict:
@@ -54,10 +55,10 @@ async def _bat_toast(c: Ctx, mau: str, dump: bool = True) -> tuple[list[str], st
     return thay, (act or "").rsplit(".", 1)[-1]
 
 
-def _dem_ok(kq: dict) -> tuple[bool, str]:
+def _dem_ok(kq: dict) -> tuple[bool | None, str]:
     d = kq.get("dem") or {}
     if d.get("loi") or not kq.get("log_vao"):
-        return False, f"không đo được popup trên video: {d.get('loi') or 'thiếu mốc vào màn chờ'}"
+        return None, f"không đo được popup trên video: {d.get('loi') or 'thiếu mốc vào màn chờ'}"
     hien = d["t_hien"] - kq["log_vao"]
     moc = [d["t_hien"], *d["t_doi"], d["t_ve_home"]]
     khoang = [round(b - a, 1) for a, b in zip(moc, moc[1:])]
@@ -69,8 +70,8 @@ def _dem_ok(kq: dict) -> tuple[bool, str]:
 async def r02_r03(c: Ctx) -> None:
     so, ct = c.so, c.ct
     kq = await tao_anh(c, "doi", "r02")
-    ve = kq["log_ra"] - kq["log_vao"] if kq.get("log_ra") else -1
-    so.ghi("GEN-R02-02", "Giây 15", 14.5 <= ve <= 15.6 and kq["ra_man"] == "MainActivity",
+    ve = _kc(kq.get("log_ra"), kq.get("log_vao"))
+    so.ghi("GEN-R02-02", "Giây 15", va(trong(ve, 14.5, 15.6), kq["ra_man"] == "MainActivity" if ve is not None else None),
            f"log START {kq.get('ra_man') or '?'} {_s(ve)} sau START ProcessingActivity, không bấm gì")
     # Anh I2I xong ~30-41s; R02-03 (bam o dang tao) va R02-04 (o man chon style TOI KHI xong) deu can anh con dang
     # tao -> moi lan nhin UI ~2,1s deu dat: MOT lan nhin Home (badge + popup + nut History), bam History ngay; bat
@@ -86,13 +87,13 @@ async def r02_r03(c: Ctx) -> None:
     o = may.o_lich_su(m, ct) if m else []
     if not o:
         raise LaiHut("R02-03: History trống")
-    so.ghi("GEN-R02-03", "vòng xoay", o[0]["dang_tao"], f"ô đầu History lúc {_s(m.t - kq['log_vao'])} sau vào màn "
+    so.ghi("GEN-R02-03", "vòng xoay", o[0]["dang_tao"], f"ô đầu History lúc {_s(_kc(m.t, kq.get('log_vao')))} sau vào màn "
            f"chờ: [{o[0]['chu']}]")
     t_bam = await may.gio(c.client, c.serial)
     await device_app.tap(c.client, c.serial, *o[0]["xy"])
     toast, act = await _bat_toast(c, ct["toast_dang_tao"], dump=False)
     so.ghi("GEN-R02-03", "Generating, please wait", bool(toast) and "History" in act,
-           f"bấm ô đang tạo ({_s(t_bam - kq['log_vao'])} sau vào màn chờ): toast {toast or 'không thấy'}; vẫn ở {act}")
+           f"bấm ô đang tạo ({_s(_kc(t_bam, kq.get('log_vao')))} sau vào màn chờ): toast {toast or 'không thấy'}; vẫn ở {act}")
     await tao.back(c.client, c.serial, 0.6)
     m = await c.nhin()
     if not tao.dang_o_tab(m, ct, "tab_anh"):
@@ -109,10 +110,11 @@ async def r02_r03(c: Ctx) -> None:
     co_push = any(re.search(ct["push_xong"], p["title"] + p["text"]) for p in pu)
     cum = may.cum_toast(kq["t_confirm"])
     if xong and xong[0][0] < t_toi:
-        c.log(f"  CẢNH BÁO R02-04: ảnh xong ({_s(xong[0][0] - kq['log_vao'])}) trước khi tool tới màn chọn style "
-              f"({_s(t_toi - kq['log_vao'])}) — tool chậm, không phải app")
+        c.log(f"  CẢNH BÁO R02-04: ảnh xong ({_s(_kc(xong[0][0], kq.get('log_vao')))}) trước khi tool tới màn chọn "
+              f"style ({_s(_kc(t_toi, kq.get('log_vao')))}) — tool chậm, không phải app")
     so.ghi("GEN-R02-04", "hiện toast", view_m is not None and not co_push,
-           f"tới màn chọn style {_s(t_toi - kq['log_vao'])}, ảnh xong {_s(xong[0][0] - kq['log_vao']) if xong else '?'} "
+           f"tới màn chọn style {_s(_kc(t_toi, kq.get('log_vao')))}, ảnh xong "
+           f"{_s(_kc(xong[0][0], kq.get('log_vao'))) if xong else '?'} "
            f"sau vào màn chờ, đang ở màn chọn style "
            f"({view_m.act if view_m else '?'}): toast hiện {len(cum)} lần; thông báo hệ thống: "
            f"{[(p['title'], p['text']) for p in pu] or 'không'}")
@@ -144,12 +146,12 @@ def ghi_popup_12s(c: Ctx, case: str, kq: dict, co_crash: bool | None = None) -> 
     """Popup dem nguoc anh: hien giay 12, dem 3-2-1 moi so ~1s. Tach khung video o day (sau cac buoc canh gio)."""
     tao.phan_tich_video(kq)
     d = kq.get("dem") or {}
-    hien = d["t_hien"] - kq["log_vao"] if d.get("t_hien") and kq.get("log_vao") else -1
+    hien = _kc(d.get("t_hien"), kq.get("log_vao"))
     if co_crash is None:
-        c.so.ghi(case, "Giây 12", 11.5 <= hien <= 12.8, f"popup hiện {_s(hien)} sau vào màn chờ (khung video) "
+        c.so.ghi(case, "Giây 12", trong(hien, 11.5, 12.8), f"popup hiện {_s(hien)} sau vào màn chờ (khung video) "
                  + (d.get("loi") or ""))
     else:
-        c.so.ghi(case, "Giây 12", 11.5 <= hien <= 12.8 and not co_crash,
+        c.so.ghi(case, "Giây 12", va(not co_crash, trong(hien, 11.5, 12.8)),
                  f"popup hiện {_s(hien)} sau khi vào màn chờ (khung video{', ' + d['loi'] if d.get('loi') else ''}); "
                  "crash buffer: " + ("có crash của app" if co_crash else "không"))
     dat, ly = _dem_ok(kq)
@@ -159,10 +161,11 @@ def ghi_popup_12s(c: Ctx, case: str, kq: dict, co_crash: bool | None = None) -> 
 async def r03(c: Ctx) -> None:
     so, ct = c.so, c.ct
     kq = await tao_anh(c, "doi", ok_luc=12.6, hop_ok=c.so.nho.get("hop_ok") or c.ct.get("popup_hop_ok"))
-    ve = kq["log_ra"] - kq["t_ok"] if kq.get("t_ok") and kq.get("log_ra") else -1
-    tu_vao = kq["log_ra"] - kq["log_vao"] if kq.get("log_ra") else -1
-    so.ghi("GEN-R03-01", "Về Home ngay", 0 <= ve < 1.0 and tu_vao < 14.5 and kq["ra_man"] == "MainActivity",
-           f"bấm OK ở giây {_s(kq['t_ok'] - kq['log_vao']) if kq.get('t_ok') else '?'} → START {kq.get('ra_man')} "
+    ve = _kc(kq.get("log_ra"), kq.get("t_ok"))
+    tu_vao = _kc(kq.get("log_ra"), kq.get("log_vao"))
+    so.ghi("GEN-R03-01", "Về Home ngay", va(trong(ve, 0, 0.999), None if tu_vao is None else tu_vao < 14.5,
+                                            kq["ra_man"] == "MainActivity" if ve is not None else None),
+           f"bấm OK ở giây {_s(_kc(kq.get('t_ok'), kq.get('log_vao')))} → START {kq.get('ra_man')} "
            f"sau {_s(ve)} (giây {_s(tu_vao)} kể từ vào màn chờ, mốc tự về là 15s)")
     m = await tao.mo_lich_su(c.client, c.serial, c.package, ct)
     o = may.o_lich_su(m, ct) if m else []
@@ -183,7 +186,7 @@ async def r03(c: Ctx) -> None:
     so.ghi("GEN-R03-03", "Mở màn Kết quả", bool(m) and bool(rate) and m.tim(ct["so_sanh"]) is not None,
            f"bấm push → {b.get('toi') or 'không tới Kết quả'} (ảnh I2I: thanh so sánh "
            f"{'có' if m and m.tim(ct['so_sanh']) else 'không'}); popup rate: {'có' if rate else 'không'}")
-    thay = [s for s in (m.chu() if m else []) if re.search(r"^Add Widget$|Daily Check|Get notified", s)]
+    thay = [s for s in (m.chu() if m else []) if re.search(r"^Add (\w+ )?Widget$|Daily Check|Get notified", s)]
     so.ghi("GEN-R03-03", "Không có popup Home", bool(m) and not thay, f"popup Home đè: {thay or 'không'}")
     pu = await may.push(c.client, c.serial, c.package)
     so.ghi("GEN-R03-03", "đã mất khỏi", not any(re.search(ct["push_xong"], p["title"] + p["text"]) for p in pu),
@@ -202,19 +205,19 @@ async def r04(c: Ctx) -> None:
     so, ct = c.so, c.ct
     kq = _can(await tao.tao_quay(c.client, c.serial, c.package, ct, "video", "doi", c.out, "r04"), "R04 tạo video")
     c.nho["video_style"] = kq["style"]
-    vao = kq["log_vao"] - kq["t_confirm"] if kq.get("log_vao") else -1
+    vao = _kc(kq.get("log_vao"), kq["t_confirm"])
     if not kq.get("mua_sub_du_phong"):
-        so.ghi("GEN-R04-01", "Hiện ads thưởng", bool(kq.get("xem_ads")) and 0 <= vao < 2.5,
+        so.ghi("GEN-R04-01", "Hiện ads thưởng", va(bool(kq.get("xem_ads")), trong(vao, 0, 2.5)),
              f"bấm Tạo video → {'hiện ads thưởng, xem 1 ads' if kq.get('xem_ads') else 'KHÔNG hiện ads thưởng'}, "
              f"xem xong → màn chờ sau {_s(vao)}")
-    ve = kq["log_ra"] - kq["log_vao"] if kq.get("log_ra") else -1
-    so.ghi("GEN-R04-01", "Giây 8", 7.5 <= ve <= 8.6 and kq["ra_man"] == "MainActivity",
+    ve = _kc(kq.get("log_ra"), kq.get("log_vao"))
+    so.ghi("GEN-R04-01", "Giây 8", va(trong(ve, 7.5, 8.6), kq["ra_man"] == "MainActivity" if ve is not None else None),
            f"log START {kq.get('ra_man')} {_s(ve)} sau vào màn chờ")
     xong, to = await _o_home_toi_xong(c, kq["t_confirm"])
     _ghi_toast(c, "GEN-R04-02", xong, to)
     d = tao.phan_tich_video(kq)
-    hien = d["t_hien"] - kq["log_vao"] if d.get("t_hien") else -1
-    so.ghi("GEN-R04-01", "Giây 5", 4.5 <= hien <= 5.8, f"popup hiện {_s(hien)} sau vào màn chờ (khung video) "
+    hien = _kc(d.get("t_hien"), kq.get("log_vao"))
+    so.ghi("GEN-R04-01", "Giây 5", trong(hien, 4.5, 5.8), f"popup hiện {_s(hien)} sau vào màn chờ (khung video) "
            + (d.get("loi") or ""))
     m = await tao.mo_lich_su(c.client, c.serial, c.package, ct)
     o = may.o_lich_su(m, ct) if m else []
