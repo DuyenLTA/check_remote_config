@@ -41,15 +41,20 @@ def diem_trong(b, che: list[tuple[int, int, int, int]], thu=DIEM_THU) -> tuple[i
     return None
 
 
+async def khung(client, serial: str, package: str) -> list[tuple[int, int, int, int]]:
+    """Khung cac popup DANG HIEN cua `package`; doc hong / khong co package -> [] (bam nhu cu)."""
+    if not package:
+        return []
+    try:
+        out, _, _ = await client.shell(serial, "dumpsys", "window", "windows")
+        return khung_popup(out, package)
+    except Exception:                      # noqa: BLE001 - doc popup hong thi bam diem cu
+        return []
+
+
 async def diem_bam(client, serial: str, package: str, b, thu=DIEM_THU) -> tuple[int, int]:
     """Diem bam cho nut `b`: ne popup dang de len; khong doc duoc / khong cho nao trong -> diem dau cua `thu`."""
-    che: list = []
-    if package:
-        try:
-            out, _, _ = await client.shell(serial, "dumpsys", "window", "windows")
-            che = khung_popup(out, package)
-        except Exception:                  # noqa: BLE001 - doc popup hong thi bam diem cu
-            che = []
+    che = await khung(client, serial, package)
     return diem_trong(b, che, thu) or diem_trong(b, [], thu)
 
 

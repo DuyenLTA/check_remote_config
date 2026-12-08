@@ -203,3 +203,53 @@ def test_ad_test_co_node_close_khong_back_ma_bam_close_sau_tran_dem_nguoc():
     assert fo_flow.nut_dong_ad("S", ns, bay_gio=121.0) is None      # qua tran: thay nut, doc lai lan nua cho chac
     nut = fo_flow.nut_dong_ad("S", ns, bay_gio=122.0)
     assert nut is not None and nut.text == "Close"
+
+
+def _qua_native_full_co_popup(monkeypatch, khung, dong=0):
+    """Chay `_qua_native_full` 2 vong (vong 1 doc lai nut) voi popup validator `khung`; tra (ket qua, viec da lam)."""
+    from rcr import device_app, popup_che_nut
+
+    lam = []
+
+    async def k(client, serial, package):
+        return khung
+
+    async def dong_validator(client, serial, package):
+        lam.append("dismiss")
+        return dong
+
+    async def tap(client, serial, x, y):
+        lam.append(("tap", x, y))
+
+    async def swipe(client, serial, direction, screen=None, ms=0):
+        lam.append(("swipe", direction))
+
+    async def tap_node(client, serial, node):
+        lam.append(("tap_tam", node.resource_id))
+    monkeypatch.setattr(popup_che_nut, "khung", k)
+    monkeypatch.setattr(popup_che_nut, "dong_validator", dong_validator)
+    monkeypatch.setattr(device_app, "tap", tap)
+    monkeypatch.setattr(device_app, "swipe", swipe)
+    monkeypatch.setattr(fo_flow, "_tap", tap_node)
+    fo_flow._AD.clear()
+    ns = nodes(NATIVE_FULL_OB)
+    asyncio.run(fo_flow._qua_native_full(None, "S", ns, (1080, 2280)))
+    return asyncio.run(fo_flow._qua_native_full(None, "S", ns, (1080, 2280))), lam
+
+
+def test_native_full_popup_che_kin_nut_x_thi_dismiss_khong_bam_tam(monkeypatch):
+    ket, lam = _qua_native_full_co_popup(monkeypatch, [(0, 0, 1080, 465)], dong=1)
+    assert ket == ("dong popup validator che nut X native full", False) and lam == ["dismiss"]
+
+
+def test_native_full_popup_che_kin_dismiss_khong_duoc_thi_vuot_trai(monkeypatch):
+    ket, lam = _qua_native_full_co_popup(monkeypatch, [(0, 0, 1080, 465)], dong=0)
+    assert ket[0].endswith("vuot sang left") and lam == ["dismiss", ("swipe", "left")]
+
+
+def test_native_full_popup_che_mot_phan_thi_bam_diem_ngoai_popup(monkeypatch):
+    nut = fo_flow.fo_steps.find_close_native_full(nodes(NATIVE_FULL_OB), (1080, 2280), cho_dem_nguoc=False).bounds
+    giua_y = (nut.top + nut.bottom) // 2
+    ket, lam = _qua_native_full_co_popup(monkeypatch, [(0, 0, 1080, giua_y)])     # che nua tren nut
+    assert ket[0].startswith("dong native full man") and len(lam) == 1 and lam[0][0] == "tap"
+    assert lam[0][2] >= giua_y

@@ -120,6 +120,20 @@ async def _qua_native_full(client, serial: str, nodes: list, screen) -> tuple[st
         ns, screen, cho_dem_nguoc))
     if node is None:
         return "cho native full man het dem nguoc", False
+    # Popup "AdMob native ad validator" (may test) la cua so rieng, de len nut X o goc tren-phai: bam tam nut la trung
+    # popup, trang dung yen, vong nay lap ~20 phut va co lan bam trung ad -> ad_click, case chay lai (AIP886 2.9.0,
+    # Pixel 18311FDF60085N 08/12/2026). Bam diem cua nut nam ngoai moi popup; che kin -> Dismiss popup (kiem bang anh
+    # chup), khong dong duoc thi vuot trai (cach da qua duoc trang nay).
+    che = await popup_che_nut.khung(client, serial, node.package)
+    if che:
+        diem = popup_che_nut.diem_trong(node.bounds, che, popup_che_nut.DIEM_GIUA_TRUOC)
+        if diem is None:
+            if await popup_che_nut.dong_validator(client, serial, node.package):
+                return "dong popup validator che nut X native full", False
+            await device_app.swipe(client, serial, "left", screen)
+            return "nut X native full bi popup che kin -> vuot sang left", False
+        await device_app.tap(client, serial, *diem)
+        return f"dong native full man ({node.label}, ne popup)", False
     await _tap(client, serial, node)
     return f"dong native full man ({node.label})", False
 
