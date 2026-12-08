@@ -47,6 +47,9 @@ async def cho_han_muc(bot, job: dict, qa, ten: str) -> None:
 async def cai_va_chay(bot, job: dict, qa, serial: str, ten: str, repo: Path, out: Path) -> bool:
     """Cai build roi chay /rc-check; ket qua ghi vao job (luu file) truoc khi gui. False khi cai hong /
     chua co `testvsl`."""
+    # Moc "ca luot" tren report tinh tu day (truoc cai app). Job chay tiep sau het han muc giu moc cua phien dau.
+    if not (job.get("chay_tiep_tu") and job.get("bat_dau_job")):
+        bot.q.cap_nhat(job, bat_dau_job=time.time())
     dau = f"{bot_cong_viec.dau_tin(job)} · máy **{ten}**"
     await qa.edit(content=f"{dau}\nĐang cài bản {job['loai_ban']} từ App Tester…",
                   view=bot_dung_luot.view_dung(qa.id))   # thay nut Huy bang nut Dung
@@ -63,7 +66,7 @@ async def cai_va_chay(bot, job: dict, qa, serial: str, ten: str, repo: Path, out
         await qa.edit(content=f"{dau}\n📲 Đã cài{ghi}. Đang chạy /sub-check…")
         bat_dau = time.time()
         kq = await asyncio.to_thread(bot_chay_claude.chay, job["package"], serial, repo, bot_chay_claude.TIMEOUT_SUB,
-                                     out, None, False, "", job["version"])
+                                     out, None, False, "", job["version"], bat_dau_job=job.get("bat_dau_job"))
         bot.q.cap_nhat(job, kq=kq, ten_may=ten, bat_dau=bat_dau)
         return True
     # /check tinh_nang hoac tin build chi ghi tinh nang: chi bo tinh nang, van doi RC qua testvsl.
@@ -105,7 +108,7 @@ async def cai_va_chay(bot, job: dict, qa, serial: str, ten: str, repo: Path, out
                                  None, next_gen, "" if tinh_nang else job.get("tutorial") or "", "",
                                  bool(job.get("bo_qua_plan")),
                                  build_ma_app.tabs_tinh_nang(job) if tinh_nang else None, them_tn,
-                                 job.get("chay_tiep_tu"))
+                                 job.get("chay_tiep_tu"), bat_dau_job=job.get("bat_dau_job"))
     bot.q.cap_nhat(job, kq=kq, ten_may=ten, bat_dau=bat_dau)
     return True
 

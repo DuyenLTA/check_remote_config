@@ -217,6 +217,10 @@ def chay(args) -> dict:
                           "(không phải khuôn) thì chạy lại kèm --chay-du.")
         logs.append(f"{b}={file_log}")
         _log(f"xong biến thể '{b}'")
+    if args.luot:
+        # Case IAA trong khung ghi 0s; ca bo lai mot mach -> chia deu cho case, khong thi report TB/case ve 0.
+        from . import thoi_gian
+        thoi_gian.chia_nhom_vao_file(args.luot, args.package, time.monotonic() - bat_dau)
     if getattr(args, "doan", ""):
         return {"duong_lai": nguon, "lai": lai, "logs": logs, "thoi_gian_s": round(time.monotonic() - bat_dau)}
     args.log = logs + _log_cu(args, lai)

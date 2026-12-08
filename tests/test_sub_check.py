@@ -181,7 +181,7 @@ def test_luot_sub_cua_bot_khong_kiem_testvsl_va_goi_sub_check(tmp_path, monkeypa
     monkeypatch.setattr(k, "loi_testvsl", khong_duoc)
     monkeypatch.setattr(d.bot_cong_viec, "cai", lambda *a: {"ok": True})
     goi = []
-    monkeypatch.setattr(d.bot_chay_claude, "chay", lambda *a: goi.append(a) or {"trang_thai": "XONG"})
+    monkeypatch.setattr(d.bot_chay_claude, "chay", lambda *a, **k: goi.append(a) or {"trang_thai": "XONG"})
     bot = object.__new__(d.BuildBot)
     bot.q, bot.ban, bot.duyet = h.HangDoi(tmp_path / "q.json"), {}, {7}
     msg = SimpleNamespace(id=5, edits=[], replies=[])
