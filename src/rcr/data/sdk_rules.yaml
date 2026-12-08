@@ -50,8 +50,8 @@ rules:
     luat: >-
       Ad 202 (LFO2) da load ma CHUA show (vd request moi sau khi bam doi ngon ngu) thi man OB
       DAU TIEN show ad 202 do thay cho ad cua chinh man (301 o OB1; tat OB1 thi OB2). Dong TC
-      "Native 301 hien thi, khong show 202" ma OB1 show 202 la DUNG. Reload sau resume o man do
-      cung la 202.
+      "Native 301 hien thi, khong show 202" ma OB1 show 202 la DUNG. Dong ad resume o man do thi
+      native 202 dang hien giu nguyen, khong reload (spec SDK, QA chot 08/12/2026).
     nguon: user (QA) 2026-11-05
     do_that:
       - "AIP893 FO 3.5.4 (2026-11-05): LFO2 doi ngon ngu -> show 202 + request 202 moi -> tick -> ob1_view, ad_show 202 tai OB1; tat OB1 -> OB2 show 202"
