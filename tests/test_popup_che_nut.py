@@ -68,3 +68,26 @@ def test_nut_dismiss_nhan_theo_mau_anh_that():
     assert p.la_nut_dismiss(png, 701 - 560, 1385 - 1300)
     assert not p.la_nut_dismiss(png, 5, 5)                    # nen trang / den ngoai nut
     assert not p.la_nut_dismiss(b"khong phai png", 10, 10)
+
+
+def test_bam_x_bi_popup_che_thi_dismiss_truoc(monkeypatch):
+    """Nut X native full OB3 nam trong khung popup validator -> Dismiss popup roi moi bam X."""
+    from rcr import act_exec
+    goi = []
+
+    async def khung(client, serial, package):
+        return [(0, 0, 1080, 450)]
+
+    async def dong(client, serial, package):
+        goi.append(package)
+        return 1
+
+    monkeypatch.setattr(p, "khung", khung)
+    monkeypatch.setattr(p, "dong_validator", dong)
+    rec = {}
+    asyncio.run(act_exec._dong_validator_che_diem(None, "S", PKG, (1000, 160), rec))
+    assert goi == [PKG] and rec["dong_validator"] is True
+    goi.clear()
+    rec = {}
+    asyncio.run(act_exec._dong_validator_che_diem(None, "S", PKG, (1000, 900), rec))
+    assert goi == [] and rec == {}

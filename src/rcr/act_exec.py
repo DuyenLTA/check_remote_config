@@ -245,6 +245,7 @@ async def _bam_khi_hien(client, serial: str, action, record: dict, ctx: dict) ->
             record["action"] = {"kind": "needs_human", "reason":
                                 f"nút X không hiện trong {ctx['cua_so']:g}s theo dõi"}
             return
+        await _dong_validator_che_diem(client, serial, ctx.get("package", ""), tam, record)
         await _tap_ghi_luc(client, serial, tam, action, record, ctx)
         return
     nodes = await quan_sat.theo_doi(
@@ -256,6 +257,19 @@ async def _bam_khi_hien(client, serial: str, action, record: dict, ctx: dict) ->
         return
     await _tap_ghi_luc(client, serial, quan_sat.tim(nodes, action.ids)[0].bounds.center,
                        action, record, ctx)
+
+
+async def _dong_validator_che_diem(client, serial: str, package: str, tam, record: dict) -> None:
+    """Popup "AdMob native ad validator" (may test) la cua so rieng de len nut X goc tren-phai native full OB3: bam
+    vao tam nut la trung popup, trang OB3 dung yen -> dong 'bam X -> sang OB4' FAIL gia (AIP886 2.9.0 Pixel 6
+    08/12/2026). Diem bam nam trong khung popup thi Dismiss popup truoc (kiem bang anh chup)."""
+    from . import popup_che_nut
+    che = await popup_che_nut.khung(client, serial, package)
+    x, y = tam
+    if any(l <= x < r and t <= y < b for l, t, r, b in che):
+        if await popup_che_nut.dong_validator(client, serial, package):
+            record["dong_validator"] = True
+            await asyncio.sleep(0.4)
 
 
 async def _tap_ghi_luc(client, serial: str, tam, action, record: dict, ctx: dict) -> None:
