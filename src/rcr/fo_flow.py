@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import re
 import time
 from pathlib import Path
 
@@ -184,6 +185,18 @@ async def cho_man_doi(client, serial: str, activity: str, toi_da: float) -> None
         if moi and moi != activity:
             await asyncio.sleep(min(SAU_KHI_DOI, toi_da - da_cho))
             return
+
+
+def toi_man(want: str, activity: str) -> bool:
+    """Activity dang hien co phai man dich `want`: ten con (substring) hoac regex ("MainActivity|HomeActivity" - buoc
+    `ve_man` cua cong thuc / iaa_khuon.chon). Truoc day chi so substring -> dich co "|" khong bao gio toi, tool lai tiep
+    o Home toi het gio (AIP872 08/12/2026: chon khuon IAA het 150s, app bi BACK ra launcher)."""
+    if want in activity:
+        return True
+    try:
+        return bool(re.search(want, activity))
+    except re.error:
+        return False
 
 
 def rule_for(activity: str, ruleset: list[dict]) -> dict | None:
@@ -381,7 +394,7 @@ async def walk_to(client, serial: str, package: str, target: str,
                 m in activity for m in CHUA_RA_KHOI):
             # "Hoan thanh OB4": man sau onboarding la gi (Question / paywall / Home) tuy config - toi day la xong.
             return {"reached": True, "activity": activity, "trail": trail}
-        if want_activity in activity and not ra_khoi:
+        if toi_man(want_activity, activity) and not ra_khoi:
             if not page:
                 return {"reached": True, "activity": activity, "trail": trail}
             # Cac trang OB dung chung activity -> vuot cho toi dung trang.

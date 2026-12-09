@@ -447,3 +447,13 @@ def test_shortcut_bi_che_samsung_doc_icon_cmd_shortcut(monkeypatch):
     assert het["co_rating"] is False and het["shortcuts"] == ["ic_shortcut_create_image", "ic_shortcut_uninstall"]
     d = _drive({"viec": "shortcut", **het, "su_kien": []})
     assert assert_rating.cham("Shortcut không còn option Rating.", d)["verdict"] == "PASS"
+
+
+POPUP_VI = POPUP.replace("Star ", "Sao ").replace('text="RATE"', 'text="ĐÁNH GIÁ"').replace('"Close"', '"Đóng"')
+
+
+def test_doc_popup_may_tieng_viet():
+    """May de tieng Viet: SDK rating dich sao / nut / X theo locale; nhan nut quy ve chu tieng Anh."""
+    pop = rating_may.doc_popup(parse_dump(POPUP_VI))
+    assert pop["hien"] and pop["nut"] == "RATE" and pop["x"] == (907, 702)
+    assert rating_may.nhan_nut("Đánh giá trên Google Play") == "Rate on Google Play"

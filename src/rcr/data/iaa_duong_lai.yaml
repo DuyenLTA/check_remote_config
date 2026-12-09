@@ -290,21 +290,23 @@ khuon:
   # Moi man trong MainActivity (Compose) -> nhan man bang chu. Ve Home hay co popup Add Widget / Rate us (Close).
   # Loading = chu "<so>%". Het luot gen free trong ngay -> doan reward/loading/result dung (KHONG mua sub).
   ai_photo:
-    nhan_dien: "^(Text to Image Generate|Magic With AI|Trending Now)$"
+    nhan_dien: "^(Text to Image\\sGenerate|Magic With AI|Trending Now|Your creativity starts here!)$"
     doan:
       - ten: Home (preload inter feature/style, banner reload 10s)
         buoc:
-          - ve_chu: "^(Text to Image Generate|Magic With AI|Trending Now)$"
+          - ve_chu: "^(Text to Image\\sGenerate|Magic With AI|Trending Now|Your creativity starts here!)$"
             tab: "^(Home|AI STUDIO)$"
             toi_da: 180
           - dong_neu_co: "^(Close|Close sheet)$"
           - cho: 35
       - ten: Image to Image bằng prompt (inter feature, native upload/prompt, reward, loading, result)
         buoc:
-          - ve_chu: "^(Text to Image Generate|Magic With AI|Trending Now)$"
+          - ve_chu: "^(Text to Image\\sGenerate|Magic With AI|Trending Now|Your creativity starts here!)$"
             tab: "^(Home|AI STUDIO)$"
           - dong_neu_co: "^(Close|Close sheet)$"
-          - tap: "^(Image to Image Generate|Image Studio|Image to Image)$"
+          - tap: "^(Image to Image\\sGenerate|Image Studio|Image to Image)$"   # AIP872: chu xuong dong "Image to Image\\nGenerate"
+            sau_chu: "^(Tap To Upload|Upload( Image| Photo)?|Select Photo|Add Photo|Generate)$"   # popup Add Widget hien tre che the -> BACK, dong, bam lai
+            dong_sau_back: "^(Close|Close sheet)$"
           - dong_ad: 6
           - tap_neu_co: "^Generate$"           # AIP885: tab Image Studio -> the Image to Image (nut Generate thu 1)
             khi_thieu: "^(Tap To Upload|Upload( Image| Photo)?|Select Photo|Add Photo)$"
@@ -321,15 +323,17 @@ khuon:
           - xem_ads_chu: "^(Watch Ads.*|Free Generate)$"     # khong khop tieu de "Unlock Your Creation" (AIP885)
             tap_tai: [0.5, 0.935]
             toi_chu: "^(\\d{1,3}%|Taking you to Home.*)$"   # AIP944: style -> loading gen ngam "Taking you to Home in Ns"
-            dung_neu: "(Daily Free limit Reached|Daily Limit Reached)"
+            dung_neu: "(Daily Free limit Reached|Daily Limit Reached|Today.s Free limit Reached)"
             toi_da: 420                                        # AIP885 "Watch Ads (0/5)": 5 reward lien tiep
           - cho: 25
       - ten: Text to Image (inter feature, màn nhập prompt preload reward/native loading)
         buoc:
-          - ve_chu: "^(Text to Image Generate|Magic With AI|Trending Now)$"
+          - ve_chu: "^(Text to Image\\sGenerate|Magic With AI|Trending Now|Your creativity starts here!)$"
             tab: "^(Home|AI STUDIO)$"
           - dong_neu_co: "^(Close|Close sheet)$"
-          - tap: "^(Text to Image Generate|Image Studio|Text to Image)$"
+          - tap: "^(Text to Image\\sGenerate|Image Studio|Text to Image)$"
+            sau_chu: "(What do you have in mind|Describe|[Ee]nter .*prompt|[Tt]ype .*prompt|^Generate$)"
+            dong_sau_back: "^(Close|Close sheet)$"
           - dong_ad: 6
           - tap_neu_co: "^Generate$"           # AIP885: tab Image Studio -> the Text to Image (nut Generate thu 2)
             thu: 2
@@ -339,10 +343,12 @@ khuon:
           - back: 1
       - ten: Image to Video bằng prompt
         buoc:
-          - ve_chu: "^(Text to Image Generate|Magic With AI|Trending Now)$"
+          - ve_chu: "^(Text to Image\\sGenerate|Magic With AI|Trending Now|Your creativity starts here!)$"
             tab: "^(Home|AI STUDIO)$"
           - dong_neu_co: "^(Close|Close sheet)$"
-          - tap: "^(Image to Video Generate|Video Studio|Image to Video)$"
+          - tap: "^(Image to Video\\sGenerate|Video Studio|Image to Video)$"
+            sau_chu: "^(Tap To Upload|Upload( Image| Photo)?|Select Photo|Add Photo|Generate)$"
+            dong_sau_back: "^(Close|Close sheet)$"
           - dong_ad: 6
           - tap_neu_co: "^Generate$"           # AIP885: tab Video Studio -> the Image to Video + nut Generate
             khi_thieu: "^(Tap To Upload|Upload( Image| Photo)?|Select Photo|Add Photo)$"
@@ -356,7 +362,7 @@ khuon:
           - back: 1
       - ten: Style ở Home (inter style 1 lần/session, reward sau Confirm, loading)
         buoc:
-          - ve_chu: "^(Text to Image Generate|Magic With AI|Trending Now)$"
+          - ve_chu: "^(Text to Image\\sGenerate|Magic With AI|Trending Now|Your creativity starts here!)$"
             tab: "^(Home|AI STUDIO)$"
           - dong_neu_co: "^(Close|Close sheet)$"
           - tap_duoi: "^(AI Try On Outfits|Trending|Trending Now)$"
@@ -364,15 +370,16 @@ khuon:
           - chon_anh: true
             toi_da: 40
           - tap_neu_co: "^Confirm( \\(\\d+/\\d+\\))?$"   # AIP885: man "Add photo" -> Confirm (1/1)
-          - xem_ads_chu: "^(Watch Ads.*|Free Generate)$"     # khong khop tieu de "Unlock Your Creation" (AIP885)
+          - xem_ads_chu: "^(Watch Ads.*|Free Generate|Generate)$"   # khong khop tieu de "Unlock Your Creation" (AIP885);
+            # AIP872 man unlock: "Generate" = xem ads (bo qua "Free Generate (1 left)" = luot checkin)
             tap_tai: [0.5, 0.935]
             toi_chu: "^(\\d{1,3}%|Taking you to Home.*)$"   # AIP944: style -> loading gen ngam "Taking you to Home in Ns"
-            dung_neu: "(Daily Free limit Reached|Daily Limit Reached)"
+            dung_neu: "(Daily Free limit Reached|Daily Limit Reached|Today.s Free limit Reached)"
             toi_da: 420                                        # AIP885 "Watch Ads (0/5)": 5 reward lien tiep
           - cho: 25
       - ten: Style lần 2 cùng session (không được có inter)
         buoc:
-          - ve_chu: "^(Text to Image Generate|Magic With AI|Trending Now)$"
+          - ve_chu: "^(Text to Image\\sGenerate|Magic With AI|Trending Now|Your creativity starts here!)$"
             tab: "^(Home|AI STUDIO)$"
           - dong_neu_co: "^(Close|Close sheet)$"
           - tap_duoi: "^(AI Try On Outfits|Trending|Trending Now)$"
@@ -1449,5 +1456,6 @@ photomaker.image.editor.ai: {khuon: creapix}                         # AIP916 Cr
 aichat.photogenarator.chatbot.video: {khuon: homova}                 # AIP508 Homova (Home co ca "Trending Now" cua khuon ai_photo)
 aitutor.grammar.languagetutor.iletslesson.learninglanguage: {khuon: ielts_moss}  # AIP932 AI Tutor IELTS
 com.ai.videogenerator.photocreator.aiart: {khuon: hypix}                  # AIP933 Hypix (Home co "Text to Image Generate" cua khuon ai_photo, chu xuong dong)
+com.aiphotogenearator.aivideogenerator.photogallery: {khuon: ai_photo}   # AIP872 Pictoryn (FO co man Question; Home "Hi dear," + "Trending Now")
 aitutor.grammar.vocab.languagetutor.learninglanguage: {khuon: lingovision}   # AIP972 LingoVision (AI Tutor Vocab)
 com.aiart.aivideogenerator.aiphotocreator.phototovideo: {khuon: studio_style}   # AIP919 GeniAI (Home tab Image/Video Studio, "Explore styles")

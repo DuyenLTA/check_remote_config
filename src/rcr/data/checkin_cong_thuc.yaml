@@ -188,6 +188,37 @@ com.ai.videogenerator.photocreator.aiart:
     - cho_chu: "^History$"
   moi_tao: "just now|\\d+\\s*(?:second|minute)s?\\s+ago|Generating|Processing|\\d+%|^(Image|Video|▶)$"
 
+# AIP872 AI Photo Beauty Gallery (Pictoryn) 2.0.0 - do 08/12/2026 tren Pixel 7 29301FDH2006K7: app Compose (moi man la
+# A872AIPAIPhotoVideoMakerMainActivity). Home "AI Studio" ("Hi dear,") co hang "Trending Now" CHI 1 the "Baby Dance":
+# bam the mo thang photopicker he thong ("Xong") -> man unlock (preview + nut X khong co node) voi "Free Generate
+# (1 left)" (chi khi con luot checkin) + "Generate" (xem ads) - KHONG co chu "Watch Ads". The cac hang khac ("Trending
+# Dance", "Fun & Party Dance") la template MIEN PHI: chon anh xong gen NGAY ("Masking & Layout…" -> "Taking you to Home
+# in Ns"), khong qua man unlock -> khong dung lam template A/B/C. Template B/C (thu 2, 3) chua co -> case can 2 template
+# tool dung o "khong vao duoc sheet unlock" (dung, khong doan). Gen NGAM ve Home; History = icon content-desc "History",
+# ban moi tao "Generating…" / "New".
+com.aiphotogenearator.aivideogenerator.photogallery:
+  home: "MainActivity"
+  home_chu: "^(Hi dear,?|Trending Now|Trending Dance)$"
+  vao_unlock:
+    - ve_man: "MainActivity"
+      toi_da: 60
+    - dong_neu_co: "^(Close|Close sheet)$"
+    - cho_chu: "^Trending Now$"
+      toi_da: 45
+    - vuot_xuong: 1              # Home giu vi tri cuon cu: keo ve dau trang cho the Baby Dance lo tron
+    - tap_duoi: "^Trending Now$"
+      thu: "{thu}"
+    - cho_man: "photopicker"     # cho_man tu dong inter dang che (AdActivity) roi doi trinh chon anh
+      toi_da: 60
+    - chon_anh: true
+      toi_da: 30
+  sheet_xong: "^(Free Generate.*|Generate)$"
+  lich_su:
+    - cho: 35                    # gen ngam: ve Home truoc khi anh xong
+    - tap: "^History$"
+    - cho_chu: "^History$"
+  moi_tao: "^New$|Generating|Processing|\\d+%"
+
 # KHUON: app chua co muc rieng -> chon khuon co `nhan_dien` khop chu tren Home (src/rcr/cong_thuc_khuon.py).
 khuon:
   beauty:

@@ -853,6 +853,7 @@ def test_ky_vong_khong_vuot_duoc_cham_nguoc():
     assert a.check("Vuốt chuyển màn giống bấm Next.", {}, dung_yen, OK_CRASH)["verdict"] == a.FAIL
 
 
+
 def test_log_roi_ha_fail_khong_request_thanh_needs_human():
     # vivo V2143 12/11/2026: ROM bo dong log cua app (ratelimit 50/s) -> "khong co request" khong ket luan duoc.
     from rcr import ad_log, assert_check

@@ -45,3 +45,9 @@ def test_vai_tro_nut_x_khong_gan_id_cua_mot_app():
     assert quan_sat.la_id_x("imgDismiss")
     assert quan_sat.la_id_dem("btnTimeoutSkip") and not quan_sat.la_id_x("btnTimeoutSkip")
     assert quan_sat.la_id_dem("tv_countdown") and not quan_sat.la_id_x("btnNextOnboarding")
+
+
+def test_skip_trang_cau_hoi_khong_phai_nut_x_cua_ad():
+    # OB3 khong fill roi ve trang cau hoi co nut 'Passer' (btnObQuestionSkip) - khong duoc tinh la X
+    assert not quan_sat.la_id_x("btnObQuestionSkip")
+    assert quan_sat.la_id_x("btnSkip")

@@ -143,6 +143,7 @@ def chay(a) -> dict:
         _chay_cac_nhom(a, records, so, f_so, ctx, chay_nhom, hut, dau.LaiHut, _log)
     finally:
         tra(a.package, a.serial)       # luot hong giua chung van tra config testvsl (dung chung giua cac may)
+        asyncio.run(gen_ngam_may.xoa_da_luu(client, a.serial, _log))
     from . import thoi_gian
     # Case gen ngam trong khung ghi 0s; ca bo lai theo nhom -> chia deu cho case truoc khi cham + dung report.
     thoi_gian.chia_nhom_vao_file(a.luot, a.package, time.monotonic() - bat_dau)

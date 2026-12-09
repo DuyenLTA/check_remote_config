@@ -117,6 +117,10 @@ async def ve_main(client, serial, package, ct) -> may.Man:
             await device_app.launch(client, serial, package)
             await asyncio.sleep(2.5)
             continue
+        if m.o(ct["man_home"]) and ct.get("widget") and m.tim(ct["widget"]) and m.tim("^Close$"):
+            # Popup "Add <ten app> Widget" hien tre ~8s o Home (AIP872 08/12/2026), che nut History / the tao -> X.
+            await bam(client, serial, m.tim("^Close$"), 1.2)
+            continue
         if m.o(ct["man_home"]) and not m.tim(ct["rate"]):
             return m
         if re.search(r"Splash|Question|Billing|Language|Onboarding", m.act or ""):
@@ -247,6 +251,32 @@ async def _tao_mot_lan(client, serial, package, ct, loai: str, che_do: str = "do
         if popup_luc is None:
             popup_luc = float(ct.get("popup_anh_giay") or 0)
         return kq | await theo_doi_cho(client, serial, package, ct, che_do, bd["t_confirm"], ok_luc, hop_ok, popup_luc)
+    from . import gen_ngam_tao_buoc
+    if gen_ngam_tao_buoc.co_buoc(ct, loai):
+        # App khong co tab tao anh / video + the style (AIP872): mo man tao bang buoc lai khai trong cong thuc.
+        bd = await gen_ngam_tao_buoc.bat_dau(client, serial, package, ct, loai, vao_tab)
+        if bd.get("loi"):
+            return bd
+        ten, t_confirm, kieu_tao = bd["style"], bd["t_confirm"], "buoc"
+    else:
+        kq = await _chon_style_xac_nhan(client, serial, package, ct, loai, style)
+        if kq.get("loi"):
+            return kq
+        ten, t_confirm, kieu_tao = kq["style"], kq["t_confirm"], "style"
+    xa = await xem_1_ads(client, serial, package, ct)
+    if xa.get("khong_fill"):
+        return {"loi": "ad thưởng không fill (bấm 3 lần không mở)", "khong_fill_ads": True, "style": ten}
+    t_confirm = xa["t"] or t_confirm
+    kq = {"style": ten, "loai": loai, "kieu": kieu_tao, "t_confirm": t_confirm, "xem_ads": xa["xem"], "popup": [], "ad": False, "het_luot": "",
+          "push_luc_cho": [], "t_ok": 0.0, "t_roi": 0.0, "roi_toi": ""}
+    if popup_luc is None:
+        popup_luc = float(ct.get("popup_anh_giay" if loai == "anh" else "popup_video_giay") or 0)
+    return kq | await theo_doi_cho(client, serial, package, ct, che_do, t_confirm, ok_luc, hop_ok, popup_luc)
+
+
+async def _chon_style_xac_nhan(client, serial, package, ct, loai: str, style: int) -> dict:
+    """Khuon chung: tab anh / video -> the style thu `style` -> anh mau (hoac trinh chon anh he thong) -> Confirm.
+    {style, t_confirm} hoac {loi}."""
     m = await vao_tab(client, serial, package, ct, "tab_anh" if loai == "anh" else "tab_video")
     if not dang_o_tab(m, ct, "tab_anh" if loai == "anh" else "tab_video"):
         return {"loi": f"không vào được tab {'tạo ảnh' if loai == 'anh' else 'tạo video'} ({m.act})"}
@@ -278,15 +308,7 @@ async def _tao_mot_lan(client, serial, package, ct, loai: str, che_do: str = "do
         await bam(client, serial, anh, 0.8)
         t_confirm = await may.gio(client, serial)
         await bam(client, serial, ok, 0.3)
-    xa = await xem_1_ads(client, serial, package, ct)
-    if xa.get("khong_fill"):
-        return {"loi": "ad thưởng không fill (bấm 3 lần không mở)", "khong_fill_ads": True, "style": ten}
-    t_confirm = xa["t"] or t_confirm
-    kq = {"style": ten, "loai": loai, "t_confirm": t_confirm, "xem_ads": xa["xem"], "popup": [], "ad": False, "het_luot": "",
-          "push_luc_cho": [], "t_ok": 0.0, "t_roi": 0.0, "roi_toi": ""}
-    if popup_luc is None:
-        popup_luc = float(ct.get("popup_anh_giay" if loai == "anh" else "popup_video_giay") or 0)
-    return kq | await theo_doi_cho(client, serial, package, ct, che_do, t_confirm, ok_luc, hop_ok, popup_luc)
+    return {"style": ten, "t_confirm": t_confirm}
 
 
 NUT_XEM_ADS = r"^(Watch Ads?.*|Free Generate)$"
@@ -518,7 +540,9 @@ async def gio_vao_ra_man_cho(client, serial, package, ct, kq: dict) -> dict:
         # App Compose: khong co START activity. Vao = focus tu trinh chon anh ve app; ra = dialog popup bi Remove (ve
         # Home). Khong co popup (anh xong truoc -> app tu sang Ket qua) thi ra = lan nhin dau tien da roi man cho.
         # T2I khong qua trinh chon anh: vao man cho = luc bam Generate (worker bat dau ngay, do 18/11/2026).
-        vao_san = kq["t_confirm"] if kq.get("kieu") == "t2i" else 0.0
+        # `tao_buoc` (AIP872): chon anh xong con go prompt roi moi bam Generate -> focus tu trinh chon anh ve app nam
+        # TRUOC moc t_confirm, cung coi nhu T2I.
+        vao_san = kq["t_confirm"] if kq.get("kieu") in ("t2i", "buoc") else 0.0
         if kq.get("xem_ads"):
             # Xem reward ad (AIP933 01/12/2026): app bat dau tao + dem gio man cho tu luc nhan thuong (worker start),
             # luc ad con che man -> moc vao man cho = worker start dau tien quanh luc nhan thuong.

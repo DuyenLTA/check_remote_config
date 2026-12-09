@@ -46,7 +46,7 @@ khuon_chung:
   o_dang_tao: "^Generating(?:\\.*|…)$"
   o_moi: "^New$"
   o_loi: "^Failed$"
-  het_luot: "Daily [Ll]imit [Rr]eached|hit the free limit for today"
+  het_luot: "Daily (?:Free )?[Ll]imit [Rr]eached|Today.s Free limit Reached|hit the free limit for today"
   het_luot_dong: "^Back to Home$"
   luu: "^(Download in HD|Download)$"
   da_luu: "^(Saved|Saved to your device)$"
@@ -55,7 +55,7 @@ khuon_chung:
   xin_quyen: "Get notified when it"
   xin_quyen_cho: "^Allow$"
   xin_quyen_khong: "^Not now$"
-  widget: "^Add Widget$"
+  widget: "^Add (\\w+ )?Widget$"
   chon_nhieu: "(\\d+) selected"
   xoa: "^Delete( \\(\\d+\\))?$"
 
@@ -193,3 +193,73 @@ com.ai.videogenerator.photocreator.aiart:
     nut: "^Generate$"
   rc_them:
     paywall_placement: home
+com.aiphotogenearator.aivideogenerator.photogallery:
+  # AIP872 AI Photo Beauty Gallery 2.0.0 do tren Pixel 7 Android 15 08/12/2026: app Compose - moi man chung
+  # A872AIPAIPhotoVideoMakerMainActivity -> nhan man theo CHU. Thanh duoi "AI Studio / Albums / Photos": KHONG co tab
+  # tao anh / video; Home ("Hi dear," + tieu de "AI Studio") chi co the tinh "Image to Image\nGenerate", "Text to
+  # Image", "Image to Video" -> tao bang `tao_buoc` / `t2i.mo_buoc`. I2I / I2V: "Tap to Upload" (photopicker he thong,
+  # chon anh + "Xong") -> o "What do you have in mind?" -> "Generate" -> sheet "Watch Ads (0/N)" (nut o day sheet
+  # bounds rong -> `xem_ads_tap_tai`) -> man cho "<n>%" -> popup "Taking you to Home in Ns" + OK. History mo bang icon
+  # desc "History"; o History chi la khung anh (khong ten / nhan Image-Video), dang tao "Generating…", xong "New",
+  # video co thoi luong "00:05". Ket qua: "Result", "Try Another One", "Download". Popup "Add Pictoryn Widget" (X desc
+  # "Close") hien tre ~8s o Home.
+  # Server mac dinh TAT vi tri reward (show_reward_img_vid / _high = false) va Test Data tab gen ngam khong bat ->
+  # app bo han buoc xem ads + khong chan luot free (do 08/12/2026: 0 request reward, tao 12-26 anh khong chan).
+  # Bat reward thi sheet "Watch Ads (0/1)" hien dung ads_per_*=1, het 10 luot free thi bi chan.
+  rc_them:
+    show_reward_img_vid: "true"
+    show_reward_img_vid_high: "true"
+  man_theo_chu:
+    ProcessingScreen: '^\d{1,3}%$|^Taking you to Home in'
+    ResultScreen: "^Result$"
+    HistoryScreen: "^History$"
+  xem_ads_tap_tai: [0.5, 0.935]
+  thu_muc_luu: "Download/"          # nut Download o Ket qua luu result_<ms>.jpg vao Download/ (MediaStore images, 08/12/2026)
+  # Man "Result" chi co anh + Try Another One + Download cho MOI loai tao (T2I prompt 305 ky tu va I2I, do 09/12/2026):
+  # khong vung mo ta / nut copy prompt. Co T2I + khong thanh keo so sanh -> dong R01-03 "Khong co thanh keo" van cham.
+  bo_dong:
+    - mau: "Vùng mô tả hiện đúng 3 dòng"
+      ly_do: "màn Result của app không có vùng mô tả / nút copy (T2I lẫn I2I)"
+    - mau: "Prompt copied"
+      ly_do: "màn Result của app không có nút copy prompt"
+  tao_buoc:
+    anh:
+      ten: "Image to Image"
+      buoc:
+        - dong_neu_co: "^(Close|Close sheet)$"
+        - tap: '^Image to Image\sGenerate$'
+          sau_chu: "^Tap to Upload$"           # popup Add Widget hien tre che the -> BACK, dong popup, bam lai
+          dong_sau_back: "^(Close|Close sheet)$"
+        - dong_ad: 6
+        - tap: "^Tap to Upload$"
+        - chon_anh: true
+        - cho_chu: "What do you have in mind"
+        - nhap: "a cat in space"
+          o: "What do you have in mind"
+        - tap: "^Generate$"                    # buoc cuoi = nut tao (moc t_confirm)
+    video:
+      ten: "Image to Video"
+      buoc:
+        - dong_neu_co: "^(Close|Close sheet)$"
+        - tap: "^Image to Video$"
+          sau_chu: "^Tap to Upload$"
+          dong_sau_back: "^(Close|Close sheet)$"
+        - dong_ad: 6
+        - tap: "^Tap to Upload$"
+        - chon_anh: true
+        - cho_chu: "What do you have in mind"
+        - nhap: "a cat walking"
+          o: "What do you have in mind"
+        - tap: "^Generate$"
+  t2i:
+    # O History khong ghi ten style -> khong bat ten o dau History (nhu Hypix).
+    style_co_ten: false
+    mo_buoc:
+      - dong_neu_co: "^(Close|Close sheet)$"
+      - tap: "^Text to Image$"
+        sau_chu: "What do you have in mind"
+        dong_sau_back: "^(Close|Close sheet)$"
+      - dong_ad: 6
+    o: "What do you have in mind"
+    style_duoi: "^Image styles$"
+    nut: "^Generate$"

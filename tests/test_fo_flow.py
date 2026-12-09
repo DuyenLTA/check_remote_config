@@ -253,3 +253,11 @@ def test_native_full_popup_che_mot_phan_thi_bam_diem_ngoai_popup(monkeypatch):
     ket, lam = _qua_native_full_co_popup(monkeypatch, [(0, 0, 1080, giua_y)])     # che nua tren nut
     assert ket[0].startswith("dong native full man") and len(lam) == 1 and lam[0][0] == "tap"
     assert lam[0][2] >= giua_y
+
+
+def test_toi_man_nhan_dich_dang_regex_nhu_buoc_ve_man():
+    act = "com.x.presentation.activity.main.A872AIPAIPhotoVideoMakerMainActivity"
+    assert fo_flow.toi_man("MainActivity|HomeActivity", act)
+    assert fo_flow.toi_man("MainActivity", act)
+    assert not fo_flow.toi_man("MainActivity|HomeActivity", "com.x.VslTemplate4QuestionActivity")
+    assert not fo_flow.toi_man("Main[Activity", "com.x.UninstallActivity")      # regex hong: khong raise
