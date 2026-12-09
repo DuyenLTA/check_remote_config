@@ -53,7 +53,11 @@ def gio_reset(text: str, bay_gio: float | None = None) -> float:
 def tab_da_xong(repo: Path, package: str, tu_luc: float) -> list[Path]:
     """File luot (`*.luot.json`) cua package da chay XONG tu `tu_luc` - tab do khong chay lai o phien sau."""
     ra = []
-    for f in sorted(Path(repo, "out").glob(f"run-{package}-*.luot.json"), key=lambda p: p.stat().st_mtime):
+    # Luot bot ghi file vao thu muc rieng out/scratch-<ngay>/<luot>/ (bot_chay_claude.thu_muc_luot): AIP872 2.0.0 08/12/2026
+    # phien bi OOM-kill, file luot xong nam trong scratch -> phien sau khong thay, chay lai ca 5 tab (~7 tieng).
+    out = Path(repo, "out")
+    cac = list(out.glob(f"run-{package}-*.luot.json")) + list(out.glob(f"scratch-*/**/run-{package}-*.luot.json"))
+    for f in sorted(cac, key=lambda p: p.stat().st_mtime):
         if f.stat().st_mtime < tu_luc:
             continue
         try:
@@ -70,10 +74,11 @@ def nhac_tab_da_xong(repo: Path, package: str, tu_luc: float | None) -> str:
     if not tu_luc:
         return ""
     ds = tab_da_xong(repo, package, tu_luc)
-    dau = ("\nPhien truoc cua job nay bi cat vi tai khoan Claude het han muc (khong phai loi app). Day la phien CHAY "
-           "TIEP: chi chay phan con thieu. ")
+    dau = ("\nPhien truoc cua job nay bi cat giua chung (het han muc Claude, hoac bot khoi dong lai / "
+           "bi OOM-kill - khong phai loi app). Day la phien CHAY TIEP: chi chay phan con thieu. ")
     if not ds:
         return dau + "Chua tab nao chay xong.\n"
     return (dau + "Cac file luot sau da chay XONG, KHONG chay lai tu dau: " + ", ".join(f"`{f}`" for f in ds)
-            + ". Tab cua file do chi chay lai case chua PASS bang `--case <ds> --gop <file>`; tab khong co file thi "
-              "chay binh thuong. Report tong ket gom ca ket qua cac file tren.\n")
+            + ". Tab cua file do: case con NEEDS_HUMAN / NOT_VERIFIABLE thi do tay (muc 5b) roi ghi `--cham-tay`; "
+              "chi chay lai bang `--case <ds> --gop <file>` khi tool vua sua. Tab khong co file thi chay binh thuong. "
+              "Report tong ket gom ca ket qua cac file tren.\n")

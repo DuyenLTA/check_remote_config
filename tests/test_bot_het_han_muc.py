@@ -69,3 +69,13 @@ def test_nhac_tab_da_xong(tmp_path):
     s = hm.nhac_tab_da_xong(tmp_path, "pkg.a", 100)
     assert str(xong) in s and str(do) not in s and str(cu) not in s
     assert hm.nhac_tab_da_xong(tmp_path, "pkg.a", None) == ""
+
+
+def test_tab_da_xong_tim_ca_file_trong_thu_muc_luot_scratch(tmp_path):
+    """AIP872 2.0.0 08/12/2026: file luot xong nam trong out/scratch-<ngay>/<luot>/ - phien chay tiep phai thay."""
+    d = tmp_path / "out" / "scratch-261208" / "pkg.a-S1-094826"
+    d.mkdir(parents=True)
+    f = d / "run-pkg.a-S1-rating.luot.json"
+    f.write_text(json.dumps({"xong": True, "records": [{"verdict": "PASS"}]}))
+    assert hm.tab_da_xong(tmp_path, "pkg.a", 100) == [f]
+    assert "OOM" in hm.nhac_tab_da_xong(tmp_path, "pkg.a", 100)

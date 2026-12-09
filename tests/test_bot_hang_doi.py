@@ -111,3 +111,15 @@ def test_cung_package_chay_lan_luot_khac_package_van_song_song(tmp_path):
     q.dang_chay.discard(2)
     q.jobs[1]["dang_o"] = "ubuntu:S8"                                 # job 2 o may phu cung chan pkg.a
     assert q.lay() is None
+
+
+def test_bot_chet_giua_job_thi_khoi_dong_lai_danh_dau_chay_tiep(tmp_path):
+    """AIP872 2.0.0 08/12/2026: OOM-kill giua job -> khoi dong lai chay TIEP tu luc bat dau, khong chay lai tu dau."""
+    import json
+    p = tmp_path / "q.json"
+    p.write_text(json.dumps({"jobs": [{"msg_id": 1, "package": "a", "bat_dau_job": 123.0},
+                                      {"msg_id": 2, "package": "b"},
+                                      {"msg_id": 3, "package": "c", "bat_dau_job": 5.0, "kq": {"x": 1}}]}))
+    q = h.HangDoi(p)
+    assert q.jobs[0]["chay_tiep_tu"] == 123.0
+    assert "chay_tiep_tu" not in q.jobs[1] and "chay_tiep_tu" not in q.jobs[2]
