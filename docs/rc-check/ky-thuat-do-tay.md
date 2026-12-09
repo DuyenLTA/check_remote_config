@@ -39,7 +39,11 @@
 - **Inter có full màn / lộ nền app không**: `screencap` liên tục ~0,15s/khung từ lúc bấm tới khi inter đứng yên. Dải trắng
   status bar được; thấy màn app phía sau là lỗi.
 - **Cursor / mốc 0–4s**: chụp liên tục (~0,4s/khung); `uiautomator dump` ~2,5s/lần quá thô.
-- **Precondition đòi máy khác** (OPPO, Samsung…): nhắn qa-auto (trả lời dưới tin build) nhờ cắm máy, máy lên tự chạy tiếp.
+- **Precondition đòi máy khác** (OPPO, Samsung, Android 13+…), chốt 09/12/2026: không dừng giữa lượt. Chạy hết case khác,
+  cuối lượt nhắn qa-auto **đúng một lần**, gom mọi case + loại máy cần:
+  `<bin>/rcr-notify --kind stop --title "Cần đổi máy · <MÃ> <version>" --line "<case, case> — cần <loại máy>" --action "Cắm máy đó vào máy chạy bot, tool tự chạy tiếp"`.
+  Kiểm `adb devices -l` mỗi ~2 phút, tối đa 20 phút: máy đúng loại lên thì chạy các case đó bằng `--gop`; hết 20 phút
+  → `--cham-tay ... --ket BLOCKED --ly-do "cần <loại máy>, QA chưa đổi máy"` rồi báo xong. Không nhắn lần hai.
   Máy mới chưa có đúng bản build → gỡ app rồi cài lại bản release từ App Tester (`rcr-cai-build`), không pull APK từ máy
   cũ, không dùng nút "Mở"/xoá data. Không có máy → case BLOCKED (mục 5d2).
 

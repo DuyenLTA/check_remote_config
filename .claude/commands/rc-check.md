@@ -319,14 +319,13 @@ cd <repo> && <bin>/rcr-check --package <pkg> --tc "<link>" --case <key,key> --go
 
 ## 5d2. Luật QA đã chốt
 
-- **Precondition không tạo được thì BLOCKED, cấm đo thay** (chốt 03/11/2026: "đừng có làm giả"): thiếu máy OPPO, kho
-  không trả native full → `--cham-tay ... --ket BLOCKED --ly-do "<vì sao>"`. **Ad về muộn tạo được trên máy Android 13+**:
-  tool chặn/trả mạng app theo màn bằng tường lửa có sẵn (không cần root). Máy ≤ 12 → BLOCKED "cần Android 13+", nhắn
-  qa-auto đổi máy; proxy HTTP không dùng được (GMA đi QUIC). Throttle băng thông không tạo được; chi tiết ở
-  `docs/rc-check/doc-ket-qua-va-precondition.md`. Rà **mọi** dòng `cham_tay` trước khi
-  báo. **Kho không fill KHÔNG phải precondition thiếu** (user chốt 30/11/2026, AIP933-94): vế cần thấy ad ("hiển thị dưới
-  chân màn", "reload thành công thì show khi back về") mà có request đúng unit, kho không fill → PASS, ghi "no fill, chưa
-  thấy ad" + số request; không BLOCKED, **không cố ép fill**.
+- **Precondition không tạo được thì BLOCKED, cấm đo thay** (chốt 03/11/2026): thiếu máy, kho không trả native full →
+  `--cham-tay ... --ket BLOCKED --ly-do "<vì sao>"`. Ad về muộn: tường lửa theo màn trên Android 13+; throttle / proxy
+  không dùng được (`docs/rc-check/doc-ket-qua-va-precondition.md`). Rà **mọi** dòng `cham_tay` trước khi báo.
+- **No fill** (chốt 30/11 + 09/12/2026): có request đúng unit → PASS, ghi "no fill, chưa thấy ad" + số request, **không
+  ép fill**; vế cần ad đang hiện (resume, giữ nguyên, hứng) → **BLOCKED ngay**, không chạy lại, không thử lại tay.
+- **Case cần máy khác** (OPPO, Android 13+…): cuối lượt nhắn qa-auto **đúng một lần**, chờ ≤ 20 phút; không có máy →
+  BLOCKED (chốt 09/12/2026). Lệnh + cách chờ: `docs/rc-check/ky-thuat-do-tay.md`.
 - **Cách hiểu TC (3.6.1, 3.5.4, kiến thức nền SDK)** → `docs/rc-check/luat-qa-da-chot.md`, đọc trước khi chấm.
 - **Mỗi lệnh đều tải lại sheet TC** (kể cả `--gop`/`--tiep`). `CANH BAO: sheet TC da doi` → so `lines[].e` với kỳ vọng mới
   (`tc_catalog.read_tab_ten`): case đổi/mới chạy lại `--gop` + đo tay; case đã xoá bỏ khỏi file lượt (`luot_file.ghi` +
