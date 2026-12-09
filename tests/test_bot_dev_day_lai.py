@@ -58,9 +58,9 @@ def _tin(link, phut=24 * 60, webhook=None, tac_gia=6, chu=TIN_DEV):
                            channel=SimpleNamespace(id=8, name="aip922-nexsus-ai-video-official-group"))
 
 
-def _cu(link="https://discord.com/x/cu", loai_job=None):
+def _cu(link="https://discord.com/x/cu", loai_job=None, da_bam=True):
     c = {"msg_id": sf(0), "ma": "AIP922", "version": "3.9.0 (32)", "package": "p.aip922", "loai_ban": "release",
-         "sdk": True, "tutorial": "3.7.1", "link_tin": link}
+         "sdk": True, "tutorial": "3.7.1", "link_tin": link, **({"da_bam": True} if da_bam else {})}
     if loai_job:
         c["loai_job"] = loai_job
     return {str(c["msg_id"]): c}
@@ -184,3 +184,60 @@ def test_dev_day_lai_cung_version_khong_ghi_fix_van_la_ban_fix(monkeypatch):
     chu = "Bản build **AIP922** v3.9.0 (32) đã được hoàn thiện. Please check"
     asyncio.run(nb.nhan_tin_build(bot, _tin("https://discord.com/x/moi", chu=chu), None))
     assert len(goi["verify"]) == 1 and goi["verify"][0]["ban_fix"] is True
+
+
+def test_tin_check_chua_bam_thi_sua_tin_goc_khong_gui_tin_moi(monkeypatch):
+    """AIP886 09/12/2026: dev build lien tuc cung version -> moi version chi bao 1 lan, dong 'day lai lan N'."""
+    hoi, moi = _gia_lap(monkeypatch)
+    luu = _cu(da_bam=False)
+    bot, goi, kenh = _bot(luu)
+    canh_bao = []
+
+    async def ghi(bot_, c, kenh_, dong):
+        canh_bao.append((c["msg_id"], dong))
+    monkeypatch.setattr(nb, "_canh_bao", ghi)
+    for i, phut in enumerate((24 * 60, 48 * 60)):
+        asyncio.run(nb.nhan_tin_build(bot, _tin(f"https://discord.com/x/moi{i}", phut=phut, webhook=4), None))
+    c = luu[str(sf(0))]
+    assert hoi == [] and moi == [] and kenh.sent == [] and len(luu) == 1
+    assert c["link_tin"] == "https://discord.com/x/moi1" and c["so_lan_day"] == 2
+    assert [d[0] for d in canh_bao] == [sf(0), sf(0)] and "lần 2" in canh_bao[1][1]
+    assert all(v["day_lai"] for v in goi["verify"])
+
+
+def test_luot_dang_chay_thi_ping_qa(monkeypatch):
+    hoi, _ = _gia_lap(monkeypatch)
+    bot, goi, _ = _bot(_cu(), dang_chay=True)
+    ping = []
+
+    async def ping_xong(bot_, tin, chu):
+        ping.append(chu)
+
+    async def tin_qa(mid):
+        return mid
+    monkeypatch.setattr(nb.bot_dev_day_lai.tin_goc, "ping_xong", ping_xong)
+    bot._tin_qa = tin_qa
+
+    async def ghi(*a):
+        return None
+    monkeypatch.setattr(nb, "_canh_bao", ghi)
+    asyncio.run(nb.nhan_tin_build(bot, _tin("https://discord.com/x/moi", webhook=4), None))
+    assert hoi == [] and len(ping) == 1 and "đang chạy" in ping[0]
+
+
+def test_day_lai_khong_co_bug_thi_im(monkeypatch):
+    kenh = _Kenh()
+
+    async def xep(bot, c, kenh_, **k):
+        return "không có bug nào của AIP922 cần verify."
+    monkeypatch.setattr(nb.bot_job_verify, "xep", xep)
+    gui = []
+
+    async def gui_goc(bot, c, chu, send):
+        gui.append(chu)
+    monkeypatch.setattr(nb.bot_forum, "gui_goc", gui_goc)
+    c = {"ma": "AIP922", "version": "3.9.0 (32)", "ban_fix": True}
+    asyncio.run(nb.xep_verify(None, {**c, "day_lai": True}, kenh))
+    assert gui == []
+    asyncio.run(nb.xep_verify(None, c, kenh))     # ban fix lan dau van bao
+    assert len(gui) == 1
