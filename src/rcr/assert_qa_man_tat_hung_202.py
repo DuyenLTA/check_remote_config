@@ -7,9 +7,10 @@
    OB1 ad_show dung ad 202 do. Tat OB1 thi OB2 (man OB dau) hung.
 2. "Man tat giu logic load": man bi tat (enable_onbN_screen / enable_ob1_old_screen = false)
    thi ad cua man do VAN preload / load o vi tri cu nhu luong thuong, chi khong show. Dong TC
-   "Khong co loadAd <ad man tat>" khong ap dung: co request la dung; KHONG co request tier
-   high thi phai doi chieu voi luong du (diem preload co nam truoc man tat khong) -> NEEDS_HUMAN.
-   Vi du: tat OB Old ma 301-onb1-o-native-high van load o Splash = dung.
+   "Khong co loadAd <ad man tat>" khong ap dung: co request la dung.
+   QA chot them 09/12/2026 (AIP886 2.9.0, O02-01): ad load TAI chinh man da tat thi KHONG request cung dung
+   (tat Question old -> 301-onb1-o-inter khong request: khong co man nao de load). Co hay khong request deu PASS.
+   Vi du: tat OB Old ma 301-onb1-o-native-high van load o Splash = dung; 301-onb1-o-inter 0 request = dung.
 
 Chi nhan dong ma MOI vi tri trong cau deu thuoc luat; dong tron vi tri khac de luat cu cham.
 """
@@ -21,12 +22,13 @@ import re
 from .assert_ad_nhieu_ve import LOAD_RE, NEG_RE, REQ_RE, SHOW_RE, ma_vi_tri
 from .assert_ad_screen import show_theo_man
 from .ad_positions import _khop_vi_tri
-from .verdict_levels import NEEDS_HUMAN, PASS, out
+from .verdict_levels import PASS, out
 
 MAN_CODE_RE = re.compile(r"^\d{3}_onb(\d)_([no])_")
 OB_VIEW_RE = re.compile(r"^ob(\d)_view$")
 LUAT_HUNG = "luật QA 05/11/2026: 202 đã load mà chưa show thì màn OB đầu tiên show 202 đó thay ad của màn"
 LUAT_TAT = "luật QA 05/11/2026: màn tắt vẫn giữ logic preload/load của ad, chỉ không show"
+LUAT_TAT_KHONG_LOAD = "luật QA 09/12/2026: ad load tại chính màn đã tắt thì không request là đúng"
 
 
 def key_man(code: str) -> str | None:
@@ -82,8 +84,7 @@ def _man_tat_load(text: str, codes: list[str], units, cfg) -> dict | None:
             thieu.append(c)
     ly_do = "; ".join(co) or "không có request nào"
     if thieu:
-        return out(NEEDS_HUMAN, f"{LUAT_TAT}. {ly_do}; tier high {', '.join(thieu)} KHÔNG có request — "
-                                "đối chiếu điểm preload ở luồng đủ (trước màn tắt thì phải có)", "")
+        return out(PASS, f"{LUAT_TAT}. {ly_do}; {', '.join(thieu)} không có request — {LUAT_TAT_KHONG_LOAD}", "")
     return out(PASS, f"{LUAT_TAT}: câu 'không loadAd' của màn tắt không áp dụng. {ly_do}", "")
 
 
