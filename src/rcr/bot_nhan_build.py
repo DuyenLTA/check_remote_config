@@ -14,7 +14,7 @@ from pathlib import Path
 import discord
 
 from . import (bot_cong_viec, bot_dev_day_lai, bot_forum, bot_jira_rest, bot_job_verify, bot_kenh_project,
-               bot_testvsl, build_ma_app)
+               bot_testvsl, build_ma_app, plan_tuan)
 from . import bot_tin_goc as tin_goc
 from .bot_giao_dien import GIU_KHI_HOI_LAI, NUT_HOI, noi_dung, nut
 
@@ -50,6 +50,8 @@ async def nhan_tin_build(bot, m: discord.Message, out: Path) -> None:
     kenh = bot.get_channel(bot.kenh_qa)
     if tin is not None:
         tin["ban_fix"] = build_ma_app.la_ban_fix(chu)
+        # Build can test gi lay theo plan tuan (dong cua dung version), chu trong tin build chi de nhan ma + version.
+        tin = await asyncio.to_thread(plan_tuan.ap_plan, tin, out)
     if tin is None:
         # Tin sai mau (chat nhac ma app, webhook khac) -> im lang: bao "khong doc duoc" cho moi tin nhu vay lam on
         # qa-auto (user chot 23/11/2026). Chi bao khi tin DUNG mau dev bao build ma khong doc ra ma app + version.
@@ -157,7 +159,8 @@ async def xep_verify(bot, c: dict, kenh) -> None:
     ban_fix = bool(c.get("ban_fix"))
     for lan in range(SO_LAN_JIRA):
         try:                             # loi verify khong duoc lam hong tin Check vua gui
-            tom_tat = await bot_job_verify.xep(bot, c, kenh, **({"bam_tay": True} if ban_fix else {}))
+            # Bot tu tim bug khi co build -> chi dang tin + nut, QA bam moi tai build (user chot 09/12/2026).
+            tom_tat = await bot_job_verify.xep(bot, c, kenh, cho_duyet=True, **({"bam_tay": True} if ban_fix else {}))
             log.info("verify %s: %s", c["ma"], tom_tat)
             if ban_fix and "không có bug nào" in tom_tat:
                 link = f" — {c['link_tin']}" if c.get("link_tin") else ""

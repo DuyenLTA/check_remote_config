@@ -95,7 +95,14 @@ def tin_hoi(c: dict) -> str:
         ghi = "tải bản release, đổi RC qua điều kiện `testvsl` trên Firebase"
     # Tin build ghi ca SDK lan tinh nang: QA thay truoc bot se chay nhung gi (user chot 14/11/2026).
     them = f"\nSDK xong thì chạy lần lượt tính năng: {tn} — gộp một report." if tn and not chi_tn else ""
-    return f"{dau_tin(c)}\n{ghi} từ App Tester rồi chạy /rc-check. Chạy không?{them}{goc}"
+    # Viec cua build lay theo plan tuan (user chot 09/12/2026) -> ghi ro nguon de QA doi chieu.
+    if c.get("theo_plan"):
+        nguon = f"\n🗓️ Theo plan tuần: {c['theo_plan']}"
+    elif c.get("plan_thieu"):
+        nguon = f"\n⚠️ {c['plan_thieu']} → tạm theo chữ trong tin build"
+    else:
+        nguon = ""
+    return f"{dau_tin(c)}\n{ghi} từ App Tester rồi chạy /rc-check. Chạy không?{them}{nguon}{goc}"
 
 
 def file_report(kq: dict, out_dir: Path) -> Path | None:
