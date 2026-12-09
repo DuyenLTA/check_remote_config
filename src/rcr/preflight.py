@@ -73,7 +73,8 @@ def man_hinh(window: str, power: str) -> tuple[str, str]:
     May khoa thi PMS khong resolve activity -> tool bao "khong mo duoc app",
     nhin y het app hong (rc-check.md muc 3).
     """
-    if "mWakefulness=Awake" not in power:
+    # Samsung Android 11 in `getWakefulnessLocked()=Awake` thay cho `mWakefulness=Awake`
+    if "mWakefulness=Awake" not in power and "getWakefulnessLocked()=Awake" not in power:
         return LOI, "màn hình đang tắt"
     if "isKeyguardShowing=true" in window or "mDreamingLockscreen=true" in window:
         return LOI, "máy đang khoá màn hình"
