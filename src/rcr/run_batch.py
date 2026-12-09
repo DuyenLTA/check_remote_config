@@ -52,17 +52,22 @@ from .models import RcError
 # Case ra ket qua lo lung (khong PASS/FAIL) -> chay toi da bay nhieu lan (tinh ca lan dau).
 # Tab SDK FO: ad load / fill / no-fill thay doi giua cac lan -> 3 lan (14 ngay: 5 case 3.6.1 chi ra ket qua o lan 3).
 # Tab tinh nang (rating, widget, daily checkin, gen ngam...): chay lai MOT lan la du (user chot 16/11/2026).
-LAN_CHAY_LAI = 3
+# Tab SDK FO: toi da 2 lan (chay lai 1 lan). Truoc 09/12/2026 la 3: luot AIP886 2.9.0 (08/12) 9 case chay lai ton ~90
+# phut, lan 3 hau het ra y het lan 2 (NEEDS_HUMAN / BLOCKED kho khong fill) - phan con mo do tay cuoi luot (5b) nhanh hon.
+LAN_CHAY_LAI = 2
 LAN_CHAY_LAI_TINH_NANG = 2
 MA_SDK_RE = re.compile(r"^SDK\d", re.I)
 
 
+def la_tab_sdk(key: str) -> bool:
+    """Tab SDK FO: ten tab la so phien ban, hoac ma TC "SDK361-..." khong kem tab."""
+    tab, co, _ma = key.partition("#")
+    return bool(TAB_SDK_RE.search(tab)) if co else bool(MA_SDK_RE.match(key))
+
+
 def so_lan_chay(key: str) -> int:
-    """So lan chay toi da cua case: tab SDK FO (ten tab la so phien ban, hoac ma TC "SDK361-..." khong kem tab)
-    giu LAN_CHAY_LAI, tab tinh nang chi chay lai mot lan."""
-    tab, co, ma = key.partition("#")
-    la_sdk = bool(TAB_SDK_RE.search(tab)) if co else bool(MA_SDK_RE.match(key))
-    return LAN_CHAY_LAI if la_sdk else min(LAN_CHAY_LAI, LAN_CHAY_LAI_TINH_NANG)
+    """So lan chay toi da cua case trong mot vong: tab SDK FO giu LAN_CHAY_LAI, tab tinh nang chi chay lai mot lan."""
+    return LAN_CHAY_LAI if la_tab_sdk(key) else min(LAN_CHAY_LAI, LAN_CHAY_LAI_TINH_NANG)
 
 
 def so_lan_da_chay(cu: dict | None) -> int:
@@ -77,8 +82,9 @@ def da_chay_du(key: str, cu: dict | None, code_nay: str) -> bool:
 
     Do 17/11/2026 AIP893: tab rating chay 1 luot + 4 vong --gop (~2h20), NEEDS_HUMAN 11 -> 6 -> 4 -> 4 - hai vong cuoi
     khong doi duoc gi vi agent cu chay lai toi khi het NEEDS_HUMAN. Ngoai le: code tool da doi tu lan chay truoc (vua sua
-    tool cho dung case nay) -> cho chay lai, dem lai tu dau. Tab SDK FO (load / fill doi giua cac lan) giu nguyen."""
-    if not cu or so_lan_chay(key) >= LAN_CHAY_LAI:
+    tool cho dung case nay) -> cho chay lai, dem lai tu dau. Tu 09/12/2026 ap ca tab SDK FO (AIP886 2.9.0: vong --gop
+    chay lai 21 case ~45 phut, case con mo van y het) - cung code thi chay du 2 lan la thoi, phan con lai do tay."""
+    if not cu:
         return False
     if not cu.get("code") or cu.get("code") != code_nay:
         return False
@@ -201,7 +207,7 @@ async def run_cases(client, baseline, args, runnable, rows, tc_info, log_fn=_noo
             cu = goc_theo_key.get(key)
             if da_chay_du(key, cu, code_nay):
                 log_fn(f"--- case {key}: đã chạy {so_lan_da_chay(cu)} lần ({' → '.join(cu.get('lich_su_verdict') or [])})"
-                       f" bằng code {code_nay}, tab tính năng không chạy lại nữa — giữ kết quả lượt trước ---")
+                       f" bằng code {code_nay}, không chạy lại nữa — giữ kết quả lượt trước, phần còn mở đo tay ---")
                 continue
             log_fn(f"--- case {key} ---")
             row = by_key.get(key, {})

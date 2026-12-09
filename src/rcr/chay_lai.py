@@ -25,6 +25,9 @@ TAT_DINH_RE = re.compile(
     r"|tả UI của màn cần lái tới|chưa làm được thao tác", re.I)
 
 
+KHONG_FILL_RE = re.compile(r"không fill|no fill|nofill", re.I)
+
+
 def _dong(result: dict) -> list[dict]:
     """Moi dong Expected cua moi luot gia tri, tru dong cua PO (khong tinh verdict)."""
     return [l for r in result.get("runs") or []
@@ -43,6 +46,12 @@ def ly_do_khong_chay_lai(result: dict, dau_truoc: tuple | None) -> str:
     Chi xet case ra NEEDS_HUMAN / NOT_VERIFIABLE: BLOCKED (config bi fetch de, ad
     LFO2 show som) la dieu kien cua lan chay, lan sau co the khac.
     """
+    if result.get("verdict") == "BLOCKED" and dau_truoc is not None:
+        # Kho khong fill 2 lan lien: lan 3 gan nhu chac y het (AIP886 RG08-03 08/12/2026: BLOCKED 3/3 lan) -> dung,
+        # de do tay cuoi luot. BLOCKED vi ly do khac (config fetch de, ad show som) van chay lai trong so lan cho phep.
+        con_mo = [l for l in _dong(result) if l["verdict"] not in (PASS, FAIL)]
+        if con_mo and all(KHONG_FILL_RE.search(l.get("reason") or "") for l in con_mo):
+            return "BLOCKED vì kho không fill 2 lần liền — chạy lại vẫn vậy, để đo tay"
     if result.get("verdict") not in ("NEEDS_HUMAN", "NOT_VERIFIABLE"):
         return ""
     if any((r.get("verdict") == "BLOCKED") for r in result.get("runs") or []):
