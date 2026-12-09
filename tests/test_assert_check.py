@@ -888,3 +888,13 @@ def test_tool_dung_giua_buoc_thi_FAIL_vi_khong_hien_cung_thanh_do_tay():
     assert "tool dừng ở bước 2" in ra[0]["reason"]
     # Tool lai xong (khong dung giua buoc) -> giu nguyen FAIL
     assert a._ha_fail_khi_buoc_dung(lines, {"status": "DONE"}) == lines
+
+
+def test_vuot_khong_chuyen_man_la_ky_vong_dung_yen_va_ve_sau_chua_do():
+    """TC 3.6.2 R01-02 dong 2: 'Vuot khong chuyen man, Skip chua hien.' - truoc day cham nhu 'phai vuot duoc' -> FAIL gia."""
+    cau = "Vuốt không chuyển màn, Skip chưa hiện."
+    dung_yen = {"steps": [], "thu_vuot": {"doi": False, "trang_truoc": 1, "trang_sau": 1}}
+    ket = a.check(cau, {}, dung_yen, OK_CRASH)
+    assert ket["verdict"] == a.NEEDS_HUMAN and "Skip" in ket["reason"]
+    sang = {"steps": [], "thu_vuot": {"doi": True, "trang_truoc": 1, "trang_sau": 2}}
+    assert a.check(cau, {}, sang, OK_CRASH)["verdict"] == a.FAIL

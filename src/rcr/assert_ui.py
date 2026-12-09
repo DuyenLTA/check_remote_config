@@ -13,7 +13,9 @@ from . import assert_ads, fo_screens, ui_names
 # "KHONG hien thi icon SWIPE" - phu dinh cua mot phan tu UI.
 # "Log event complete_ob2 (co engagement_time)" - doi chieu voi event da doc
 # tu logcat, khong phai dong "phai nhin mat".
-EVENT_RE = re.compile(r"\bevent\b|\bsu\s*ki[ệe]n\b|\bs[ựu]\s*ki[ệe]n\b", re.I)
+# "ob_question_answer bắn 2 lần: ..." (TC 3.6.2): ten event snake_case + "ban/fire" cung la dong event.
+EVENT_RE = re.compile(r"\bevent\b|\bsu\s*ki[ệe]n\b|\bs[ựu]\s*ki[ệe]n\b|"
+                      r"\b[a-z][a-z0-9]*(?:_[a-z0-9]+)+\s+(?:b[ắa]n|fire)", re.I)
 NOT_SHOW_RE = re.compile(r"kh[oô]ng\s+(?:c[óo]\s+)?(?:hi[ểe]n|th[ấa]y|xu[ấa]t hi[ệe]n)", re.I)
 # "Vung ads bi collapsed/gone" - ky vong la KHONG con vung do tren man.
 AN_DI_RE = re.compile(r"collaps|\bgone\b|b[ịi]\s+[ẩa]n\b", re.I)

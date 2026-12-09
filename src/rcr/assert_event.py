@@ -78,6 +78,8 @@ def event_da_ban(text: str, events) -> dict | None:
         co = sorted({k for e in khop for k in e["params"]})
         return out(FAIL, f"event `{muon}` có bắn nhưng thiếu param {', '.join(thieu)} "
                          f"— param thấy được: {', '.join(co)}", muon)
-    gia_tri = {k: v for e in khop for k, v in e["params"].items() if k in con_lai}
+    # Tung lan ban mot nhom gia tri, dung thu tu log ("answer_id=fun roi social" can thay ca hai lan).
+    gia_tri = [{k: v for k, v in e["params"].items() if k in con_lai} for e in khop]
+    gia_tri = [g for g in gia_tri if g]
     return out(PASS, f"event `{muon}` bắn {len(khop)} lần"
                      + (f", {gia_tri}" if gia_tri else ""), muon)

@@ -38,3 +38,14 @@ def test_event_co_param():
 
 def test_event_fire_mot_lan():
     assert event_da_ban("Event widget_view fire 1 lần.", EV)["verdict"] == "PASS"
+
+
+def test_ten_event_snake_case_kem_ban_la_dong_event_va_liet_ke_tung_lan():
+    from rcr.assert_ui import EVENT_RE
+    cau = "ob_question_answer bắn 2 lần: screen=ob1, question_id=goal, answer_id=fun rồi social."
+    assert EVENT_RE.search(cau)
+    ev = [{"name": "ob_question_answer", "params": {"screen": "ob1", "question_id": "goal", "answer_id": "fun"}},
+          {"name": "ob_question_answer", "params": {"screen": "ob1", "question_id": "goal", "answer_id": "social"}}]
+    ket = event_da_ban(cau, ev)
+    assert ket["verdict"] == "PASS" and "2 lần" in ket["reason"]
+    assert "'fun'" in ket["reason"] and "'social'" in ket["reason"]
