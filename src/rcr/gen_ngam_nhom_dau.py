@@ -57,6 +57,11 @@ def trong(x: float | None, lo: float, hi: float) -> bool | None:
     return None if x is None else lo <= x <= hi
 
 
+def bang(x, mong) -> bool | None:
+    """So do duoc so voi mong doi; khong doc duoc (None) -> None de dong cham chuyen do tay."""
+    return None if x is None else x == mong
+
+
 def va(*dk) -> bool | None:
     """AND 3 gia tri: co dieu kien sai -> False (FAIL that); con lai co dieu kien khong do duoc -> None."""
     if any(d is not None and not d for d in dk):
@@ -133,7 +138,7 @@ async def nhom_r01(c: Ctx) -> None:
     ls = m.tim(ct["lich_su"])
     so.ghi("GEN-R01-01", "nút đồng hồ", ls is not None and ls.bounds.top < 400,
            f"Home: nút History {'ở ' + str(ls.bounds) if ls else 'không có'}")
-    so.ghi("GEN-R01-01", "không có badge", may.badge(m, ct) == 0, f"số trên nút History = {may.badge(m, ct)}")
+    so.ghi("GEN-R01-01", "không có badge", bang(may.badge(m, ct), 0), f"số trên nút History = {may.badge(m, ct)}")
 
     # TC R01: "chon 1 style (T2I, khong go mo ta)". App co man T2I: AIP893 (18/11/2026) bam Generate khi o mo ta trong
     # khong phan hoi -> go prompt (ghi ro trong report). App chi co style: style + anh nhu cu.

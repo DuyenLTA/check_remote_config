@@ -11,7 +11,7 @@ from . import device_app
 from . import gen_ngam_may as may
 from . import gen_ngam_tao as tao
 from . import gen_ngam_thao_tac as tt
-from .gen_ngam_nhom_dau import POPUP_HOME_RE as POPUP_HOME, Ctx, LaiHut, _can, _cho_xong, _kc, _popup_home, _s, \
+from .gen_ngam_nhom_dau import POPUP_HOME_RE as POPUP_HOME, Ctx, LaiHut, _can, _cho_xong, _kc, _popup_home, _s, bang, \
     bam_dong_het_luot, mo_lai_vao_home, net, trong, va
 
 
@@ -78,7 +78,7 @@ async def r02_r03(c: Ctx) -> None:
     # toast bang hang doi toast (0,1s); BACK ve thang man chon style (app giu tab Image Studio luc tu ve).
     m = await c.nhin()
     thay = [s for s in m.chu() if re.search(POPUP_HOME, s, re.I)]
-    so.ghi("GEN-R02-02", "Badge", may.badge(m, ct) == 1, f"số trên nút History = {may.badge(m, ct)}")
+    so.ghi("GEN-R02-02", "Badge", bang(may.badge(m, ct), 1), f"số trên nút History = {may.badge(m, ct)}")
     nut = m.tim(ct["lich_su"])
     if nut is None:
         raise LaiHut("R02-03: Home không có nút History")
@@ -92,7 +92,7 @@ async def r02_r03(c: Ctx) -> None:
     t_bam = await may.gio(c.client, c.serial)
     await device_app.tap(c.client, c.serial, *o[0]["xy"])
     toast, act = await _bat_toast(c, ct["toast_dang_tao"], dump=False)
-    so.ghi("GEN-R02-03", "Generating, please wait", bool(toast) and "History" in act,
+    so.ghi("GEN-R02-03", "Generating, please wait", va(True if toast else None, "History" in act),
            f"bấm ô đang tạo ({_s(_kc(t_bam, kq.get('log_vao')))} sau vào màn chờ): toast {toast or 'không thấy'}; vẫn ở {act}")
     await tao.back(c.client, c.serial, 0.6)
     m = await c.nhin()
@@ -132,7 +132,7 @@ async def r02_r03(c: Ctx) -> None:
     so.ghi("GEN-R02-05", "Back", m.o(ct["man_home"]) and tao.dang_o_tab(m, ct, "tab_anh"),
            f"Back từ Kết quả → {m.act}, tiêu đề: {[s for s in m.chu() if re.search(ct['tab_anh'], s)][:1]}")
     m = await tao.vao_tab(c.client, c.serial, c.package, ct, "tab_home")
-    so.ghi("GEN-R02-05", "không còn badge", may.badge(m, ct) == 0, f"Home: số trên nút History = {may.badge(m, ct)}")
+    so.ghi("GEN-R02-05", "không còn badge", bang(may.badge(m, ct), 0), f"Home: số trên nút History = {may.badge(m, ct)}")
     ghi_popup_12s(c, "GEN-R02-01", kq, await _co_crash(c, kq["t_confirm"]))
     await r03(c)
 
@@ -197,7 +197,7 @@ async def r03(c: Ctx) -> None:
     await tao.back(c.client, c.serial)
     m = await c.nhin()
     so.ghi("GEN-R03-04", "Back 1", "History" in a1, f"Back 1 → {a1}")
-    so.ghi("GEN-R03-04", "Back 2", m.o(c.ct["man_home"]) and may.badge(m, ct) == 0,
+    so.ghi("GEN-R03-04", "Back 2", va(bool(m.o(c.ct["man_home"])), bang(may.badge(m, ct), 0)),
            f"Back 2 → {m.act}, số trên nút History = {may.badge(m, ct)}")
 
 
@@ -350,7 +350,7 @@ async def r05(c: Ctx) -> None:
         so.ghi("GEN-R05-01", "Cả 2 lần", bool(v["t_cho"] and a["t_cho"]) and bool(v.get("xem_ads") and a.get("xem_ads")),
              f"video '{v['style']}' rồi ảnh '{a['style']}' (video trước để 2 lượt chạy chồng): vào màn chờ "
              f"{bool(v['t_cho'])}/{bool(a['t_cho'])}, xem 1 ads thưởng {bool(v.get('xem_ads'))}/{bool(a.get('xem_ads'))}")
-    so.ghi("GEN-R05-01", "Badge History = 2", bd == 2, f"về Home sau lượt 2: số trên nút History = {bd}")
+    so.ghi("GEN-R05-01", "Badge History = 2", bang(bd, 2), f"về Home sau lượt 2: số trên nút History = {bd}")
     m = await tao.mo_lich_su(c.client, c.serial, c.package, ct)
     o = may.o_lich_su(m, ct) if m else []
     quay = [x for x in o if x["dang_tao"]]
@@ -364,21 +364,22 @@ async def r05(c: Ctx) -> None:
     so.ghi("GEN-R05-02", "2 push", len(pu) == 2 and len({p["id"] for p in pu}) == 2,
            f"app ở nền tới khi 2 lượt xong ({[x[1] for x in xong]}): {len(pu)} thông báo xong, id {[p['id'] for p in pu]}")
     ket = {}
+    badge_lan = {}          # lan bam push -> so tren nut History khi ve Home (None = khong doc duoc)
     for lan in range(2):
         b = await tao.mo_shade_bam_push(c.client, c.serial, c.package, ct)
         m = b.get("man")
         loai = "anh" if m and m.tim(ct["so_sanh"]) else "video"
         await tao.dong_rate(c.client, c.serial, c.package, ct)
         h = await tao.ve_main(c.client, c.serial, c.package, ct)
-        ket[loai] = {"toi": b.get("toi"), "badge": may.badge(h, ct), "lan": lan + 1}
+        badge_lan[lan + 1] = may.badge(h, ct)
+        ket.setdefault(loai, {"toi": b.get("toi"), "badge": badge_lan[lan + 1], "lan": lan + 1})
     a_, v_ = ket.get("anh"), ket.get("video")
     so.ghi("GEN-R05-03", "Kết quả ảnh I2I", bool(a_), f"bấm push ảnh (lần {a_['lan'] if a_ else '?'}) → "
            f"{a_['toi'] if a_ else 'không mở được Kết quả có thanh so sánh'}")
-    b1 = next((x["badge"] for x in ket.values() if x["lan"] == 1), -1)
-    b2 = next((x["badge"] for x in ket.values() if x["lan"] == 2), -1)
-    so.ghi("GEN-R05-03", "Badge History = 1", b1 == 1, f"mở push thứ nhất rồi về Home: số trên nút History = {b1}")
+    b1, b2 = badge_lan.get(1), badge_lan.get(2)
+    so.ghi("GEN-R05-03", "Badge History = 1", bang(b1, 1), f"mở push thứ nhất rồi về Home: số trên nút History = {b1}")
     so.ghi("GEN-R05-04", "Kết quả video", bool(v_), f"bấm push video → {v_['toi'] if v_ else 'không thấy'}")
-    so.ghi("GEN-R05-04", "Không còn badge", b2 == 0, f"mở push thứ hai rồi về Home: số trên nút History = {b2}")
+    so.ghi("GEN-R05-04", "Không còn badge", bang(b2, 0), f"mở push thứ hai rồi về Home: số trên nút History = {b2}")
     m = await tao.mo_lich_su(c.client, c.serial, c.package, ct)
     x = await tt.xoa_hai(c.client, c.serial, c.package, ct)
     if x.get("loi"):
@@ -386,10 +387,13 @@ async def r05(c: Ctx) -> None:
     so.ghi("GEN-R05-05", "Nhấn giữ", bool(re.search(r"\b1 selected", x["chon_1"])) and "2 selected" in x["chon_2"],
            f"nhấn giữ → '{x['chon_1']}', bấm ô 2 → '{x['chon_2']}'")
     toast = [s for s in x["toast_ui"] if re.search(r"2 items deleted", s, re.I)] + x["su_kien"]
-    mat_2 = x["dau_sau"] == x["dau_truoc"][2:4]
-    so.ghi("GEN-R05-05", "2 items deleted", bool(toast) and mat_2,
+    # O History khong co ten (style T2I) thi so ten truoc/sau vo nghia -> khong ket luan duoc o nao bien mat.
+    co_ten = len(x["dau_truoc"]) >= 4 and all(x["dau_truoc"][:4])
+    mat_2 = (x["dau_sau"] == x["dau_truoc"][2:4]) if co_ten else None
+    # Toast ngan, tool co the chup hut -> khong thay toast = khong do duoc, khong phai app khong hien.
+    so.ghi("GEN-R05-05", "2 items deleted", va(True if toast else None, mat_2),
            f"hộp '{x['hop_thoai']}' → Delete: 4 ô đầu trước {x['dau_truoc']}, 2 ô đầu sau {x['dau_sau']} "
-           f"({'2 ô đã chọn biến mất' if mat_2 else 'không khớp 2 ô biến mất'}); toast: "
+           f"({'2 ô đã chọn biến mất' if mat_2 else 'không khớp 2 ô biến mất' if mat_2 is False else 'ô không có tên, tool không so được ô nào biến mất'}); toast: "
            f"{toast or 'không có (hàng đợi toast hệ thống + cây giao diện 3s sau khi xoá)'}")
 
 

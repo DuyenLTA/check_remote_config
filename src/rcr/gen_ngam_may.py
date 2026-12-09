@@ -204,11 +204,12 @@ async def cho(client, serial: str, package: str, dk, giay: float) -> Man | None:
         await asyncio.sleep(NHIP)
 
 
-def badge(man: Man, ct: dict) -> int:
-    """So tren nut History (node chi co so, nam sat nut). Khong co -> 0."""
+def badge(man: Man, ct: dict) -> int | None:
+    """So tren nut History (node chi co so, nam sat nut). Co nut ma khong co so -> 0. Khong thay nut History (dang o
+    man khac / dump hut) -> None: tool khong doc duoc, dong cham chuyen do tay thay vi FAIL."""
     ls = man.tim(ct["lich_su"])
     if ls is None:
-        return 0
+        return None
     for n in man.nodes:
         if re.fullmatch(r"\d{1,2}", n.text or "") and abs(n.bounds.top - ls.bounds.top) < 60 \
                 and ls.bounds.left - 20 <= n.bounds.left <= ls.bounds.right + 30:
@@ -242,6 +243,8 @@ def _o_lich_su_theo_nhan(man: Man, ct: dict) -> list[dict]:
     de; bam vao giua anh (tren nhan)."""
     nhan = sorted((n for n in man.nodes if re.fullmatch(r"Image|Video", n.text or "") and not n.bounds.empty
                    and n.bounds.top > 250), key=lambda n: (n.bounds.top, n.bounds.left))
+    if not nhan:
+        return _o_lich_su_theo_khung(man, ct)
     ra = []
     for n in nhan:
         rong = 400
@@ -255,6 +258,24 @@ def _o_lich_su_theo_nhan(man: Man, ct: dict) -> list[dict]:
                    "moi": bool(re.search(r"(?:^|\| )New(?: |$)", chu)), "loi": bool(re.search(r"Failed", chu)),
                    "video": n.text == "Video", "chu": f"{n.text} | {chu}",
                    "xy": (n.bounds.left + 150, max(n.bounds.top - 250, 300))})
+    return ra
+
+
+def _o_lich_su_theo_khung(man: Man, ct: dict) -> list[dict]:
+    """App Compose AIP872 (08/12/2026): o History chi la khung bam duoc gan vuong (322x322), khong desc, khong nhan
+    Image/Video, khong ten; trong o chi co 'Generating…' / 'New' / thoi luong video '00:05'. Ten = '' (app khong ghi ten
+    style), video = co thoi luong mm:ss."""
+    o = [n for n in man.nodes if n.clickable and not n.bounds.empty and n.bounds.top > 420
+         and n.bounds.bottom - n.bounds.top > 200 and abs((n.bounds.right - n.bounds.left) - (n.bounds.bottom - n.bounds.top)) < 60]
+    o.sort(key=lambda n: (n.bounds.top, n.bounds.left))
+    ra = []
+    for n in o:
+        trong = [x for x in man.nodes if x is not n and n.bounds.left <= x.bounds.left < n.bounds.right
+                 and n.bounds.top <= x.bounds.top < n.bounds.bottom]
+        chu = " | ".join(s for x in trong for s in (x.text, x.content_desc) if s)
+        ra.append({"ten": "", "dang_tao": bool(re.search(ct["o_dang_tao"], chu, re.M) or re.search(r"Generating", chu)),
+                   "moi": bool(re.search(r"(?:^|\| )New(?: |$)", chu)), "loi": bool(re.search(r"Failed", chu)),
+                   "video": bool(re.search(r"(?:^|\| )\d{1,2}:\d{2}(?: |$)", chu)), "chu": chu, "xy": n.bounds.center})
     return ra
 
 
@@ -324,9 +345,35 @@ async def tep_moi(client, serial: str, thu_muc: str, tu_giay: int) -> list[dict]
                 rel = re.search(r"relative_path=([^,]+)", d)
                 tep = {"ten": ten.group(1) if ten else "", "mime": mime.group(1) if mime else "", "bang": bang}
                 if ten and rel:
-                    tep["noi_dung"] = await loai_noi_dung(client, serial, f"/sdcard/{rel.group(1)}{ten.group(1)}")
+                    tep["duong"] = f"/sdcard/{rel.group(1)}{ten.group(1)}"
+                    tep["noi_dung"] = await loai_noi_dung(client, serial, tep["duong"])
                 ra.append(tep)
     return ra
+
+
+# File app luu vao Thu vien trong luot (bam Luu o man Ket qua). Cham xong thi xoa het o cuoi luot (`xoa_da_luu`):
+# user 09/12/2026 phan nan may test day result_*.jpg/mp4 trong Download sau moi lan chay.
+DA_LUU: list[dict] = []
+
+
+async def xoa_da_luu(client, serial: str, log=None) -> int:
+    """Xoa file trong DA_LUU khoi may (ban ghi MediaStore + file that). Tra so file da xoa; loi thi bo qua."""
+    so = 0
+    for t in DA_LUU:
+        if not (t.get("ten") and t.get("duong")):
+            continue
+        try:
+            await client.shell(serial, "content", "delete", "--uri", f"content://media/external/{t['bang']}/media",
+                               "--where", f"\"_display_name='{t['ten']}'\"")
+            await client.shell(serial, "rm", "-f", f"'{t['duong']}'")
+            so += 1
+        except Exception as e:  # noqa: BLE001 - don may khong duoc thi khong lam hong luot
+            if log:
+                log(f"  không xoá được {t['ten']}: {e}")
+    if log and so:
+        log(f"  đã xoá {so} file app lưu trong lượt: {', '.join(t['ten'] for t in DA_LUU if t.get('duong'))}")
+    DA_LUU.clear()
+    return so
 
 
 async def loai_noi_dung(client, serial: str, duong_dan: str) -> str:

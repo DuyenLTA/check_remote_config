@@ -32,9 +32,13 @@ CHU_KY = 20               # giay giua 2 lan quet hop thu
 
 
 def tim_tin(tin: dict[str, dict], package: str, version: str = "") -> dict | None:
-    """Tin build moi nhat (msg_id lon nhat) cung package, cung version neu truyen."""
+    """Tin build moi nhat (msg_id lon nhat) cung package, cung version neu truyen.
+    Bo qua tin ket qua verify bug Jira (loai_job verify co danh sach `verify`): menu bug moi phai nam o tin
+    build/luot check, khong de len tin verify bug cu. Chi con tin verify thi moi lay tin verify."""
     hop = [c for c in tin.values() if c.get("package") == package
            and (not version or str(c.get("version") or "").strip() == version.strip())]
+    build = [c for c in hop if not c.get("verify")]
+    hop = build or hop
     return max(hop, key=lambda c: int(c["msg_id"])) if hop else None
 
 

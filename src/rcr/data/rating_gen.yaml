@@ -316,6 +316,92 @@ com.ai.videogenerator.photocreator.aiart: &hypix
     - cho_chu: "^Result$"
       toi_da: 60
 
+# AIP872 AI Photo Beauty Gallery 2.0.0 (do tren Pixel 7 29301FDH2006K7 08/12/2026): app Compose (moi man la
+# A872AIPAIPhotoVideoMakerMainActivity), khuon Hypix nhung Home KHAC chu: "Hi dear," + the tinh (khong xoay) "Image to
+# Image\nGenerate" / "Text to Image" / "Image to Video", tab duoi "AI Studio" / "Albums" / "Photos", History la icon
+# desc -> khuon ai_photo khop "Trending Now" nhung bam `( Generate)?` truot vi chu xuong dong. Popup "Add Widget" (nut X
+# desc "Close", ~8s sau khi vao Home) che Home. I2I / I2V: "Tap to Upload" -> photopicker "Xong" -> o "What do you have
+# in mind?" -> "Generate" (khong co sheet xem ads khi ads_per_*_generate=0) -> loading "<so>%" ~3s roi gen NGAM ve
+# Home; History: the dang gen "Generating…", xong co nhan "New" (anh ~30s, video 5s ~60s) -> man "Result" ("Try
+# Another One", "Download"). App CO doc generating_wait_image_seconds / generating_wait_video_seconds (soi DEX luot
+# gen ngam 08/12/2026) -> ep man cho dai hon thoi gian gen de result mo thang tu man cho (popup placement=result).
+com.aiphotogenearator.aivideogenerator.photogallery:
+  ep_cau_hinh:
+    generating_wait_image_seconds: "60"
+    generating_wait_video_seconds: "300"
+  anh:
+    - ve_chu: "^Hi dear,?$"
+      tab: "^AI Studio$"
+      toi_da: 180
+    - cho: 8
+    - dong_neu_co: "^(Close|Close sheet)$"
+    - tap: '^Image to Image\sGenerate$'
+      sau_chu: "^Tap To Upload$"             # popup Add Widget hien tre che the -> BACK, dong popup, bam lai
+      dong_sau_back: "^(Close|Close sheet)$"
+    - dong_ad: 6
+    - cho_chu: "^Tap To Upload$"
+    - cho: 2
+    - tap: "^Tap To Upload$"
+    - chon_anh: true
+    - cho: 4
+    - nhap: "a cat in space"
+      o: "What do you have in mind"
+    - tap: "^Generate$"
+    - dong_ad: 6
+    - xem_ads_chu: "^(Watch Ads.*|Free Generate)$"
+      tap_tai: [0.5, 0.935]
+      toi_chu: '^(\d{1,3}%|Hi dear,?|Result)$'
+      dung_neu: "(Daily Free limit Reached|Daily Limit Reached|Today.s Free limit Reached)"
+      mua_sub_chu: "^Unlock Now$"
+      toi_da: 300
+    - cho_chu: "^(Result|Hi dear,?)$"
+      toi_da: 120
+    - dong_neu_co: "^(Close|Close sheet)$"
+      bo_qua_neu: "^Result$"
+    - tap: "^History$"
+      bo_qua_neu: "^Result$"
+    - tap: "^New$"                           # chi the vua gen xong co nhan "New"
+      bo_qua_neu: "^Result$"
+      toi_da: 120
+    - cho_chu: "^Result$"
+      toi_da: 60
+  video:
+    - ve_chu: "^Hi dear,?$"
+      tab: "^AI Studio$"
+      toi_da: 180
+    - cho: 8
+    - dong_neu_co: "^(Close|Close sheet)$"
+    - tap: "^Image to Video$"
+      sau_chu: "^Tap To Upload$"
+      dong_sau_back: "^(Close|Close sheet)$"
+    - dong_ad: 6
+    - cho_chu: "^Tap To Upload$"
+    - cho: 2
+    - tap: "^Tap To Upload$"
+    - chon_anh: true
+    - cho: 4
+    - nhap: "a cat walking"
+      o: "What do you have in mind"
+    - tap: "^Generate$"
+    - dong_ad: 6
+    - xem_ads_chu: "^(Watch Ads.*|Free Generate)$"
+      tap_tai: [0.5, 0.935]
+      toi_chu: '^(\d{1,3}%|Hi dear,?|Result)$'
+      dung_neu: "(Daily Free limit Reached|Daily Limit Reached|Today.s Free limit Reached)"
+      mua_sub_chu: "^Unlock Now$"
+      toi_da: 300
+    - cho_chu: "^(Result|Hi dear,?)$"
+      toi_da: 330                            # generating_wait_video_seconds=300: man cho video dung toi 300s roi moi ra Result/Home (do 08/12: video 70s; 120s cu lam tool hut)
+    - dong_neu_co: "^(Close|Close sheet)$"
+      bo_qua_neu: "^Result$"
+    - tap: "^History$"
+      bo_qua_neu: "^Result$"
+    - tap: "^New$"
+      bo_qua_neu: "^Result$"
+      toi_da: 360
+    - cho_chu: "^Result$"
+      toi_da: 60
+
 # KHUON: app chua co muc rieng -> tool ve Home, chon khuon co `nhan_dien` khop chu tren Home (src/rcr/cong_thuc_khuon.py).
 khuon:
   beauty:                      # AIP892 BeautyGenie: Home co hang "QUICK FIXES"

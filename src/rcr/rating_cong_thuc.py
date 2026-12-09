@@ -54,6 +54,15 @@ TRINH_CHON_RE = re.compile(r"(?:providers\.media|photopicker|documentsui|com\.go
                            r"|gallery|android\.media)", re.I)
 
 
+XEM_THEM_RE = re.compile(r"^(More|See all|View all|Xem thêm)$", re.I)
+
+
+def la_trinh_chon(pkg: str, package: str = "") -> bool:
+    """Package dang hien la trinh chon anh - KHONG tinh chinh app dang test: ten app co the chua "gallery" (AIP872
+    com.aiphotogenearator...photogallery 08/12/2026: buoc `ve_man` coi Splash cua app la trinh chon -> BACK mai, het gio)."""
+    return bool(pkg) and pkg != package and bool(TRINH_CHON_RE.search(pkg))
+
+
 def cong_thuc(package: str, loai: str, nodes=None) -> list[dict] | None:
     """Danh sach buoc cua app `package` cho `loai` ("anh" / "video"); app chua khai -> khuon khop chu Home
     (`nodes`), khong khop -> None."""
@@ -103,8 +112,9 @@ def tim_duoi(nodes, mau: str, thu: int = 1):
         return None
     # The anh co content-desc nhung KHONG clickable (Pixel 4, AIP893 13/11/2026: 'Vertical 9:16 ...'): chi tinh
     # clickable thi hang dau tien thanh View quang cao ben duoi -> bam nham ad.
+    # Nut "More" / "See all" canh tieu de hang ke (AIP872 08/12/2026: desc "More", khong chu) khong phai the style.
     duoi = [n for n in nodes if (n.clickable or (n.content_desc and not n.text)) and not n.bounds.empty
-            and n.bounds.top >= moc.bounds.bottom]
+            and n.bounds.top >= moc.bounds.bottom and not XEM_THEM_RE.match(n.content_desc or n.text or "")]
     if not duoi:
         return None
     # Dem theo hang tu tren xuong: hang dau khong du `thu` the thi dem tiep hang ke (luoi bento AIP927 17/11/2026:
@@ -187,14 +197,14 @@ async def _dien_o_anh(client, serial: str, package: str, buoc: dict, het: float,
                 await _bam(client, serial, nguon)
                 await asyncio.sleep(2.0)
         k += 1
-        if not await _chon_anh(client, serial, min(het, time.monotonic() + 30), log, thu=k):
+        if not await _chon_anh(client, serial, min(het, time.monotonic() + 30), log, thu=k, package=package):
             return False
         await asyncio.sleep(2.0)
     log.append(f"điền {k} ảnh mà nút {buoc['xong']!r} chưa bật")
     return False
 
 
-async def _chon_anh(client, serial: str, het: float, log: list[str], thu: int = 1) -> bool:
+async def _chon_anh(client, serial: str, het: float, log: list[str], thu: int = 1, package: str = "") -> bool:
     """Trinh chon anh he thong (photopicker / Google Photos): bam anh thu `thu` (mac dinh anh dau tien) roi nut xac
     nhan neu co."""
     da_bam = False
@@ -222,7 +232,7 @@ async def _chon_anh(client, serial: str, het: float, log: list[str], thu: int = 
                 return True
             pkg, _ = await device_app.focus(client, serial)
             # So theo package trinh chon anh, khong so chu "photo": app AIP893 ten com.aiphotogenerator... (13/11/2026).
-            if pkg and not TRINH_CHON_RE.search(pkg):
+            if pkg and not la_trinh_chon(pkg, package):
                 return True                      # trinh chon dong ngay sau khi bam anh (chon 1 anh)
         await asyncio.sleep(NHIP)
     log.append("không chọn được ảnh trong trình chọn ảnh")
@@ -238,7 +248,7 @@ async def _mot_buoc(client, serial: str, package: str, buoc: dict, log: list[str
     if "chon_anh" in buoc:
         # `thu: k` = anh thu k trong trinh chon (AIP508 Homova 19/11/2026: anh dau may Pixel 4 la anh chup man hinh,
         # app doi anh co mat nguoi -> chon anh khuon mat o hang duoi).
-        return await _chon_anh(client, serial, het, log, thu=int(buoc.get("thu", 1)))
+        return await _chon_anh(client, serial, het, log, thu=int(buoc.get("thu", 1)), package=package)
     if "dien_o_anh" in buoc:
         return await _dien_o_anh(client, serial, package, buoc, het, log)
     if "cho_chu" in buoc:
@@ -264,7 +274,7 @@ async def _mot_buoc(client, serial: str, package: str, buoc: dict, log: list[str
             # Case noi tiep co the dang o result / Feedback: BACK ve toi man goc (Home) truoc khi gen lai.
             if re.search(buoc["ve_man"], act or ""):
                 return True
-            if _pkg and TRINH_CHON_RE.search(_pkg):
+            if la_trinh_chon(_pkg, package):
                 # Trinh chon anh nam tren task cua app: am start app khong dua app len tren no -> BACK thoat.
                 await client.shell(serial, "input", "keyevent", "KEYCODE_BACK")
             elif _pkg != package:

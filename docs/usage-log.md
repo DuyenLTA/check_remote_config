@@ -27,6 +27,7 @@ Test tay (TB): **3 giờ** cho một bộ testcase Remote Config của một app
 | 23/11/2026 | AI Photo Video Maker | 2.1.0 (18) | 117 (5 tab) | 77 PASS · 1 FAIL · 39 BLOCKED | IAA-05-01 native result load lại ở Result sau khi preload lỗi | https://claude.ai/artifact/E987JaERTEA71vqKWmm2nm | 26 phút | 3 giờ | 154 phút |
 | 30/11/2026 | Hypix (AIP933) | 2.3.0 (15) | 23 (IAA chạy lại) | 23 PASS | — | https://claude.ai/artifact/WrmfWKNR9ZCfGQcKGErpsr | 52 phút | 3 giờ | 128 phút |
 | 01/12/2026 | Hypix (AIP933) gen ngầm | 2.3.0 (15) | 37 | 37 BLOCKED (không mua được Premium) | — | https://claude.ai/artifact/D2MNusrVin2mAMzSRiwbtF | 20 phút | 3 giờ | 160 phút |
+| 09/12/2026 | AIP872 | 2.0.0 (15) | 125 (5 tab) | 73 PASS · 22 FAIL · 28 cần xem tay · 2 BLOCKED | chưa xác nhận (22 FAIL gen ngầm chưa kiểm tay) | https://claude.ai/artifact/HGL2ZE1Pok7JK6VzhuD9Dn | 416 phút | 3 giờ | -236 phút |
 
 Lượt Sorapix có 20/23 case bị kẹt vì hộp thoại xin quyền thông báo che app sau `pm clear`, mỗi
 case hết giờ chờ rồi chạy lại. Đã sửa ở commit `66ca8ec`; lượt sau sẽ bớt thời gian chờ này, chưa đo lại.

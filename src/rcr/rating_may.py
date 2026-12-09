@@ -18,8 +18,17 @@ import struct
 
 from . import ui_dump
 
-SAO_RE = re.compile(r"^Star ([1-5])$")
-NUT_RATE_RE = re.compile(r"^rate\b", re.I)
+# May de tieng Viet (AIP872 Pixel 7 08/12/2026): SDK rating dich theo locale may - sao "Sao 1..5", nut "ĐÁNH GIÁ" /
+# "Đánh giá trên Google Play", X "Đóng" -> nhan ca hai, nhan nut quy ve chu tieng Anh de bo cham so voi TC.
+SAO_RE = re.compile(r"^(?:Star|Sao) ([1-5])$")
+NUT_RATE_RE = re.compile(r"^(?:rate\b|đánh giá)", re.I)
+X_DESC = ("Close", "Đóng")
+NHAN_VI = {"đánh giá": "RATE", "đánh giá trên google play": "Rate on Google Play"}
+
+
+def nhan_nut(text: str) -> str:
+    """Nhan nut Rate quy ve chu tieng Anh (may tieng Viet); nhan khac giu nguyen."""
+    return NHAN_VI.get((text or "").strip().lower(), text or "")
 THU_MUC = "/data/local/tmp/rcr-rating"
 DAU_RAW = 16                     # header screencap raw Android 12+: w, h, format, colorspace (uint32)
 VIEWED_RE = re.compile(r"^\s*(\d{9,}\.\d+).*name=rating_placement_viewed.*?placement_name=([a-z_]+)", re.M)
@@ -43,8 +52,8 @@ def doc_popup(nodes) -> dict:
     """{"hien", "sao": {n: center}, "nut": nhan nut Rate|"", "x": center|None} tu cay node app."""
     sao = {int(m.group(1)): n.bounds.center for n in nodes
            if (m := SAO_RE.match(n.content_desc or "")) and not n.bounds.empty}
-    nut = next((n.text for n in nodes if NUT_RATE_RE.match(n.text or "")), "")
-    x = next((n for n in nodes if (n.content_desc or "") == "Close" and not n.bounds.empty), None)
+    nut = nhan_nut(next((n.text for n in nodes if NUT_RATE_RE.match(n.text or "")), ""))
+    x = next((n for n in nodes if (n.content_desc or "") in X_DESC and not n.bounds.empty), None)
     return {"hien": len(sao) == 5, "sao": sao, "nut": nut, "x": x.bounds.center if x else None,
             "x_khung": [x.bounds.left, x.bounds.top, x.bounds.right, x.bounds.bottom] if x else None}
 

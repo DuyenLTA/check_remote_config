@@ -40,6 +40,9 @@ VAI_NUT_X = ("@nut_x",)
 X_IDS = VAI_NUT_X                  # ten cu, giu cho noi goi cu
 
 X_ID_RE = re.compile(r"skip|close|dismiss|cancel|exit", re.I)
+# Nut Skip cua trang CAU HOI onboarding (SDK 3.6.2 `btnObQuestionSkip`, chu "Skip"/"Passer") khong phai
+# nut X cua ad: OB3 khong fill thi roi ve trang cau hoi, nhan nham no thanh X la FAIL gia "X hien khi khong fill".
+KHONG_PHAI_X_RE = re.compile(r"question", re.I)
 DEM_ID_RE = re.compile(r"time_?out|count_?down|timer", re.I)
 X_DESC_RE = re.compile(r"\b(close|skip|dismiss|đóng|bỏ qua)\b", re.I)
 SO_DEM_RE = re.compile(r"^\s*\d{1,2}\s*$")
@@ -65,7 +68,7 @@ def la_id_dem(rid: str) -> bool:
 
 
 def la_id_x(rid: str) -> bool:
-    return bool(rid) and not la_id_dem(rid) and (rid in _goi_y("nút X")
+    return bool(rid) and not la_id_dem(rid) and not KHONG_PHAI_X_RE.search(rid) and (rid in _goi_y("nút X")
                                                   or bool(X_ID_RE.search(rid)))
 
 

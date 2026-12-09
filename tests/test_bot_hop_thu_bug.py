@@ -135,3 +135,11 @@ def test_bot_chinh_nhan_bug_khong_thay_tin_thi_ghi_file_loi(tmp_path):
     asyncio.run(h.nhan_tu_may_phu(bot, {"may": "laptop", "msg_id": 99, "bugs": [BUG]}))
     loi = list((tmp_path / h.THU_MUC).glob("bug-tu-laptop-*.loi"))
     assert len(loi) == 1 and "khong thay tin build" in loi[0].read_text(encoding="utf-8") and not qa.tra_loi
+
+
+def test_tim_tin_bo_qua_tin_ket_qua_verify_bug_jira():
+    t = {"1": {"msg_id": 1, "package": "pkg.a", "version": "2.3.0 (15)"},
+         "9": {"msg_id": 9, "package": "pkg.a", "version": "2.3.0 (15)", "loai_job": "verify",
+               "verify": [{"key": "X-1"}]}}
+    assert h.tim_tin(t, "pkg.a", "2.3.0 (15)")["msg_id"] == 1
+    assert h.tim_tin({"9": t["9"]}, "pkg.a")["msg_id"] == 9

@@ -57,6 +57,7 @@ async def luu(client, serial, package, ct) -> dict:
     xong = await may.cho(client, serial, package, lambda x: x.tim(ct["da_luu"]) is not None, 15.0)
     await asyncio.sleep(1.5)
     tep = await may.tep_moi(client, serial, ct["thu_muc_luu"], int(t) - 2)
+    may.DA_LUU.extend(tep)
     t_xong, cach = (xong.t, "chữ đã lưu") if xong else (0.0, "")
     if not xong and tep and may.MAN_THEO_CHU:
         # App Compose AIP893: banner "Saved to your device" chi dung ~1-2s, lan nhin UI (~3s tren A13) hay truot ->
