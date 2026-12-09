@@ -130,7 +130,12 @@ class HangDoi:
             self.jobs = data.get("jobs", [])
             self.tin = data.get("tin", {})
             self.da_bao = data.get("da_bao", [])
-        # Bot chet giua luot -> job do chua xong: chay lai tu dau, khong bo qua.
+        # Bot chet giua luot (restart / OOM-kill) -> job do chua xong, lay lai chay. Job da bat dau (`bat_dau_job`) ma
+        # chua co ket qua: danh dau CHAY TIEP tu luc bat dau, tab da co file luot xong khong chay lai (AIP872 2.0.0
+        # 08/12/2026: OOM-kill sau 16h52, phien moi chay lai ca 5 tab tu dau them ~7 tieng).
+        for j in self.jobs:
+            if j.get("bat_dau_job") and j.get("kq") is None and not j.get("chay_tiep_tu"):
+                j["chay_tiep_tu"] = j["bat_dau_job"]
 
     def luu(self) -> None:
         self.path.parent.mkdir(parents=True, exist_ok=True)
