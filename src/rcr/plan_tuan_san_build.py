@@ -1,8 +1,9 @@
-"""Dev bao build dung dong plan tuan -> cot "Trạng thái" cua dong do: "Chưa có build" -> "sẵn build".
+"""Dev bao build dung dong plan tuan -> cot "Trạng thái" cua dong do: "Chưa có build" / "Fixing" -> "sẵn build".
 
 User chot 09/12/2026: "con nao dev bao build dung yeu cau trong sheet thi chuyen tu chua co build sang san build".
 "Dung yeu cau" = plan tuan co dong cua dung ma app + version build (`plan_tuan.ap_plan` khong ghi `plan_thieu`).
-Chi doi khi o dang la "Chưa có build" - QA da chuyen sang Testing / Fixing / Released... thi khong dung vao.
+User them 09/12/2026: dong dang "Fixing" (dev sua bug, gui build moi) cung chuyen sang "sẵn build".
+Chi doi khi o dang la "Chưa có build" / "Fixing" - Testing / Released / da "sẵn build"... thi khong dung vao.
 Cach ghi giong `plan_tuan_ghi` (QA bao test pass -> Released): code tim o, `claude -p` chi co 3 tool Google Sheets
 doi chieu ma app + gia tri cu roi ghi DUNG 1 o. Tat rieng bang RC_PLAN_SAN_BUILD=0 (tat chung RC_PLAN_TUAN_GHI=0).
 """
@@ -19,7 +20,7 @@ from .cau_hinh_bot import env
 from .models import RcError
 
 ENV_TAT = "RC_PLAN_SAN_BUILD"
-TRUOC = "Chưa có build"
+TRUOC = ("Chưa có build", "Fixing")   # trang thai duoc phep doi sang GIA_TRI
 GIA_TRI = "sẵn build"      # dung chu trong dropdown cot Trang thai cua sheet plan
 
 PROMPT = (
@@ -28,7 +29,8 @@ PROMPT = (
     "1. Goi get_spreadsheet voi fields [\"sheets.properties.title\"]. Chon DUNG MOT tab ma ten, sau khi bo het dau '/' va "
     "khoang trang, bang chinh xac '{tab}'. Khong co, hoac nhieu hon mot -> dung, khong ghi.\n"
     "2. Goi get_values range '<ten tab>'!{o_ten}. O nay phai chua ma app '{ma}'. Khong chua -> dung, khong ghi.\n"
-    "3. Goi get_values range '<ten tab>'!{o_tt}. Gia tri phai la '{truoc}' (khong phan biet hoa thuong). Khac -> dung, "
+    "3. Goi get_values range '<ten tab>'!{o_tt}. Gia tri phai la '{truoc}' (khong phan biet hoa thuong, bo qua khoang "
+    "trang thua). Khac -> dung, "
     "khong ghi.\n"
     "4. Goi update_values range '<ten tab>'!{o_tt} values [[\"{gia_tri}\"]].\n"
     "Khong doc / ghi o nao khac, khong doi dinh dang. Dong cuoi cung cua cau tra loi la DUNG MOT dong:\n"
@@ -41,11 +43,12 @@ def bat() -> bool:
 
 
 def can_doi(truoc: str) -> bool:
-    return " ".join((truoc or "").split()).casefold() == TRUOC.casefold()
+    gon = " ".join((truoc or "").split()).casefold()
+    return any(gon == t.casefold() for t in TRUOC)
 
 
 def ghi_san_build(ma: str, version: str, ngay: dt.date, out_dir: Path, chay=subprocess.run) -> dict | None:
-    """Dong plan cua `ma` `version` dang "Chưa có build" -> ghi "sẵn build". Tra {tab, dong, truoc}; o dang la
+    """Dong plan cua `ma` `version` dang "Chưa có build" / "Fixing" -> ghi "sẵn build". Tra {tab, dong, truoc}; o dang la
     trang thai khac -> None (khong ghi). Khong thay dong / Claude ghi hong -> RcError."""
     from . import bot_chay_claude, bot_hoi_dap
 
@@ -57,7 +60,7 @@ def ghi_san_build(ma: str, version: str, ngay: dt.date, out_dir: Path, chay=subp
     if not can_doi(vt["truoc"]):
         return None
     prompt = PROMPT.format(sid=m.group(1), tab=vt["tab"], o_ten=vt["o_ten"], o_tt=vt["o_tt"], ma=ma.upper(),
-                           truoc=TRUOC, gia_tri=GIA_TRI)
+                           truoc=" ".join(vt["truoc"].split()), gia_tri=GIA_TRI)
     try:
         p = chay(plan_tuan_ghi.lenh(), input=prompt, capture_output=True, text=True, encoding="utf-8",
                  errors="replace", timeout=plan_tuan_ghi.TIMEOUT, env=bot_chay_claude.moi_truong())
@@ -77,4 +80,4 @@ def ghi_san_build(ma: str, version: str, ngay: dt.date, out_dir: Path, chay=subp
 
 def cau_bao(ma: str, version: str, kq: dict) -> str:
     return (f"📋 Plan tuần `{kq.get('tab', '?')}` dòng {kq.get('dong', '?')}: **{ma}** `{version or '?'}` → "
-            f"Trạng thái **{GIA_TRI}** (trước: {kq.get('truoc') or TRUOC}).")
+            f"Trạng thái **{GIA_TRI}** (trước: {kq.get('truoc') or TRUOC[0]}).")
