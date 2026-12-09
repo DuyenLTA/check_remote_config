@@ -25,6 +25,9 @@ User thêm/sửa tab "Tổng hợp SDK x" bất cứ lúc nào: mỗi lượt to
   chính ad resume (`load_ads_resume`); bảng "Load/Reload resume" là màn nào có ad resume, không phải reload native.
   TC cũ ghi "đóng ad resume → reload native Y" là hiểu sai, đã sửa thành "native Y giữ nguyên, không reload".
   Native chỉ load lại do thao tác khác: chọn item ở Question / OB Old, chọn ngôn ngữ ở LFO (202).
+- **OB3 ẩn app rồi mở lại thì native full 303 RELOAD là đúng** (QA chốt 09/12/2026, AIP886 2.9.0 RG08-04). OB3 không
+  có ad resume; câu TC "303 giữ nguyên, không reload" không áp dụng, chỉ chấm vế "Vẫn ở OB3". Tool:
+  `assert_giu_nguyen.RELOAD_DUNG`.
 - **Tên ad không chỉ ra màn:** `301_onb1_o_native` là ad của màn Question. Trước khi chấm FAIL "vẫn load X" phải biết màn
   nào dùng unit đó.
 - Splash GIF `video_loop=false` mà vẫn lặp là đúng.
@@ -48,6 +51,9 @@ User thêm/sửa tab "Tổng hợp SDK x" bất cứ lúc nào: mỗi lượt to
   preload/load ở vị trí cũ như luồng đủ, chỉ không show. Câu TC "không có loadAd <ad màn tắt>" bỏ; có request là đúng,
   thiếu request ở điểm preload của luồng đủ là FAIL (so với lượt luồng đủ cùng máy). Màn khác giữ logic thường (305 vẫn
   preload như khi có OB4).
+- **Ad load TẠI chính màn đã tắt thì không request là đúng** (QA chốt 09/12/2026, AIP886 2.9.0 O02-01): tắt Question
+  old (`enable_ob1_old_screen=false`) thì `301_onb1_o_inter*` 0 request là PASS — không có màn nào để load. Thay vế
+  "thiếu request ở điểm preload của luồng đủ là FAIL" ở trên: màn tắt thì có hay không request đều PASS.
 
 ## IAA (13/11/2026, AIP893)
 

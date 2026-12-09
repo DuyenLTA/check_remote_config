@@ -23,6 +23,10 @@ KHONG_RELOAD_RE = re.compile(r"giữ\s+nguyên\s*,?\s*(?:và\s+)?không\s+reload
 VI_TRI_RE = re.compile(r"\b(\d{3})[-_][a-z]", re.I)
 VAN_O_RE = re.compile(r"vẫn\s+ở\s+([^,;.]+)", re.I)
 TICK_ID, TITLE_ID = "ivQuestionTick", "tvQuestionTitle"
+# QA chot 09/12/2026 (AIP886 2.9.0, RG08-04): OB3 khong co ad resume; an app roi mo lai thi native full 303 RELOAD
+# la dung thiet ke. Cau TC "303 giu nguyen, khong reload" khong ap dung - chi con cham ve "Van o OB3".
+RELOAD_DUNG = {"303": "luật QA 09/12/2026: ẩn app ở OB3 rồi mở lại thì native full 303 reload là đúng — "
+                      "vế 'giữ nguyên, không reload' không áp dụng"}
 
 
 def _item_chon(xml: str) -> list[str]:
@@ -61,6 +65,8 @@ def _cham_khong_reload(text: str, units: list[dict], drive: dict) -> dict | None
     if not m:
         return None
     vt = m.group(1)
+    if vt in RELOAD_DUNG:
+        return _cham_reload_dung(text, vt, drive)
     u = [x for x in units if ad_positions._khop_vi_tri(x, vt)]
     req = sum(x.get("requested", 0) for x in u)
     show = sum(x.get("shown", 0) for x in u)
@@ -85,6 +91,20 @@ def _cham_khong_reload(text: str, units: list[dict], drive: dict) -> dict | None
             return None
         return out(worst([man["verdict"], ket["verdict"]]), f"{man['reason']}; {ly_do}", text)
     return ket
+
+
+def _cham_reload_dung(text: str, vt: str, drive: dict) -> dict | None:
+    """Vi tri reload la dung (OB3): bo ve 'khong reload', chi cham 'Van o <man>' neu cau co."""
+    van_o = VAN_O_RE.search(text)
+    if not van_o:
+        return out(PASS, RELOAD_DUNG[vt], text)
+    d = dict(drive or {})
+    if d.get("final_sau_dong"):
+        d["final"] = d["final_sau_dong"]
+    man = assert_ui._man_da_toi(van_o.group(1), d)
+    if man is None:
+        return None
+    return out(man["verdict"], f"{man['reason']}; {RELOAD_DUNG[vt]}", text)
 
 
 def cham(text: str, units: list[dict], drive: dict) -> dict | None:

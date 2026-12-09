@@ -70,13 +70,20 @@ def test_khong_fill_la_blocked_khong_co_request_thi_khong_ket_luan():
     assert assert_giu_nguyen.cham(RELOAD, [], {}) is None
 
 
-def test_van_o_ob3_gop_ca_man_va_reload():
+def test_ob3_reload_la_dung_chi_cham_van_o_ob3():
+    """AIP886 2.9.0 RG08-04 (QA chot 09/12/2026): an app o OB3 roi mo lai, 303 reload (request 2, show 2) la dung."""
     dong = "Vẫn ở OB3, native full 303-onb3-n-native-high giữ nguyên, không reload."
-    u = [_u("*****333", ["id_303_onb3_n_native_high"], shown=1)]
+    reload = [_u("*****644", ["id_303_onb3_n_native"], req=2, shown=2)]
     ob3 = {"final": {"activity": "x.VslTemplate4OnboardingActivity", "page": 3}}
-    assert assert_giu_nguyen.cham(dong, u, ob3)["verdict"] == "PASS"
+    ket = assert_giu_nguyen.cham(dong, reload, ob3)
+    assert ket["verdict"] == "PASS" and "09/12/2026" in ket["reason"]
     lfo = {"final": {"activity": "x.Language14Activity"}}
-    assert assert_giu_nguyen.cham(dong, u, lfo)["verdict"] == "FAIL"
+    assert assert_giu_nguyen.cham(dong, reload, lfo)["verdict"] == "FAIL"
+
+
+def test_man_khac_303_van_cham_khong_reload():
+    u = [_u("*****111", ["id_201_lfo1_n_native_high"], req=2, shown=2)]
+    assert assert_giu_nguyen.cham(RELOAD, u, {}) is None
 
 
 def test_noi_vao_assert_check():

@@ -54,9 +54,10 @@ def test_tat_ob_old_van_load_301_o_o_splash_la_dung():
     assert r["verdict"] == "PASS" and "…" not in r["reason"] and "*****117" in r["reason"]
 
 
-def test_man_tat_thieu_request_tier_high_phai_doi_chieu():
+def test_man_tat_ad_load_tai_man_do_khong_request_la_dung():
+    """AIP886 2.9.0 O02-01 (QA chot 09/12/2026): tat Question old -> 301-onb1-o-inter 0 request la dung."""
     r = qa.cham(DONG_O02, [], UNITS, {"enable_ob1_old_screen": "false"})
-    assert r["verdict"] == "NEEDS_HUMAN" and "301_onb1_o_inter_high" in r["reason"]
+    assert r["verdict"] == "PASS" and "301_onb1_o_inter_high" in r["reason"] and "09/12/2026" in r["reason"]
 
 
 def test_man_dang_bat_thi_de_luat_cu():
