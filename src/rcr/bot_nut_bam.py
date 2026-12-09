@@ -107,6 +107,9 @@ async def xu_ly(bot, it: discord.Interaction) -> None:
     if vi_tri is None:                   # da trong hang: tin goc da ghi vi tri, khong tra loi them
         await it.response.defer()
         return
+    goc = bot.q.tin_cua(int(msg_id))
+    if goc is not None:                  # dev day lai cung version: tin da bam Check thi hoi tin moi (bot_dev_day_lai)
+        bot.q.cap_nhat(goc, da_bam=True)
     ghi = " — **bỏ qua plan tuần**" if bo_qua else ""
     await it.response.edit_message(view=nut(*NUT_HUY, msg_id=c["msg_id"]),
                                    content=f"{bot_cong_viec.dau_tin(c)}\nĐã duyệt bởi {it.user.mention}{ghi} — "

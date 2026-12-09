@@ -185,7 +185,8 @@ async def xep_verify(bot, c: dict, kenh) -> None:
             # Bot tu tim bug khi co build -> chi dang tin + nut, QA bam moi tai build (user chot 09/12/2026).
             tom_tat = await bot_job_verify.xep(bot, c, kenh, cho_duyet=True, **({"bam_tay": True} if ban_fix else {}))
             log.info("verify %s: %s", c["ma"], tom_tat)
-            if ban_fix and "không có bug nào" in tom_tat:
+            # Dev day lai cung version: khong co bug thi im - moi version chi bao 1 lan (user chot 09/12/2026).
+            if ban_fix and "không có bug nào" in tom_tat and not c.get("day_lai"):
                 link = f" — {c['link_tin']}" if c.get("link_tin") else ""
                 await bot_forum.gui_goc(bot, {**c, "loai_job": "verify"},
                                         f"🔁 Bản fix **{c['ma']}** `{c['version']}` — {tom_tat} "
