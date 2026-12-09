@@ -21,6 +21,7 @@ from .verdict_levels import CONFIG_BLOCKED, FAIL, PASS, out, worst
 ITEM_GIU_RE = re.compile(r"item\s+(?:đã|da)\s+chọn\s+giữ\s+nguyên", re.I)
 KHONG_RELOAD_RE = re.compile(r"giữ\s+nguyên\s*,?\s*(?:và\s+)?không\s+reload", re.I)
 VI_TRI_RE = re.compile(r"\b(\d{3})[-_][a-z]", re.I)
+RELOAD_LAI_RE = re.compile(r"reload\s+l[ạa]i", re.I)
 VAN_O_RE = re.compile(r"vẫn\s+ở\s+([^,;.]+)", re.I)
 TICK_ID, TITLE_ID = "ivQuestionTick", "tvQuestionTitle"
 # QA chot 09/12/2026 (AIP886 2.9.0, RG08-04): OB3 khong co ad resume; an app roi mo lai thi native full 303 RELOAD
@@ -113,4 +114,8 @@ def cham(text: str, units: list[dict], drive: dict) -> dict | None:
         return _cham_item(t, drive or {})
     if KHONG_RELOAD_RE.search(t):
         return _cham_khong_reload(t, units, drive or {})
+    vt = VI_TRI_RE.search(t)
+    if vt and vt.group(1) in RELOAD_DUNG and RELOAD_LAI_RE.search(t) and VAN_O_RE.search(t):
+        # TC da sua theo luat 09/12: "Van o OB3, native full 303 reload lai (dung thiet ke)".
+        return _cham_reload_dung(t, vt.group(1), drive or {})
     return None

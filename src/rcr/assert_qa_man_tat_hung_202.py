@@ -84,7 +84,8 @@ def _man_tat_load(text: str, codes: list[str], units, cfg) -> dict | None:
             thieu.append(c)
     ly_do = "; ".join(co) or "không có request nào"
     if thieu:
-        return out(PASS, f"{LUAT_TAT}. {ly_do}; {', '.join(thieu)} không có request — {LUAT_TAT_KHONG_LOAD}", "")
+        dau = f"{LUAT_TAT}. {ly_do}; " if co else ""
+        return out(PASS, f"{dau}{', '.join(thieu)} không có request — {LUAT_TAT_KHONG_LOAD}", "")
     return out(PASS, f"{LUAT_TAT}: câu 'không loadAd' của màn tắt không áp dụng. {ly_do}", "")
 
 
