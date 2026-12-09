@@ -186,10 +186,10 @@ def test_moi_case_ghi_thoi_gian_chay_len_report(monkeypatch):
     assert all(isinstance(r["thoi_gian_s"], int) and r["thoi_gian_s"] >= 0 for r in recs)
 
 
-def test_so_lan_chay_tab_sdk_ba_lan_tab_tinh_nang_mot_lan_chay_lai():
-    # SDK FO: load / fill / no-fill doi giua cac lan -> giu 3 lan; tinh nang chay lai 1 lan (user chot 16/11/2026)
-    assert run_batch.so_lan_chay("3.6.1#SDK361-RG01-03") == 3
-    assert run_batch.so_lan_chay("SDK361-R02-01") == 3
+def test_so_lan_chay_tab_sdk_va_tab_tinh_nang_deu_chay_lai_mot_lan():
+    # SDK FO chay lai 1 lan tu 09/12/2026 (truoc la 3 lan); tinh nang chay lai 1 lan (user chot 16/11/2026)
+    assert run_batch.so_lan_chay("3.6.1#SDK361-RG01-03") == 2
+    assert run_batch.so_lan_chay("SDK361-R02-01") == 2
     for key in ("daily checkin#CHECKIN-R04-01", "rating#RATING-R01-01", "widget#WIDGET-R01-01", "GEN-R01-03"):
         assert run_batch.so_lan_chay(key) == 2
 
@@ -210,7 +210,11 @@ def test_tab_tinh_nang_chay_du_lan_thi_vong_gop_bo_qua():
                                                  "code": "abc123"}, "abc123")
 
 
-def test_tab_sdk_fo_khong_bi_chan_boi_gioi_han_tinh_nang():
+def test_tab_sdk_fo_cung_code_chay_du_2_lan_thi_vong_gop_bo_qua():
+    """AIP886 2.9.0 08/12/2026: vong --gop chay lai 21 case SDK ~45 phut, case con mo van y het."""
     from rcr import run_batch
-    cu = {"lich_su_verdict": ["NEEDS_HUMAN"] * 4, "so_lan_tong": 8, "code": "abc123"}
-    assert not run_batch.da_chay_du("3.6.1#SDK361-102-01", cu, "abc123")
+    cu = {"lich_su_verdict": ["NEEDS_HUMAN", "NEEDS_HUMAN"], "so_lan_tong": 2, "code": "abc123"}
+    assert run_batch.da_chay_du("3.6.1#SDK361-102-01", cu, "abc123")
+    assert not run_batch.da_chay_du("3.6.1#SDK361-102-01", cu, "def456")
+    assert not run_batch.da_chay_du("3.6.1#SDK361-102-01", {**cu, "lich_su_verdict": ["BLOCKED"], "so_lan_tong": 1},
+                                    "abc123")

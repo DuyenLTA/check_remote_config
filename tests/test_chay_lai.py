@@ -70,3 +70,13 @@ def test_khong_thay_popup_rating_van_chay_lai():
     kq = _kq({"verdict": "NEEDS_HUMAN", "reason": "tool dừng ở bước rating: không thấy popup/màn Rating để chọn sao"},
              verdict="NEEDS_HUMAN")
     assert chay_lai.ly_do_khong_chay_lai(kq, None) == ""
+
+
+def test_blocked_khong_fill_hai_lan_lien_thi_dung():
+    """AIP886 2.9.0 RG08-03 08/12/2026: BLOCKED 'kho khong fill' 3/3 lan -> lan 2 y het thi dung."""
+    nf = {"verdict": "BLOCKED", "reason": "native 201 request 3 lần nhưng kho không fill lần nào"}
+    kq = _kq(DAT, nf, verdict="BLOCKED", run_verdict="BLOCKED")
+    assert chay_lai.ly_do_khong_chay_lai(kq, None) == ""
+    assert "không fill" in chay_lai.ly_do_khong_chay_lai(kq, chay_lai.dau_van(kq))
+    khac = _kq(DAT, {"verdict": "BLOCKED", "reason": "config bị fetch đè"}, verdict="BLOCKED", run_verdict="BLOCKED")
+    assert chay_lai.ly_do_khong_chay_lai(khac, chay_lai.dau_van(khac)) == ""
