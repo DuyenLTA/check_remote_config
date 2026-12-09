@@ -288,3 +288,10 @@ def test_372_preflight_chon_nhanh_bo_tc_khong_nextgen(monkeypatch):
     assert _chay(FakeClient())["nhanh"] == "tc"
     kq = asyncio.run(preflight.chay(FakeClient(), "S1", PKG, cli_check.TC_MAC_DINH, ".", ep_nextgen=True))
     assert kq["nhanh"] == "tc"
+
+
+def test_samsung_android11_in_getWakefulnessLocked_la_man_hinh_mo():
+    tt, _ = preflight.man_hinh("isKeyguardShowing=false", "  getWakefulnessLocked()=Awake\n")
+    assert tt == preflight.OK
+    tt, _ = preflight.man_hinh("isKeyguardShowing=false", "  getWakefulnessLocked()=Asleep\n")
+    assert tt == preflight.LOI
