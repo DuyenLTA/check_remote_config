@@ -58,6 +58,7 @@ Quyết định nghiệp vụ (không phải do đầu ra sai). Mỗi ngày "ch�
 
 | Ngày | Luật | File luật | Commit |
 |---|---|---|---|
+| 09/12/2026 | Case giữa chuỗi "Tiếp nối" bị tool dừng giữa chừng: lái lại cả chuỗi từ case đầu (pm clear) **một lần** rồi mới bỏ các case nối sau (AIP872 2.0.0: checkin R01-05 kẹt → 9 case sau bị bỏ). Bot khởi động lại giữa job (OOM) thì chạy tiếp, không chạy lại từ đầu | `src/rcr/run_batch.py` (`ke_lai_chuoi`), `bot_hang_doi.py`, `bot_het_han_muc.py` | — |
 | 09/12/2026 | No fill mà vế cần chấm phải có ad đang hiện → BLOCKED ngay, không chạy lại / không thử lại tay. Case cần máy khác: gom cuối lượt, nhắn qa-auto đúng 1 lần, chờ tối đa 20 phút; QA không đổi máy → BLOCKED như cũ | `.claude/commands/rc-check.md` 5d2, `docs/rc-check/ky-thuat-do-tay.md`, `src/rcr/chay_lai.py` | — |
 | 09/12/2026 | Chạy lại case ít hơn: tab SDK FO tối đa 2 lần/vòng (trước 3); BLOCKED vì kho không fill 2 lần liền thì dừng; vòng `--gop` cùng code không chạy lại case đã đủ 2 lần (áp cả tab SDK). Phần còn mở đo tay cuối lượt (AIP886 2.9.0: 9 case chạy lại ~90 phút, vòng --gop 21 case ~45 phút) | `src/rcr/run_batch.py`, `src/rcr/chay_lai.py` | — |
 | 09/12/2026 | OB3 ẩn app rồi mở lại thì native full 303 **reload là đúng** (RG08-04 AIP886 2.9.0 không phải bug). Tắt màn thì ad load tại chính màn đó **không request là đúng** (tắt Question old → `301_onb1_o_inter*` 0 request, O02-01 PASS); bỏ vế "thiếu request ở điểm preload luồng đủ là FAIL" | `docs/rc-check/luat-qa-da-chot.md`, `src/rcr/assert_giu_nguyen.py`, `assert_qa_man_tat_hung_202.py` | — |

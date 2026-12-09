@@ -135,6 +135,38 @@ def ly_do_dau_chuoi_hong(chosen: dict, dau_hong: set[str]) -> str:
     return ""
 
 
+def duong_chuoi(key: str, runnable: dict, toi_da: int = 15) -> list[str]:
+    """Cac case tu dau chuoi toi `key` theo "Tiep noi": [R01-01, R01-02, ..., key]. Khong noi ai thi [key]."""
+    ra = [key]
+    for _ in range(toi_da):
+        m = fo_ngon_ngu.TIEP_NOI_RE.search((runnable.get(ra[0]) or {}).get("precondition") or "")
+        truoc = next((k for k in runnable if m and k.endswith(m.group(1)) and k not in ra), "")
+        if not truoc:
+            break
+        ra.insert(0, truoc)
+    return ra
+
+
+def _key_an_toan(runnable: dict, wanted: str) -> str:
+    """Ten case nguoi dung go -> key day du; go sai thi giu nguyen (vong lap se bao loi case do sau)."""
+    try:
+        return tc_select.pick(runnable, wanted)
+    except Exception:           # noqa: BLE001 - chi de nhin truoc hang doi, khong duoc lam hong case dang chay
+        return wanted
+
+
+def ke_lai_chuoi(key: str, runnable: dict, con_lai: list[str], da_lai: set[str], bo_qua) -> list[str]:
+    """Case `key` trong chuoi bi tool dung giua chung: tra cac case can LAI LAI TU DAU chuoi (dau chuoi chay rieng,
+    pm clear) toi `key`, MOT lan cho moi chuoi; [] neu khong lai (khong co case sau noi tiep, da lai roi, chuoi co
+    case lay ket qua luot truoc). AIP872 2.0.0 08/12/2026: checkin R01-05 ket o buoc 2 -> 9 case noi sau bi bo."""
+    duong = duong_chuoi(key, runnable)
+    sau = [k for k in con_lai if (m := fo_ngon_ngu.TIEP_NOI_RE.search((runnable.get(k) or {}).get("precondition")
+                                                                       or "")) and key.endswith(m.group(1))]
+    if len(duong) < 2 or not sau or duong[0] in da_lai or any(k in bo_qua for k in duong):
+        return []
+    return duong
+
+
 def tu_bat_chuoi(runnable: dict, case_arg: str) -> bool:
     """Co case duoc chon ma precondition ghi 'Tiep noi <case khac>' -> can chay theo chuoi."""
     chon = {k.strip() for k in (case_arg or "").split(",") if k.strip()}
@@ -187,7 +219,10 @@ async def run_cases(client, baseline, args, runnable, rows, tc_info, log_fn=_noo
     bo_thieu: set[str] = set()    # key case da bo vi thieu cong thuc (case 'Tiep noi' chung cung bo)
     dau_hong: set[str] = set()    # case tool dung giua chung (chua PASS/FAIL) -> case 'Tiep noi' no khong lai nua
     truoc_chuoi = None        # case vua chay (che do --chuoi): case sau "Tiep noi" no thi chay tiep tren app
-    for wanted in [k.strip() for k in args.case.split(",") if k.strip()]:
+    da_lai_chuoi: set[str] = set()   # dau chuoi da lai lai tu dau mot lan (case giua chuoi ket)
+    hang = [k.strip() for k in args.case.split(",") if k.strip()]
+    while hang:
+        wanted = hang.pop(0)
         key = wanted
         noi = False
         bat_dau = time.monotonic()   # thoi gian chay tung case -> report (user theo doi toc do luot)
@@ -508,7 +543,16 @@ async def run_cases(client, baseline, args, runnable, rows, tc_info, log_fn=_noo
             result["tc_lech"] = tc_lech
         log_fn(f"    verdict: {result['verdict']}")
         gen_thieu |= thieu_ct.loai_thieu(result)
-        if dung_giua_chung(result):
+        lai_chuoi = ke_lai_chuoi(key, runnable, [_key_an_toan(runnable, k) for k in hang],
+                                 da_lai_chuoi, bo_qua) if chuoi and dung_giua_chung(result) else []
+        if lai_chuoi:
+            # Ket o giua chuoi co the do may (popup, man load cham): lai lai tu dau chuoi MOT lan roi moi bo cac case
+            # noi sau. Ket qua lan lai de len lan nay (luot_file.gop: record sau thang).
+            da_lai_chuoi.add(lai_chuoi[0])
+            hang[:0] = lai_chuoi
+            log_fn(f"    case {key} dừng giữa chừng -> lái lại cả chuỗi từ {lai_chuoi[0]} một lần "
+                   f"({len(lai_chuoi)} case) trước khi bỏ các case nối sau")
+        elif dung_giua_chung(result):
             dau_hong.add(key)
         records.append(report_data.case_record(key, by_key.get(key, {}), result)
                        | {"thoi_gian_s": round(time.monotonic() - bat_dau), "noi_chuoi": noi})
@@ -516,7 +560,8 @@ async def run_cases(client, baseline, args, runnable, rows, tc_info, log_fn=_noo
         if chuoi:
             con_giu = not (result.get("config_bi_de") or result.get("verdict") in ("KEY_NOT_USED",))
             # Noi tiep thi config tren may van la config day du cua case truoc (case nay co the chi ghi mot phan).
-            truoc_chuoi = chay_chuoi.moc_chuoi(key, truoc_chuoi["runs"] if noi and truoc_chuoi else runs, con_giu)
+            truoc_chuoi = (None if lai_chuoi else
+                           chay_chuoi.moc_chuoi(key, truoc_chuoi["runs"] if noi and truoc_chuoi else runs, con_giu))
         if result.get("ad_click"):
             # May test AdMob: ad_click khong dung luot. Case giu BLOCKED kem so click
             # tren report, cac case sau van chay.

@@ -53,24 +53,24 @@ def _run(monkeypatch, ket_qua, chuoi=True):
         key = _key_dang_chay["k"]
         goi.append((key, cach, kw.get("giu")))
         got = ket_qua[(key, cach)]
+        if isinstance(got, list):          # nhieu lan goi cung (key, cach): lay lan luot
+            got = got.pop(0)
         return (got if isinstance(got, dict) else {"verdict": got, "runs": [{"overrides": {}, "verdict": got}]}), baseline
     _key_dang_chay = {"k": ""}
 
     def pick(runnable, k):
-        _key_dang_chay["k"] = k
-        return k
-
-    # key that dang "3.6.1#SDK361-T-a": tiep noi doi chieu theo duoi key
-    goc_moc = chay_chuoi.moc_chuoi
-    monkeypatch.setattr(chay_chuoi, "moc_chuoi", lambda key, runs, giu: goc_moc(f"3.6.1#SDK361-T-{key}", runs, giu))
+        # key that dang "SDK361-T-a": tiep noi doi chieu theo duoi key; ket_qua / goi ghi ten ngan "a"
+        ngan = k.split("-")[-1]
+        _key_dang_chay["k"] = ngan
+        return f"SDK361-T-{ngan}"
 
     async def bay_gio(client, serial):
         return "1793694962.712"
 
     async def _noop(*a, **k):
         return None
-    runnable = {"a": _case("1. Clear data."), "b": _case("1. Tiếp nối SDK361-T-a (cùng lượt)"),
-                "c": _case("1. Tiếp nối SDK361-T-b (cùng lượt)")}
+    runnable = {"SDK361-T-a": _case("1. Clear data."), "SDK361-T-b": _case("1. Tiếp nối SDK361-T-a (cùng lượt)"),
+                "SDK361-T-c": _case("1. Tiếp nối SDK361-T-b (cùng lượt)")}
     args = types.SimpleNamespace(case="a,b,c", no_actions=True, no_walk=True, full_walk=False, keep=False,
                                  out_dir=".", no_dex_check=True, report="", app_label="", tab="", sdk="", chuoi=chuoi, khong_chuoi=not chuoi)
 
@@ -81,7 +81,7 @@ def _run(monkeypatch, ket_qua, chuoi=True):
     monkeypatch.setattr(rc_patch, "restore", _noop)
     monkeypatch.setattr(log_moc, "bay_gio", bay_gio)
     monkeypatch.setattr(run_batch.tc_select, "pick", pick)
-    rows = [{"key": k, "tab": "TC SDK 3.6.1", "label": f"case {k}"} for k in "abc"]
+    rows = [{"key": f"SDK361-T-{k}", "tab": "TC SDK 3.6.1", "label": f"case {k}"} for k in "abc"]
     recs = asyncio.run(run_batch.run_cases(None, Base(), args, runnable, rows, {"sdk": "3.6.1"}))
     return recs, goi
 
@@ -179,3 +179,35 @@ def test_nhan_ket_qua_chuoi_khi_tool_dung_o_buoc_khong_lam_duoc():
     assert chay_chuoi.nhan_duoc(kq)
     kq["runs"][0]["assert"]["lines"].append({"verdict": "FAIL"})   # co dong FAIL thi van chay rieng
     assert not chay_chuoi.nhan_duoc(kq)
+
+
+KET = {"verdict": "NEEDS_HUMAN", "chuoi_don": "NEEDS_HUMAN",
+       "runs": [{"overrides": {}, "verdict": "NEEDS_HUMAN", "drive": {"status": "NEEDS_HUMAN"},
+                 "assert": {"lines": [{"verdict": "NEEDS_HUMAN", "expected": "x",
+                                       "reason": "tool dừng ở bước 2: không thấy sheet"}]}}]}
+
+
+def test_case_giua_chuoi_ket_thi_lai_lai_ca_chuoi_mot_lan(monkeypatch):
+    """AIP872 2.0.0 08/12/2026: checkin R01-05 ket o buoc 2 -> 9 case noi sau bi bo. Nay lai lai tu dau chuoi 1 lan."""
+    recs, goi = _run(monkeypatch, {("a", "rieng"): ["PASS", "PASS"], ("b", "chuoi"): [dict(KET), "PASS"],
+                                   ("c", "chuoi"): "PASS"})
+    assert [(k, c) for k, c, _ in goi] == [("a", "rieng"), ("b", "chuoi"), ("a", "rieng"), ("b", "chuoi"),
+                                           ("c", "chuoi")]
+    assert {r["key"][-1]: r["verdict"] for r in recs} == {"a": "PASS", "b": "PASS", "c": "PASS"}
+
+
+def test_lai_lai_van_ket_thi_bo_case_noi_sau(monkeypatch):
+    recs, goi = _run(monkeypatch, {("a", "rieng"): ["PASS", "PASS"], ("b", "chuoi"): [dict(KET), dict(KET)]})
+    assert [(k, c) for k, c, _ in goi] == [("a", "rieng"), ("b", "chuoi"), ("a", "rieng"), ("b", "chuoi")]
+    assert {r["key"][-1]: r["verdict"] for r in recs}["b"] == "NEEDS_HUMAN" and "c" in {r["key"][-1] for r in recs}
+
+
+def test_duong_chuoi_va_ke_lai():
+    A, B, C = "daily checkin#CHECKIN-R01-01", "daily checkin#CHECKIN-R01-02", "daily checkin#CHECKIN-R01-03"
+    rn = {A: _case("1. Clear data."), B: _case("1. Tiếp nối CHECKIN-R01-01 (cùng lượt)"),
+          C: _case("1. Tiếp nối CHECKIN-R01-02 (cùng lượt)")}
+    assert run_batch.duong_chuoi(C, rn) == [A, B, C]
+    assert run_batch.ke_lai_chuoi(B, rn, [C], set(), frozenset()) == [A, B]
+    assert run_batch.ke_lai_chuoi(B, rn, [], set(), frozenset()) == []                 # khong co case noi sau
+    assert run_batch.ke_lai_chuoi(B, rn, [C], {A}, frozenset()) == []                  # da lai mot lan
+    assert run_batch.ke_lai_chuoi(B, rn, [C], set(), frozenset({A})) == []             # dau chuoi tu luot truoc
