@@ -15,8 +15,10 @@ Nginx cua confluence.apero.vn chan User-Agent mac dinh cua urllib -> gui UA trin
 from __future__ import annotations
 
 import html
+import http.client
 import json
 import re
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -30,6 +32,7 @@ SO_TRANG_DO = 25                      # so trang con (sua gan nhat) doc body de 
 LINK_SHEET = re.compile(r'href="(https://docs\.google\.com/spreadsheets/d/[^"]+)"')
 TRUOC_LINK = 80                       # so ky tu chu (da bo the) truoc link de tim nhan "checklist"
 SO_APP_TOI_DA = 10                    # so trang app ung vien toi da gop vao mot CQL tim checklist
+SO_LAN_THU, CHO_THU_LAI = 3, 2.0      # rot mang toi Confluence: thu lai 3 lan, cho 2s / 4s giua cac lan
 
 
 class ConfluenceLoi(Exception):
@@ -47,14 +50,26 @@ def _cau_hinh() -> tuple[str, str]:
     return base, token
 
 
-def _get(base: str, token: str, path: str, **params) -> dict:
+def _get(base: str, token: str, path: str, ngu=time.sleep, **params) -> dict:
+    """GET Confluence; rot mang giua chung (server cat ket noi - RemoteDisconnected, reset, timeout) thi thu lai
+    SO_LAN_THU lan - GET doc thuan, gui lai an toan. /rollout 09/12/2026 bao tho "Remote end closed connection
+    without response" vi loi nay khong phai URLError nen lot qua except cu."""
     url = f"{base}{path}?{urllib.parse.urlencode(params)}"
     req = urllib.request.Request(url, headers={"Authorization": f"Bearer {token}", "User-Agent": UA})
-    try:
-        with urllib.request.urlopen(req, timeout=30) as r:
-            return json.load(r)
-    except (urllib.error.URLError, TimeoutError, ValueError) as exc:
-        raise ConfluenceLoi(f"gọi Confluence lỗi: {exc}") from None
+    for lan in range(1, SO_LAN_THU + 1):
+        try:
+            with urllib.request.urlopen(req, timeout=30) as r:
+                return json.load(r)
+        except urllib.error.HTTPError as exc:
+            raise ConfluenceLoi(f"Confluence trả lỗi HTTP {exc.code}") from None
+        except ValueError:
+            raise ConfluenceLoi("Confluence trả về dữ liệu không đọc được") from None
+        except (OSError, http.client.HTTPException) as exc:
+            if lan == SO_LAN_THU:
+                raise ConfluenceLoi(f"mạng tới Confluence chập chờn, đã thử {SO_LAN_THU} lần vẫn bị ngắt "
+                                    f"({type(exc).__name__}) — gõ lại lệnh sau ít phút") from None
+            ngu(CHO_THU_LAI * lan)
+    raise ConfluenceLoi("không gọi được Confluence")   # khong toi duoc: vong tren luon return / raise
 
 
 def _co_ma(title: str, ma: str) -> bool:
@@ -127,7 +142,7 @@ def ten_sheet(link: str) -> str | None:
     try:
         with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": UA}), timeout=15) as r:
             m = re.search(r"<title>([^<]*)</title>", r.read(400_000).decode("utf-8", "replace"))
-    except (urllib.error.URLError, TimeoutError, ValueError):
+    except (OSError, http.client.HTTPException, ValueError):   # gom ca server cat ket noi giua chung
         return None
     ten = html.unescape(m.group(1)).rsplit(" - Google", 1)[0].strip() if m else ""
     return ten if ten and "sign in" not in ten.lower() and "đăng nhập" not in ten.lower() else None

@@ -137,3 +137,42 @@ def test_co_sheet_nhan_checklist_thi_khong_dung_du_phong():
     body = (f'<li>Ads Script: <a href="{SHEET_A}">a</a></li><li>Checklist: <a href="{SHEET_B}">b</a></li>')
     assert c.link_checklist(body) == [SHEET_B]
     assert [n for _, n in c.sheet_khong_nhan(body)] == ["Ads Script", "Checklist"]
+
+
+def test_confluence_cat_ket_noi_giua_chung_thi_thu_lai_va_bao_de_hieu(monkeypatch):
+    """/rollout 09/12/2026: bot in tho "Remote end closed connection without response" (RemoteDisconnected khong
+    phai URLError nen lot except). Gio thu lai; het luot thi bao cau tieng Viet."""
+    import http.client
+    import io
+    import json as _json
+
+    import pytest
+
+    from rcr import confluence_rollout as cr
+    lan = []
+
+    class _Resp(io.BytesIO):
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+    def mo(req, timeout):
+        lan.append(1)
+        if len(lan) < 3:
+            raise http.client.RemoteDisconnected("Remote end closed connection without response")
+        return _Resp(_json.dumps({"results": []}).encode())
+    monkeypatch.setattr(cr.urllib.request, "urlopen", mo)
+    assert cr._get("https://c", "t", "/x", ngu=lambda s: None, cql="a") == {"results": []} and len(lan) == 3
+
+    lan.clear()
+
+    def hong(req, timeout):
+        lan.append(1)
+        raise http.client.RemoteDisconnected("Remote end closed connection without response")
+    monkeypatch.setattr(cr.urllib.request, "urlopen", hong)
+    with pytest.raises(cr.ConfluenceLoi, match="chập chờn") as e:
+        cr._get("https://c", "t", "/x", ngu=lambda s: None)
+    assert len(lan) == cr.SO_LAN_THU and "Remote end" not in str(e.value)
+    assert cr.ten_sheet("https://docs.google.com/spreadsheets/d/abc/edit") is None
