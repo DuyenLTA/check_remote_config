@@ -53,7 +53,7 @@ async def dev_day_lai(bot, tin: dict, link_tin: str, kenh, out: Path) -> None:
             await nb.hoi_build_moi(bot, tin, link_tin, kenh, out)    # hoi Check + xep verify
             return
     else:
-        doi = ({k: tin[k] for k in ("next_gen", "tutorial", "sdk", "tinh_nang") if k in tin}
+        doi = ({k: tin[k] for k in ("next_gen", "tutorial", "sdk", "tinh_nang", "theo_plan", "plan_thieu") if k in tin}
                if build_ma_app.co_viec(tin) else None)
         kq = await nb.hoi_lai_build(bot, tin, link_tin, kenh.send, doi)
         if kq.startswith("Build"):       # dang cho / dang chay: khong tao luot trung, bao tren tin goc cua luot do

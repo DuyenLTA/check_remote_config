@@ -272,7 +272,7 @@ def test_build_khong_ghi_sdk_van_verify_bug_reviewing_nhung_khong_hoi_check(monk
     async def send(chu, **k):
         gui.append(chu)
 
-    async def xep_(bot, c, kenh, bam_tay=False):
+    async def xep_(bot, c, kenh, bam_tay=False, cho_duyet=False):
         xep.append({**c, "bam_tay": bam_tay})
         return "ok"
     monkeypatch.setattr(d.bot_hoi_dap, "la_cau_hoi", lambda bot, m: False)
@@ -337,7 +337,7 @@ def _xep_verify_voi(monkeypatch, loi: list) -> tuple[list, _KenhGhi]:
     """`loi`: moi lan goi xep lay mot phan tu - Exception thi raise, con lai tra tom tat."""
     goi = []
 
-    async def xep(bot, c, kenh):
+    async def xep(bot, c, kenh, **k):
         goi.append(1)
         r = loi.pop(0)
         if isinstance(r, Exception):
@@ -355,7 +355,7 @@ def test_ban_fix_verify_nhu_bam_nut_va_bao_ca_khi_khong_co_bug(monkeypatch):
     """Tin build co chu fix: lay ca bug chua Done (bam_tay) va van dang tin bao ket qua khi khong co bug."""
     goi, gui = [], []
 
-    async def xep(bot, c, kenh, bam_tay=False):
+    async def xep(bot, c, kenh, bam_tay=False, cho_duyet=False):
         goi.append(bam_tay)
         return "AIP919: không có bug nào của bot chưa Done."
 

@@ -172,3 +172,15 @@ def test_build_moi_hon_dang_cho_thi_bo_luot_build_cu(tmp_path, monkeypatch):
     monkeypatch.setattr(bj.bot_cong_viec, "cai", lambda *a: (_ for _ in ()).throw(AssertionError("khong duoc cai")))
     asyncio.run(bj.chay(bot, cu, "S1", "Pixel", Path("."), tmp_path))
     assert goi == [] and "1.6.2 (9)" in bot.msg.edits[-1]["content"]
+
+
+def test_build_moi_chi_dang_tin_cho_qa_bam_chay_verify(tmp_path, monkeypatch):
+    """User chot 09/12/2026: bot tu tim bug khi co build -> khong tu tai build, cho QA bam "Chạy verify"."""
+    _jira(monkeypatch, {"AIP920-13", "AIP920-14"})
+    bot, kenh = _bot(tmp_path), _Kenh()
+    kq = asyncio.run(bj.xep(bot, BUILD, kenh, cho_duyet=True))
+    assert "chờ QA bấm Chạy verify" in kq and not bot.q.jobs
+    assert "Chạy không?" in kenh.sent[0]
+    job = bot.q.tin_cua(501)
+    assert job and job["loai_job"] == "verify" and [u["key"] for u in job["verify"]] == ["AIP920-13", "AIP920-14"]
+    assert bot.q.them(job) == 1          # QA bam Chay verify -> moi vao hang doi

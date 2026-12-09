@@ -36,12 +36,17 @@ def nut(msg_id: int, *cac: tuple[str, str]) -> discord.ui.View:
     return view
 
 
-async def xep(bot, c: dict, kenh, bam_tay: bool = False) -> str:
+CHAY = "chayverify"     # nut "Chạy verify" tren tin verify dang cho QA duyet
+
+
+async def xep(bot, c: dict, kenh, bam_tay: bool = False, cho_duyet: bool = False) -> str:
     """Tim bug bot da log cho app `c['ma']` dang Resolved / Reviewing -> dang tin + xep job verify tren build `c`.
     `bam_tay` (QA bam nut Verify): lay ca bug chua Done nam ngoai Reviewing - dev nhieu khi chua keo bug
     sang Reviewing (bug con o Backlog) ma da day build fix (user chot 12/11/2026). Luong tu dong khi co
     build moi lay Resolved + Reviewing (dev coi hai trang thai nhu nhau, user chot 17/11/2026): dev chua bao
     fix thi khong tu chay lai.
+    `cho_duyet` (build moi / dev day lai, bot tu tim bug): KHONG tu tai build + xep hang - dang danh sach bug kem
+    nut "Chạy verify" / "Bỏ qua", QA bam moi xep (user chot 09/12/2026, giong nut Check).
     Tra cau tom tat (de tra loi QA bam nut)."""
     if not jira.bat(bot.jira_url, bot.jira_token):
         return "Bot chưa có JIRA_URL / JIRA_PERSONAL_TOKEN — tính năng verify đang tắt."
@@ -50,12 +55,12 @@ async def xep(bot, c: dict, kenh, bam_tay: bool = False) -> str:
         return "Lượt verify build này đã trong hàng đợi."
     _DANG_XEP.add(khoa)
     try:
-        return await _xep(bot, c, kenh, bam_tay)
+        return await _xep(bot, c, kenh, bam_tay, cho_duyet)
     finally:
         _DANG_XEP.discard(khoa)
 
 
-async def _xep(bot, c: dict, kenh, bam_tay: bool = False) -> str:
+async def _xep(bot, c: dict, kenh, bam_tay: bool = False, cho_duyet: bool = False) -> str:
     uv = await (_ung_vien_chua_xong(bot, c["ma"]) if bam_tay else _ung_vien(bot, c["ma"]))
     if not uv:
         return f"{c['ma']}: không có bug nào của bot " + ("chưa Done." if bam_tay else "đang Resolved / Reviewing.")
@@ -66,10 +71,15 @@ async def _xep(bot, c: dict, kenh, bam_tay: bool = False) -> str:
     if not chay:
         await bot_forum.gui_goc(bot, job, v.tin_ket_qua(job, dong_bo), kenh.send)
         return f"{c['ma']}: {len(bo)} bug nhưng không case nào chạy lại tự động được."
-    vm = await bot_forum.gui_goc(bot, job, v.tin_ket_qua(job, [("cho", u, "") for u in chay] + dong_bo), kenh.send)
+    hoi = "\nTải bản release từ App Tester rồi verify các bug trên. Chạy không?" if cho_duyet else ""
+    vm = await bot_forum.gui_goc(bot, job, v.tin_ket_qua(job, [("cho", u, "") for u in chay] + dong_bo) + hoi,
+                                 kenh.send)
     job["msg_id"] = vm.id
     job.update(bot_forum.kenh_cua(vm))
     bot.q.nho_tin(job)
+    if cho_duyet:
+        await vm.edit(view=nut(vm.id, (CHAY, "Chạy verify"), ("bo", "Bỏ qua")))
+        return f"Có {len(chay)} bug của {c['ma']} cần verify — chờ QA bấm Chạy verify."
     vi_tri = bot.q.them(job)
     await vm.edit(view=nut(vm.id, ("huy", "Huỷ")))    # QA bo luot dang cho (vd dev bao day nham ban)
     ngoai = [u["key"] for u in chay if not (_o_reviewing(u) or _dev_bao_fix(u))]

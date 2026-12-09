@@ -78,6 +78,17 @@ async def xu_ly(bot, it: discord.Interaction) -> None:
     if hanh_dong == "dung":
         await bot_dung_luot.bam_dung(bot, it, c)
         return
+    if hanh_dong == bot_job_verify.CHAY:  # QA duyet luot verify bot da tim bug san -> moi xep hang, tai build
+        vi_tri = bot.q.them({**c, "nguoi_duyet": it.user.id, "nguoi_duyet_ten": it.user.display_name})
+        if vi_tri is None:
+            await it.response.defer()
+            return
+        await it.response.edit_message(
+            content=tin_goc.noi(it.message.content.replace("\nTải bản release từ App Tester rồi verify các bug trên. "
+                                                           "Chạy không?", ""),
+                                f"Đã duyệt bởi {it.user.mention} — vị trí {vi_tri} trong hàng đợi."),
+            view=bot_job_verify.nut(c["msg_id"], ("huy", "Huỷ")))
+        return
     if hanh_dong == "verify":
         await it.response.defer()
         try:

@@ -194,6 +194,47 @@ def pham_vi_theo_version(yc: dict, version: str) -> list[str]:
     return [c for h in yc["hang"] if not h["version"] or v.group(0) in h["version"] for c in h["pham_vi"]]
 
 
+def viec_theo_version(yc: dict, version: str) -> dict | None:
+    """Viec plan ghi cho dung `version` build: {next_gen, tutorial, sdk, tinh_nang, theo_plan}, cung khoa voi
+    `build_ma_app.tach`. Chi tinh dong plan co cot version KHOP (dong khong ghi version - dong QA "test v.. doing" -
+    khong noi build nay can gi). Plan khong co dong nao cua version -> None."""
+    v = re.search(r"\d+\.\d+\.\d+", version or "")
+    if not v or not yc:
+        return None
+    dong = [c for h in yc.get("hang") or [] if v.group(0) in h["version"] for c in h["pham_vi"]]
+    if not any(h for h in yc.get("hang") or [] if v.group(0) in h["version"]):
+        return None
+    chu = "\n".join(dong)
+    if build_ma_app.REVERT_RE.search(chu):
+        ng = False
+    elif build_ma_app.NEXT_GEN_RE.search(chu):
+        ng = True
+    else:
+        ng = None
+    tut = build_ma_app.SDK_RE.search(chu)
+    return {"next_gen": ng, "tutorial": tut.group(1) if tut else "", "sdk": bool(tut) or ng is not None,
+            "tinh_nang": build_ma_app.tinh_nang(chu), "theo_plan": " · ".join(" ".join(c.split()) for c in dong)}
+
+
+def ap_plan(tin: dict, out_dir, ngay: dt.date | None = None) -> dict:
+    """Viec cua build lay tu plan tuan, KHONG theo chu trong tin build (user chot 09/12/2026: AIP882 4.6.0 tin build
+    ghi next-gen nhung plan ghi "Apply SDK 3.7.2" -> bot hoi chay checklist Next-Gen sai). Plan co dong cua dung
+    version -> ghi de next_gen / tutorial / sdk / tinh_nang + `theo_plan`. Plan chua cau hinh / tai hong / khong co
+    dong version do -> giu theo tin build, `plan_thieu` ghi ly do de tin hoi Check bao QA."""
+    import os
+    link = os.environ.get(ENV, "")
+    if not link:
+        return {**tin, "plan_thieu": "chưa cấu hình plan tuần"}
+    try:
+        yc = yeu_cau(tai(link, out_dir), str(tin.get("ma") or ""), ngay or dt.date.today())
+    except Exception as exc:      # noqa: BLE001 - plan hong khong duoc chan bot nhan build
+        return {**tin, "plan_thieu": f"không đọc được plan tuần ({exc})"}
+    viec = viec_theo_version(yc or {}, str(tin.get("version") or ""))
+    if viec is None:
+        return {**tin, "plan_thieu": f"plan tuần chưa có dòng {tin.get('ma')} {tin.get('version')}"}
+    return {**tin, **viec}
+
+
 def tinh_nang(ma: str, out_dir, ngay: dt.date | None = None, version: str = "") -> list[str]:
     """Bo tinh nang plan tuan ghi cho app `ma` (o scope: "- Apply IAA - SDK Widget - ..."), theo cung tu khoa
     tin build (`build_ma_app.tinh_nang`). User 17/11/2026: AIP944 1.5.0 tin build chi ghi SDK nhung plan ghi
