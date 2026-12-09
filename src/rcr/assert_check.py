@@ -49,7 +49,9 @@ DOI_VUOT_RE = re.compile(
 # "Vuot chuyen man khong vuot duoc chi bam Next moi sang man khac" (TC 3.6.2 R01-09, AIP862 11/11/2026): ky vong
 # NGUOC - vuot thu ma man dung yen moi la dung. Truoc day cham nhu "co the vuot" -> FAIL gia.
 KHONG_VUOT_RE = re.compile(r"kh[ôo]ng\s+(?:th[ểe]\s+)?vu[ốo]t\s*(?:đ[ưu][ợo]c|sang|qua)|"
-                           r"ch[ỉi]\s+(?:c[óo]\s+)?b[ấa]m\s+next|\bcan(?:no|')t\s+swipe", re.I)
+                           r"ch[ỉi]\s+(?:c[óo]\s+)?b[ấa]m\s+next|\bcan(?:no|')t\s+swipe|"
+                           # "Vuot khong chuyen man, Skip chua hien" (TC 3.6.2 R01-02): vuot thu, man phai dung yen.
+                           r"vu[ốo]t\s+(?:th[ìi]\s+)?kh[ôo]ng\s+(?:chuy[ểe]n|sang|qua)", re.I)
 ANIM_RE = re.compile(r"animation|animated|hi[ệe]u\s*[ứu]ng|l[ặa]p\s*l[ạa]i|\bl[ặa]p\b|loop|"
                      r"nh[áa]y|chuy[ểe]n\s*[đd][ộo]ng", re.I)
 # "Luong FO thong suot", "flow tiep tuc binh thuong", "khong bi ket o man nao".
@@ -227,6 +229,12 @@ def check(line: str, ads: dict, drive: dict, crash: dict, rc_keys=(), scope: str
     # (AIP886 R04-01: tool vuot thu roi PASS, mau khong ai do).
     if DOI_VUOT_RE.search(QUOTED_RE.sub("", text)) and not ANIM_RE.search(text):
         ket = assert_ui.vuot_duoc(drive, phai_vuot=not KHONG_VUOT_RE.search(text))
+        # "Vuot khong chuyen man, Skip chua hien": cu vuot chi tra loi ve dau; ve sau dau phay chua ai do
+        # -> khong PASS ca cau nho mot ve.
+        ve_khac = [v for v in re.split(r"[,;]", QUOTED_RE.sub("", text))[1:]
+                   if v.strip(" .") and not re.search(r"vu[ốo]t|swipe", v, re.I)]
+        if ket and ket["verdict"] == PASS and ve_khac:
+            return out(NEEDS_HUMAN, f"{ket['reason']}; vế '{ve_khac[0].strip(' .')}' chưa đo", text)
         if ket:
             return ket
 
