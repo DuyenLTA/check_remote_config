@@ -14,7 +14,7 @@ from pathlib import Path
 import discord
 
 from . import (bot_cong_viec, bot_dev_day_lai, bot_forum, bot_jira_rest, bot_job_verify, bot_kenh_project,
-               bot_testvsl, build_ma_app, plan_tuan)
+               bot_testvsl, build_ma_app, plan_tuan, plan_tuan_san_build)
 from . import bot_tin_goc as tin_goc
 from .bot_giao_dien import GIU_KHI_HOI_LAI, NUT_HOI, noi_dung, nut
 
@@ -74,6 +74,29 @@ async def nhan_tin_build(bot, m: discord.Message, out: Path) -> None:
             await bot_dev_day_lai.dev_day_lai(bot, tin, m.jump_url, kenh, out)
         return
     await hoi_build_moi(bot, tin, m.jump_url, kenh, out)
+    if not tin.get("plan_thieu"):
+        await danh_dau_san_build(bot, tin, kenh, out)
+
+
+async def danh_dau_san_build(bot, tin: dict, kenh, out: Path) -> None:
+    """Build khop dong plan tuan (dung ma + version) -> o Trang thai "Chưa có build" thanh "sẵn build" (user chot
+    09/12/2026). Ghi duoc thi them 1 dong vao tin goc cua build; loi chi log, khong lam hong luong nhan build."""
+    if not plan_tuan_san_build.bat():
+        return
+    import datetime as dt
+    try:
+        kq = await asyncio.to_thread(plan_tuan_san_build.ghi_san_build, tin["ma"], str(tin.get("version") or ""),
+                                     dt.date.today(), out)
+    except Exception as exc:      # noqa: BLE001
+        log.warning("plan tuan san build %s %s: %s", tin["ma"], tin.get("version"), exc)
+        return
+    if kq is None:
+        log.info("plan tuan %s %s: trang thai khong phai Chua co build, giu nguyen", tin["ma"], tin.get("version"))
+        return
+    log.info("plan tuan %s %s -> san build (%s dong %s)", tin["ma"], tin.get("version"), kq["tab"], kq["dong"])
+    goc = max(tin_da_hoi(bot, tin), key=lambda t: int(t.get("msg_id") or 0), default=None)
+    if goc and goc.get("msg_id"):
+        await _canh_bao(bot, goc, kenh, plan_tuan_san_build.cau_bao(tin["ma"], tin.get("version", ""), kq))
 
 
 def tin_da_hoi(bot, tin: dict) -> list[dict]:
