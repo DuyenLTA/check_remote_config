@@ -81,6 +81,14 @@ def test_ob3_reload_la_dung_chi_cham_van_o_ob3():
     assert assert_giu_nguyen.cham(dong, reload, lfo)["verdict"] == "FAIL"
 
 
+def test_tc_da_sua_ob3_reload_lai_cham_van_o_ob3():
+    dong = "Vẫn ở OB3, native full 303-onb3-n-native-high reload lại (đúng thiết kế, OB3 không có ad resume)."
+    reload = [_u("*****644", ["id_303_onb3_n_native"], req=2, shown=2)]
+    ob3 = {"final": {"activity": "x.VslTemplate4OnboardingActivity", "page": 3}}
+    assert assert_giu_nguyen.cham(dong, reload, ob3)["verdict"] == "PASS"
+    assert assert_giu_nguyen.cham(dong, reload, {"final": {"activity": "x.Language14Activity"}})["verdict"] == "FAIL"
+
+
 def test_man_khac_303_van_cham_khong_reload():
     u = [_u("*****111", ["id_201_lfo1_n_native_high"], req=2, shown=2)]
     assert assert_giu_nguyen.cham(RELOAD, u, {}) is None
