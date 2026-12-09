@@ -9,3 +9,7 @@ exports/
 # Spec Confluence noi bo (repo public) - tai lai bang `python -m rcr.spec_sync`
 src/rcr/data/specs/
 out/
+
+# Rác Git Bash khi crash, dump Remote Config chạy tay ở gốc repo
+*.stackdump
+/rc_cfg.json
