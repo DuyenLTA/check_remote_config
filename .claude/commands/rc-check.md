@@ -15,8 +15,8 @@ File này là **luồng chính + luật đang áp dụng**. Chi tiết nằm ở
 | `docs/rc-check/doc-ket-qua-va-precondition.md` | case BLOCKED / KEY_NOT_USED / needs_human, precondition môi trường, nghi tool chấm sai |
 | `docs/rc-check/ky-thuat-do-tay.md` | còn dòng phải tự đo trên máy (mục 5b) |
 
-Thêm luật mới: **sửa đúng chỗ luật cũ**, đừng viết chồng đoạn mới lên đoạn cũ. Chạy `pytest tests/test_workflow_rc_check.py`
-sau khi sửa (kiểm đường dẫn, lệnh `rcr-*`, độ dài file này).
+Thêm luật mới: **sửa đúng chỗ luật cũ**, không viết chồng; grep code có chỗ tự quyết cùng việc thì đưa luật vào code + test
+(chốt 11/11/2026), rồi `pytest tests/test_workflow_rc_check.py` (kiểm đường dẫn, lệnh `rcr-*`, độ dài file này).
 
 ## 0. Tìm repo trước đã
 
@@ -49,8 +49,8 @@ Preflight (3b) mở app, đọc `VslTemplate4FirstOpenSDK: Using version X` củ
   bộ TC; link report checklist ghi trong `tom_tat` và câu báo. Bug của cả hai phần gom chung trường `bugs`. **46 case SDKNG của tab là checklist** (user 10/12/2026): xong checklist (cả đo tay) thì `<bin>/rcr-check <pkg> --cham-tay <lượt tab> --nap-checklist <thu_muc sdk>` → case SDKNG lấy Khớp/Sai mục tương ứng; `con_do_tay` đo tay theo 5b; sửa checklist thì chạy lại.
 - **Bản khác** (3.5.x, 3.6.x — 3.6.1 đã revert next-gen —, 3.8.x…) → nhánh bộ TC. Bộ TC chưa có tab của bản thì
   tool chấm base + delta tới tab gần nhất, ghi chú phần chưa có TC. User truyền `--tc` riêng thì theo `--tc`.
-- **`--sdk X.Y.Z`** (bot truyền số trong tin build) → truyền vào preflight và mọi lệnh sau: **số trong tin build quyết
-  nhánh + tab, không theo log app**. Lệch (`SDK tin build vs log app` = `CHU Y`) → vẫn theo tin build, ghi dòng lệch lên
+- **`--sdk X.Y.Z`** (bot truyền số theo dòng plan tuần đúng version từ 09/12, trước đó theo tin build) → truyền vào preflight
+  và mọi lệnh sau: **số này quyết nhánh + tab, không theo log app**. Lệch (`SDK tin build vs log app` = `CHU Y`) → vẫn theo số này, ghi dòng lệch lên
   đầu câu báo (AIP882 4.3.0: theo log app là chấm sai cả lượt).
 - Không đọc được bản (`Bản SDK FO` = `CHU Y`) → hỏi user, chạy lại preflight với `--sdk`.
 - Chạy bộ TC mặc định trên app 3.7.0 / 3.7.1 thì `rcr-check` dừng kèm lỗi (bộ chung không có tab Next-Gen).
@@ -141,7 +141,7 @@ một lần ở đầu lượt.
    - `clean` → chạy tiếp.
    - Lệch ID (dòng `Lệch` / `confirmed` / `disputed` / `unresolved`) → chạy tiếp; ở 5c/5d dòng ads của vị trí lệch đối
      chiếu theo **unit thật trong log**, không theo sheet. Câu báo liệt kê đủ vị trí lệch (vị trí · ID sheet → ID build),
-     phát biểu "build lệch sheet, cần dev / ads-team xác nhận".
+     phát biểu là **lỗi phía build**: checklist là chuẩn, ô sheet trống mà build có ID / FB ID cũng là lỗi (chốt 28/10/2026).
    - 2 tab cùng package → lượt có người hỏi user theo audit-fanout; lượt bot ghi vào `tom_tat`, chạy tiếp.
    - workflow lỗi → ghi lý do vào câu báo.
 4. Audit tự publish + tự báo Discord — **đừng báo thêm**. Giữ link trang audit cho câu báo cuối. **Không commit** bên repo audit.
@@ -331,7 +331,7 @@ cd <repo> && <bin>/rcr-check --package <pkg> --tc "<link>" --case <key,key> --go
 - **Mỗi lệnh đều tải lại sheet TC** (kể cả `--gop`/`--tiep`). `CANH BAO: sheet TC da doi` → so `lines[].e` với kỳ vọng mới
   (`tc_catalog.read_tab_ten`): case đổi/mới chạy lại `--gop` + đo tay; case đã xoá bỏ khỏi file lượt (`luot_file.ghi` +
   `run_batch.ghi_report`). Trước `--cham-tay` / publish cũng tải lại tab TC.
-- `CANH BAO: tab Tong hop SDK moi/doi` → cập nhật kiến thức nền theo file trên.
+- `CANH BAO: tab Tong hop SDK moi/doi` → cập nhật kiến thức nền theo file trên. Case cần lắc máy (Ad Inspector): gom cuối lượt, `ky-thuat-do-tay.md`.
 
 ## 5e. Gặp lỗi của tool giữa lượt → Claude tự sửa, KHÔNG giao lại user
 
@@ -367,7 +367,7 @@ nhóm)>" --result "<x PASS · y FAIL · …>" --bugs "<bug>" --tool-minutes <ph�
 Mở đầu bằng kết quả check ID ads (3c: khớp/tổng, vị trí lệch, link audit — hoặc lý do chưa check) và cảnh báo ID test
 (3b) nếu có. Rồi: app + máy, số key RC / key mirror, số case chạy được, verdict cuối từng case kèm số đo chính, việc cần
 báo dev/PO, trạng thái máy (đã restore chưa, có `pm clear` không). **Không liệt kê "bạn tự kiểm tiếp"** cho dòng 5b làm
-được. **Đưa đường dẫn file report HTML ngay trong câu trả lời** (link artifact nếu user đã bảo publish).
+được. **Đưa đường dẫn file report HTML ngay trong câu trả lời**; lượt tay có tin gốc qa-auto: `docs/rc-check/bao-lai-tin-goc-qa-auto.md`.
 
 ## 7a. Không check policy
 

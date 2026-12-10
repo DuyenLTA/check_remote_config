@@ -14,6 +14,7 @@ from pathlib import Path
 
 from . import (
     audit_tom_tat,
+    assert_tag,
     net_ctl,
     ad_positions,
     ad_units,
@@ -246,6 +247,7 @@ async def run_cases(client, baseline, args, runnable, rows, tc_info, log_fn=_noo
                 log_fn(f"--- case {key}: đã có kết quả ở lượt trước, bỏ qua ---")
                 continue
             chosen = runnable[key]
+            assert_tag.BAN_TAB.set(assert_tag.ban_chep(key))   # case chep tu tab cu: dong version theo tab
             cu = goc_theo_key.get(key)
             if da_chay_du(key, cu, code_nay):
                 log_fn(f"--- case {key}: đã chạy {so_lan_da_chay(cu)} lần ({' → '.join(cu.get('lich_su_verdict') or [])})"
