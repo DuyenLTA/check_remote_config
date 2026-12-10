@@ -74,6 +74,9 @@ async def nhan_tin_build(bot, m: discord.Message, out: Path) -> None:
         elif bot_dev_day_lai.la_dev_day_lai(bot, m, cu):
             log.info("dev day lai cung version: %s %s (%s)", tin["ma"], tin["version"], m.jump_url)
             await bot_dev_day_lai.dev_day_lai(bot, tin, m.jump_url, kenh, out)
+            # Dev day lai ban fix cung version + so build: plan dang "Fixing" cung ve "sẵn build" (user hoi 10/12/2026)
+            if not tin.get("plan_thieu"):
+                await danh_dau_san_build(bot, tin, kenh, out)
         return
     await hoi_build_moi(bot, tin, m.jump_url, kenh, out)
     if not tin.get("plan_thieu"):

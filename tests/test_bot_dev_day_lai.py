@@ -241,3 +241,17 @@ def test_day_lai_khong_co_bug_thi_im(monkeypatch):
     assert gui == []
     asyncio.run(nb.xep_verify(None, c, kenh))     # ban fix lan dau van bao
     assert len(gui) == 1
+
+
+def test_day_lai_ban_fix_cung_version_thi_plan_fixing_ve_san_build(monkeypatch):
+    """Dev day lai ban fix trung ma + version + so build: van doi plan "Fixing" -> "sẵn build" (10/12/2026)."""
+    _gia_lap(monkeypatch)
+    monkeypatch.setattr(nb.plan_tuan, "ap_plan", lambda tin, out: tin)
+    san = []
+
+    async def danh_dau(bot, tin, kenh, out):
+        san.append(tin["version"])
+    monkeypatch.setattr(nb, "danh_dau_san_build", danh_dau)
+    bot, _, _ = _bot(_cu())
+    asyncio.run(nb.nhan_tin_build(bot, _tin("https://discord.com/x/moi"), None))
+    assert san == ["3.9.0 (32)"]
