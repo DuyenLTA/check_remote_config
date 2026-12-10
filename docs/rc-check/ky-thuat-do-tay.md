@@ -68,3 +68,17 @@ xong trả `debug.firebase.analytics.app` về giá trị cũ.
   successfully" và app quay về màn result.
 - **Bẫy bàn phím**: Gboard đang tiếng Việt Telex thì `input text "test"` thành "tét" (cả địa chỉ email) → bấm nút quả địa
   cầu sang EN trước. Trước khi gửi DEL, dump `focused="true"` để khỏi xoá chữ ở ô khác.
+
+## Case cần người lắc máy (Ad Inspector) — gom cuối lượt (user chốt 13/11/2026)
+
+- Unit No fill cần lắc máy mở Ad Inspector (chọn ad source) thì **không dừng chờ giữa lượt**: chạy hết case tool tự làm
+  được trước, cuối lượt gom **một** danh sách (unit, màn cần mở, ad source) nhắn vào bài build ở Forum qa-builds. User
+  lắc một lượt, trả lời trong bài, Claude đọc rồi chạy tiếp. Đóng hết popup Add Widget / Check-in trước khi nhờ lắc ở
+  Home (AIP893 2.6.0: lắc khi popup Home chờ hiện thì app crash).
+
+## `testvsl` dùng chung — chỉ gắn thêm (user chốt 27/11/2026)
+
+- `rc_firebase.dat()` publish `testvsl` chỉ còn **đúng** các key truyền vào, mọi key khác bị gỡ. Test tay hoặc có phiên
+  khác đang dùng `testvsl` thì gắn bằng `_sua(project, lambda t: gan(t, vals), "testvsl")`, gỡ bằng `tra(project, keys)`.
+  Không dùng `dat()` / `tra_het()`: mỗi phiên chỉ gỡ key do chính phiên đó đặt. Trước khi kết luận "ai đó gỡ key", xem
+  version history Remote Config.

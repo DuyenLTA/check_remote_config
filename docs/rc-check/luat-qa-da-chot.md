@@ -61,3 +61,39 @@ User thêm/sửa tab "Tổng hợp SDK x" bất cứ lúc nào: mỗi lượt to
   cũng tính. Fail đủ N lần thì vị trí đó **không reload nữa**: `=3` → fail lần 1, 2, 3 rồi không còn request nào của vị
   trí là PASS; còn request sau lần fail thứ N là FAIL. Không phải N lần gọi lại sau preload. Chấm từ log bằng
   `iaa_cham_log.cham_fail_time`.
+
+## TC SDK 3.7.2 — dòng version chép từ tab 3.6.1 (user chốt 19/11/2026, AIP938) — tool: `assert_tag.BAN_TAB`
+
+- Case `SDK361-RG01-01` (Build) của tab 3.7.2 vẫn ghi "SDK 3.6.1 / Version Lib Ads 1.2.10" vì chép từ tab 3.6.1. Build
+  SDK 3.7.2 in `Using version 3.7.2-alpha01` + `Version Lib Ads: 2.0.1-alpha01` là **PASS**: dòng version chấm theo số
+  SDK của **tab đang chạy**, không theo số cũ trong TC, không đưa vào menu bug. Tool tự làm khi mã case (`SDK361`) khác
+  số tab (`3.7.2`).
+
+## TC SDK 3.7.3 — kho đệm tách khỏi chuỗi (user chốt 19/11/2026, ADA895)
+
+- `ad_preload` = **kho đệm riêng cho từng ad unit ID** (N ad / ID, tổng ≤ 6), chạy song song với chuỗi inter splash
+  high → high1 → thường (chuỗi giữ như 3.7.1). Kho chỉ dùng khi cả chuỗi không ra ad, dừng khi vào Home. Spec là chuẩn,
+  không chấm "chờ Dev".
+- Log `vsl_tutorial_inter_splash_chain` (kể cả "preloading again") **không** phải bằng chứng kho → build không có kho riêng
+  thì dòng kiểm kho là FAIL. Dòng cần "đã chọn kho" mà no fill / không có kho thì BLOCKED. Dòng `ad_show` ghi đúng ID key
+  phải thấy đúng ID đó, không nhận inter Splash.
+
+## Test key RC tính năng (user chốt 27/11/2026, AIP924)
+
+- Trước khi đổi / test key RC tính năng, đọc cột Description ở **tab mô tả key** (vd tab "remote-config" của checklist
+  app) để lấy giá trị hợp lệ và đúng màn / tính năng. **Cấm tự đoán giá trị** (AIP924 log bug sai vì đoán
+  `unlock_mode_video` / `max_replay`). Key chỉ có một giá trị (vd `unlock_mode_video` = `free`) thì chỉ check giá trị
+  đó chạy đúng. Không có mô tả thì hỏi QA.
+
+## Viết / sửa TC SDK (QA gọi skill `sdk-checklist-generator` / `gen-tc-ad`, rồi duyệt)
+
+- **Chỉ giữ happy case** (user chốt 09/12/2026): bỏ case phải tạo điều kiện đặc biệt — throttle / proxy, chế độ máy
+  bay, ép no-fill, rời màn trước khi ad về, bấm Home đúng lúc loading (đã xoá S02, SG04, AH02, AH03, AH04-02/03 khỏi tab
+  3.7.2). Đổi chữ Expected thì cho câu mới qua `rcr.assert_check.check` trước để chắc tool vẫn tự chấm được ("Chuyển
+  sang OB4" chấm được, "Sang OB4" ra NOT_VERIFIABLE; giữ dạng "~5s").
+- **Case ảnh hưởng tới logic cũ** (user chốt 08/12/2026): round 1 bản SDK mới kiểm bản mới có làm sai logic bản trước ở
+  màn / key bị đụng không — chỉ phần bị đụng, không chạy lại cả bộ cũ. Case ở nhóm `▌ AHxx … ẢNH HƯỞNG` cuối tab, mã
+  `SDKxxx-AHyy-zz`. Đọc **spec gốc** Confluence (mục Ảnh hưởng / Quy tắc thay thế / bảng case), xét đủ 7 loại: preload;
+  show + hứng (cả nhánh cuối luồng); điều hướng + tắt màn mới; tắt màn cũ `enable_*_screen`; đổi nguồn config
+  (language_code, fallback); new/old user + kill giữa luồng; resume. **Không** đưa event `*_view` / `*_complete` /
+  `complete_ob_flow` vào. Điều kiện không tạo được → BLOCKED.
