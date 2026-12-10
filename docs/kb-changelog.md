@@ -59,6 +59,7 @@ Quyết định nghiệp vụ (không phải do đầu ra sai). Mỗi ngày "ch�
 
 | Ngày | Luật | File luật | Commit |
 |---|---|---|---|
+| 10/12/2026 | Chạy cả tab thì **mọi case của tab đều lên report**: case tool không tự chạy được (không có cặp key=value RC, vd 46 case SDKNG của tab 3.7.2) thành NEEDS_HUMAN chờ đo tay, không bị bỏ âm thầm (AIP886 2.9.0: report 54/120 case) | `src/rcr/case_khong_tu_chay_van_len_report.py`, `run_batch.run_cases`, `tc_select.load_cases` (`expects`), `rc-check.md` mục 4 | — |
 | 10/12/2026 | SDK 3.7.2 lại **chấm cả hai**: bộ TC tab 3.7.2 rồi checklist Next-Gen (tab "TC SDK 3.7.2" giờ có 46 case SDKNG mà tool bỏ qua — AIP886 2.9.0 chỉ chạy 54/120 case). Thay luật 26/11 "chỉ tab, không Next-Gen" | `src/rcr/tc_catalog.py` `tab_ca_hai`, `src/rcr/preflight.py` `muc_sdk`, `rc-check.md` mục 0b, `sdk-check/WORKFLOW.md`, `bot_chay_claude.py` | — |
 | 09/12/2026 | Case giữa chuỗi "Tiếp nối" bị tool dừng giữa chừng: lái lại cả chuỗi từ case đầu (pm clear) **một lần** rồi mới bỏ các case nối sau (AIP872 2.0.0: checkin R01-05 kẹt → 9 case sau bị bỏ). Bot khởi động lại giữa job (OOM) thì chạy tiếp, không chạy lại từ đầu | `src/rcr/run_batch.py` (`ke_lai_chuoi`), `bot_hang_doi.py`, `bot_het_han_muc.py` | — |
 | 09/12/2026 | No fill mà vế cần chấm phải có ad đang hiện → BLOCKED ngay, không chạy lại / không thử lại tay. Case cần máy khác: gom cuối lượt, nhắn qa-auto đúng 1 lần, chờ tối đa 20 phút; QA không đổi máy → BLOCKED như cũ | `.claude/commands/rc-check.md` 5d2, `docs/rc-check/ky-thuat-do-tay.md`, `src/rcr/chay_lai.py` | — |

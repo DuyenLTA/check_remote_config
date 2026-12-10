@@ -179,5 +179,7 @@ def load_cases(path, baseline, sdk: str = "", tab: str = "") -> tuple[list[dict]
             # Biet som truoc khi chay: ten truong JSON TC dat lech gia tri server.
             "tc_lech": rc_json_lech.lech(data.overrides, baseline.configs),
             "can_tra_dex": tc_json_dang_chay.key_chua_ro(case, baseline.configs, baseline.dex_keys),
+            # Case tool khong tu chay duoc van phai len report de cham tay -> giu cau Expected cua no.
+            **({} if data.runnable else {"expects": list(case.expects)}),
         })
     return rows, runnable, notes

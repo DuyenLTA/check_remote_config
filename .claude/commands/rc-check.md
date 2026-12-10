@@ -223,7 +223,7 @@ cd <repo> && <bin>/rcr-check --package <pkg> --set splash_banner_change=false
 
 - Case định danh **`<tab>#<số>`** hoặc `<tab>#<TC ID>` (`3.5.0#12`, `3.4.0#SDK340-SPL-001`); TC ID không trùng thì truyền
   thẳng (`SDK350-OB3X-013`). Mơ hồ thì tool dừng và liệt kê — **đừng chọn bừa**.
-- Chạy cả tab: lấy danh sách case chạy được từ kiểu (b), truyền hết vào `--case`. ~1 phút/case → (c) luôn
+- Chạy cả tab: lấy danh sách case chạy được từ kiểu (b), truyền hết vào `--case`. **Case tool không tự chạy được của tab vẫn lên report** (NEEDS_HUMAN, `case_khong_tu_chay_van_len_report`) — vẫn là case của tab, phải đo tay hết theo 5b mới báo xong (user chốt 10/12/2026: tab 3.7.2 có 46 case SDKNG bị bỏ âm thầm); case SDKNG lấy bằng chứng từ `rcr-sdk-check` cùng build rồi `--cham-tay`. ~1 phút/case → (c) luôn
   `run_in_background`, ghi stdout/stderr vào scratchpad; chỉ báo khi có FAIL, case hỏng, hoặc xong. Chờ bằng thông báo
   xong của lệnh nền hoặc `tail --pid=<pid> -f /dev/null` — **cấm `until … pgrep -f`** (tự khớp chính nó, chờ tới
   hết timeout: 4 lượt bot mất 32 phút). Dòng stderr có mốc `[+phút:giây]` để thấy bước nào chậm.
