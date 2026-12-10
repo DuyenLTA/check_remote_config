@@ -44,6 +44,7 @@ from . import bo_case_thieu_cong_thuc as thieu_ct
 from . import rating_cong_thuc
 from . import ma_app_theo_package
 from . import thoi_gian
+from . import case_khong_tu_chay_van_len_report
 from . import mang_cham_cua_so as cua_so_mod
 from .adb_parsers import AdbError, AdbTransportError
 from .models import RcError
@@ -184,6 +185,12 @@ async def run_cases(client, baseline, args, runnable, rows, tc_info, log_fn=_noo
     giua chung van con ket qua cac case da xong.
     """
     by_key = {r["key"]: r for r in rows}
+    # Chay ca tab: case tool khong tu chay duoc van len report (NEEDS_HUMAN, cho cham tay), khong bien mat.
+    them = case_khong_tu_chay_van_len_report.bo_sung(rows, args.case or "", {r.get("key") for r in goc})
+    if them:
+        log_fn(f"{len(them)} case của tab tool không tự chạy được → lên report chờ đo tay: "
+               + ", ".join(r["key"].split("#")[-1] for r in them))
+        goc = [*goc, *them]
     records = []
     may = await device_app.hang_may(client, baseline.serial)
     android = await precond_android.doc(client, baseline.serial)
