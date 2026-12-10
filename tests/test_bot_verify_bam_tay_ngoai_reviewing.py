@@ -50,7 +50,7 @@ def _chay(tmp_path, monkeypatch, kq, tt_sau=TT, tt_truoc=TT):
     asyncio.run(bj.xep(bot, BUILD, _Kenh(), bam_tay=True))
     job = bot.q.jobs[0]
     monkeypatch.setattr(bj.bot_cong_viec, "cai", lambda *a: {"ok": True})
-    monkeypatch.setattr(bj.bot_chay_claude, "chay", lambda *a: kq)
+    monkeypatch.setattr(bj.bot_chay_claude, "chay", lambda *a, **k: kq)
     monkeypatch.setattr(bj.bot_cong_viec, "file_report", lambda kq, out: None)
     monkeypatch.setattr(jira, "trang_thai", lambda u, t, keys: {k: tt_sau[k] for k in keys if k in tt_sau})
     asyncio.run(bj.chay(bot, job, "S1", "Pixel", Path("."), tmp_path))

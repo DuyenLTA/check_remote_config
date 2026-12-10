@@ -32,7 +32,7 @@ def test_doc_dong_ket_qua_cuoi():
     out = c.doc_ket_qua(json.dumps({"result": text, "is_error": False,
                                     "total_cost_usd": 3.2, "duration_ms": 1_800_000}))
     assert out == {"trang_thai": "XONG", "link": "https://claude.ai/artifact/x",
-                   "tom_tat": "12 PASS / 1 FAIL", "bugs": [], "cases": [], "chi_phi": 3.2, "phut": 30.0}
+                   "tom_tat": "12 PASS / 1 FAIL", "bugs": [], "cases": [], "anh_huong": [], "chi_phi": 3.2, "phut": 30.0}
 
 
 def test_ket_qua_mang_danh_sach_bug_de_qa_tick():

@@ -23,7 +23,7 @@ import subprocess
 import time
 from pathlib import Path
 
-from . import audit_tom_tat, bot_het_han_muc, bot_tien_trinh, thoi_gian
+from . import audit_tom_tat, bot_het_han_muc, bot_tien_trinh, thoi_gian, verify_anh_huong
 from .bot_het_han_muc import HET_HAN_MUC  # noqa: F401 - bot_job_check dung qua module nay
 
 SERIAL_RE = re.compile(r"[A-Za-z0-9.:_-]+")
@@ -218,9 +218,10 @@ PROMPT_VERIFY_IAA = (
 PROMPT_VERIFY_CHECKLIST = (
     "Tra loi hoan toan bang tieng Viet. Luot nay do bot Discord goi de VERIFY bug dev bao da fix, bug thuoc NHANH CHECKLIST "
     "Next-Gen, CHI cac ma dong: {cases}. KHONG chay /rc-check, KHONG preflight, KHONG check ID ads, KHONG chay ca checklist: "
-    "chi chay MOT lenh `rcr-sdk-check --package {package} --serial {serial} --muc {muc}` (cwd repo nay), doc ket cua dung "
-    "cac ma dong tren trong output / report; dong nao ra DO_TAY thi CHI do tay dong do (theo sdk-check/WORKFLOW.md), "
-    "khong do tay dong khac.\n"
+    "chi chay MOT lenh `rcr-sdk-check --package {package} --serial {serial} --muc {muc}` (cwd repo nay; them muc chua dong "
+    "anh huong neu can - xem buoc danh gia vung anh huong ben duoi), doc ket cua dung cac ma dong tren + dong anh huong "
+    "trong output / report; dong nao ra DO_TAY thi CHI do tay dong do (theo sdk-check/WORKFLOW.md), khong do tay dong "
+    "khac.\n"
     "Khong co nguoi ngoi truoc may: gap diem can nguoi quyet thi dung. Khong commit/push. KHONG doc/sua/log Jira - bot tu lam "
     "theo verdict.\n"
     "Dong CUOI cung cua cau tra loi phai dung mau (mot dong JSON), moi ma dong mot phan tu trong `cases`:\n"
@@ -334,14 +335,15 @@ def _lenh_tinh_nang(tabs: list[str]) -> tuple[list[str], str]:
 def lenh(package: str, serial: str, cases: list[str] | None = None,
          next_gen: bool = False, sdk: str = "", sub_version: str = "",
          bo_qua_plan: bool = False, tabs: list[str] | None = None,
-         them_tinh_nang: list[str] | None = None) -> tuple[list[str], str]:
+         them_tinh_nang: list[str] | None = None, verify_bugs: list[dict] | None = None) -> tuple[list[str], str]:
     """(lenh, prompt dua vao stdin). Nhieu may cam cung luc -> luon chi dinh serial.
     `tabs`: luot /check tinh_nang - chi chay cac tab SDK rieng (TAB_TINH_NANG) / bo dung tu sheet goc (NGUON_TINH_NANG).
     Co `cases` -> prompt verify; case lay tu state nen van kiem mau truoc khi vao prompt.
     `next_gen`: bot da cai ban release vi tin build ghi next-gen -> `--next-gen` de rc-check chay checklist
     Next-Gen thay vi tu chon theo so SDK (chi 3.7.0) - AIP918 tutorial 3.7.1 bi chay nham bo TC, 29/10/2026.
     `sdk`: so tutorial trong tin build -> `--sdk`: tin build quyet nhanh + tab TC, khong theo so app in ra log
-    (AIP882 4.3.0: tin build + plan tuan ghi 3.6.1 revert next-gen, app in 3.7.0 -> chay nham checklist, 30/10/2026)."""
+    (AIP882 4.3.0: tin build + plan tuan ghi 3.6.1 revert next-gen, app in 3.7.0 -> chay nham checklist, 30/10/2026).
+    `verify_bugs`: bug dang verify (job["verify"]) -> prompt verify them buoc danh gia + chay lai vung anh huong."""
     from .bot_verify_jira import loai_case
 
     if not PACKAGE_RE.match(package or ""):
@@ -379,15 +381,20 @@ def lenh(package: str, serial: str, cases: list[str] | None = None,
         raise ValueError(f"case không hợp lệ: {sai!r}")
     if len(set(loai.values())) > 1:                  # TC va checklist can hai luot khac nhau
         raise ValueError(f"không chạy lẫn các nhóm case (TC / checklist / sub / IAA) trong một lượt: {cases!r}")
+    # Moi luot verify: danh gia + chay lai vung anh huong cua ban fix (user chot 10/12/2026)
+    return cmd, _prompt_verify(package, serial, cases, loai) + verify_anh_huong.nhac(verify_bugs or [])
+
+
+def _prompt_verify(package: str, serial: str, cases: list[str], loai: dict[str, str | None]) -> str:
     if set(loai.values()) == {"sub"}:
-        return cmd, PROMPT_VERIFY_SUB.format(package=package, serial=serial,
-                                             cases=",".join(c.split("#", 1)[1] for c in cases))
+        return PROMPT_VERIFY_SUB.format(package=package, serial=serial,
+                                        cases=",".join(c.split("#", 1)[1] for c in cases))
     if set(loai.values()) == {"iaa"}:
-        return cmd, PROMPT_VERIFY_IAA.format(package=package, serial=serial, cases=",".join(cases))
+        return PROMPT_VERIFY_IAA.format(package=package, serial=serial, cases=",".join(cases))
     if set(loai.values()) == {"checklist"}:
-        return cmd, PROMPT_VERIFY_CHECKLIST.format(package=package, serial=serial, cases=", ".join(cases),
-                                                   muc=muc_checklist(cases))
-    return cmd, PROMPT_VERIFY.format(package=package, serial=serial, cases=",".join(cases))
+        return PROMPT_VERIFY_CHECKLIST.format(package=package, serial=serial, cases=", ".join(cases),
+                                              muc=muc_checklist(cases))
+    return PROMPT_VERIFY.format(package=package, serial=serial, cases=",".join(cases))
 
 
 def muc_checklist(cases: list[str]) -> str:
@@ -408,7 +415,7 @@ def doc_ket_qua(stdout: str) -> dict:
         return {"trang_thai": "LOI", "link": "", "tom_tat": (stdout or "")[-DUOI_LOG:]}
     text = d.get("result") or ""
     ra = {"trang_thai": "LOI" if d.get("is_error") else "XONG", "link": "", "tom_tat": text[-DUOI_LOG:],
-          "bugs": [], "cases": []}
+          "bugs": [], "cases": [], "anh_huong": []}
     m = None
     for m in KET_QUA_RE.finditer(text):
         pass                                     # lay dong KET_QUA cuoi cung
@@ -418,6 +425,7 @@ def doc_ket_qua(stdout: str) -> dict:
             ra.update({x: str(k.get(x, ra[x])) for x in ("trang_thai", "link", "tom_tat")})
             ra["bugs"] = doc_bugs(k.get("bugs"))
             ra["cases"] = doc_cases(k.get("cases"))
+            ra["anh_huong"] = verify_anh_huong.doc(k.get("anh_huong"))
             if d.get("is_error"):              # luot loi thi KET_QUA cua model khong de len duoc
                 ra["trang_thai"] = "LOI"
         except json.JSONDecodeError:
@@ -526,7 +534,7 @@ def chay(package: str, serial: str, repo: Path, timeout: int, log_dir: Path,
          cases: list[str] | None = None, next_gen: bool = False, sdk: str = "", sub_version: str = "",
          bo_qua_plan: bool = False, tabs: list[str] | None = None,
          them_tinh_nang: list[str] | None = None, chay_tiep_tu: float | None = None,
-         bat_dau_job: float | None = None) -> dict:
+         bat_dau_job: float | None = None, verify_bugs: list[dict] | None = None) -> dict:
     """Chay mot luot, log day du o `log_dir/bot-luot-<gio>.log`. Qua gio -> kill, trang_thai HET_GIO.
     `them_tinh_nang`: bo tinh nang chay sau phan SDK trong cung luot (tin build ghi ca hai).
     `chay_tiep_tu`: phien truoc cua job het han muc Claude - gio bat dau phien dau, tab xong tu do khong chay lai.
@@ -534,7 +542,8 @@ def chay(package: str, serial: str, repo: Path, timeout: int, log_dir: Path,
     log_dir.mkdir(parents=True, exist_ok=True)
     log = log_dir / f"bot-luot-{time.strftime('%Y%m%d-%H%M%S')}-{serial}.log"
     try:
-        cmd, prompt = lenh(package, serial, cases, next_gen, sdk, sub_version, bo_qua_plan, tabs, them_tinh_nang)
+        cmd, prompt = lenh(package, serial, cases, next_gen, sdk, sub_version, bo_qua_plan, tabs, them_tinh_nang,
+                           verify_bugs)
         thu_muc = thu_muc_luot(repo, package, serial)
         prompt += (nhac_thu_muc_luot(thu_muc) + nhac_luot_do(repo, package, serial)
                    + bot_het_han_muc.nhac_tab_da_xong(repo, package, chay_tiep_tu))

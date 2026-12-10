@@ -20,7 +20,7 @@ from . import (bot_chay_claude, bot_cong_viec, bot_dung_luot, bot_forum, bot_jir
 from . import bot_jira_rest as jira
 from . import bot_tin_goc as tin_goc
 from . import bot_verify_jira as v
-from . import plan_tuan_fixing
+from . import bot_hop_thu_bug, plan_tuan_fixing, verify_anh_huong
 
 log = logging.getLogger("rcr-bot")
 TRUONG_BUILD = ("ma", "ten", "version", "package", "loai_ban", "link_tin")
@@ -222,8 +222,10 @@ async def _cai_va_chay(bot, job: dict, vm, serial: str, ten: str, repo: Path, ou
                bot_chay_claude.TIMEOUT_VERIFY_CHECKLIST if ck else bot_chay_claude.TIMEOUT_VERIFY)
     if not sub:
         bot_dung_luot.danh_dau_pha_rc(job, ck)        # Dung tu day -> phai don RC testvsl
-    await vm.edit(content=f"{dau}\n📲 Đã cài. Đang chạy lại {len(cases)} {'dòng checklist' if ck else 'case'}…")
-    kq = await asyncio.to_thread(bot_chay_claude.chay, job["package"], serial, repo, het_gio, out, cases)
+    await vm.edit(content=f"{dau}\n📲 Đã cài. Đang chạy lại {len(cases)} {'dòng checklist' if ck else 'case'} "
+                          f"+ đánh giá và chạy lại vùng ảnh hưởng của bản fix…")
+    kq = await asyncio.to_thread(bot_chay_claude.chay, job["package"], serial, repo, het_gio, out, cases,
+                                 verify_bugs=job["verify"])
     bot.q.cap_nhat(job, kq=kq, ten_may=ten)
     return True
 
@@ -250,6 +252,14 @@ async def _bao_ket_qua(bot, job: dict, vm, out: Path) -> None:
     if not job.get("da_ping"):
         await tin_goc.ping_xong(bot, vm, f"🔔 Verify **{job['ma']}** `{job['version']}` xong (xem tin gốc).")
         bot.q.cap_nhat(job, da_ping=True)
+    bugs_ah = verify_anh_huong.loc_bugs(kq.get("bugs") or [], job.get("verify") or [])
+    if bugs_ah and not job.get("da_bao_bug"):
+        # Case vung anh huong FAIL -> menu nhap bug tren chinh tin goc verify, QA tick + Log Jira nhu luot check
+        # (user chot 10/12/2026). Bug log tu day thanh ung vien verify o build sau (luu `jira` vao tin nay).
+        c = bot_hop_thu_bug.gan_bug(bot.q.tin_cua(job["msg_id"]) or job, bugs_ah,
+                                    kq.get("link", "") if kq.get("link", "").startswith("https://") else str(f or ""))
+        await bot_hop_thu_bug.dang_menu(bot, vm, c)
+        bot.q.cap_nhat(job, da_bao_bug=True)
     tin_dev = v.tin_bao_dev_fail(job, dong)
     if tin_dev and not job.get("da_bao_dev"):   # bug van FAIL -> bao dev o kenh project
         await bot_kenh_project.bao(bot, job, tin_dev, vm, [u["key"] for loai, u, _ in dong if loai == "todo"])
