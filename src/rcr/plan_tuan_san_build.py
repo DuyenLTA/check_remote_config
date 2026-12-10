@@ -42,14 +42,21 @@ def bat() -> bool:
     return plan_tuan_ghi.bat() and env(ENV_TAT) != "0"
 
 
-def can_doi(truoc: str) -> bool:
+def can_doi(truoc: str, truoc_duoc: tuple[str, ...] = TRUOC) -> bool:
     gon = " ".join((truoc or "").split()).casefold()
-    return any(gon == t.casefold() for t in TRUOC)
+    return any(gon == t.casefold() for t in truoc_duoc)
 
 
 def ghi_san_build(ma: str, version: str, ngay: dt.date, out_dir: Path, chay=subprocess.run) -> dict | None:
     """Dong plan cua `ma` `version` dang "Chưa có build" / "Fixing" -> ghi "sẵn build". Tra {tab, dong, truoc}; o dang la
     trang thai khac -> None (khong ghi). Khong thay dong / Claude ghi hong -> RcError."""
+    return doi_trang_thai(ma, version, ngay, out_dir, TRUOC, GIA_TRI, chay)
+
+
+def doi_trang_thai(ma: str, version: str, ngay: dt.date, out_dir: Path, truoc_duoc: tuple[str, ...], gia_tri: str,
+                   chay=subprocess.run) -> dict | None:
+    """O Trang thai cua dong plan `ma` `version` dang la mot trong `truoc_duoc` -> ghi `gia_tri`. Dung chung cho
+    "sẵn build" (dev bao build) va "Fixing" (bao dev check bug - plan_tuan_fixing)."""
     from . import bot_chay_claude, bot_hoi_dap
 
     link = env(plan_tuan.ENV)
@@ -57,10 +64,10 @@ def ghi_san_build(ma: str, version: str, ngay: dt.date, out_dir: Path, chay=subp
     if not m:
         raise RcError(f"chưa cấu hình {plan_tuan.ENV}")
     vt = plan_tuan_ghi.tim_dong(plan_tuan.tai(link, out_dir), ma, version, ngay)
-    if not can_doi(vt["truoc"]):
+    if not can_doi(vt["truoc"], truoc_duoc):
         return None
     prompt = PROMPT.format(sid=m.group(1), tab=vt["tab"], o_ten=vt["o_ten"], o_tt=vt["o_tt"], ma=ma.upper(),
-                           truoc=" ".join(vt["truoc"].split()), gia_tri=GIA_TRI)
+                           truoc=" ".join(vt["truoc"].split()), gia_tri=gia_tri)
     try:
         p = chay(plan_tuan_ghi.lenh(), input=prompt, capture_output=True, text=True, encoding="utf-8",
                  errors="replace", timeout=plan_tuan_ghi.TIMEOUT, env=bot_chay_claude.moi_truong())
@@ -78,6 +85,6 @@ def ghi_san_build(ma: str, version: str, ngay: dt.date, out_dir: Path, chay=subp
     return {"tab": d.get("tab") or vt["tab"], "dong": vt["dong"], "truoc": vt["truoc"]}
 
 
-def cau_bao(ma: str, version: str, kq: dict) -> str:
+def cau_bao(ma: str, version: str, kq: dict, gia_tri: str = GIA_TRI) -> str:
     return (f"📋 Plan tuần `{kq.get('tab', '?')}` dòng {kq.get('dong', '?')}: **{ma}** `{version or '?'}` → "
-            f"Trạng thái **{GIA_TRI}** (trước: {kq.get('truoc') or TRUOC[0]}).")
+            f"Trạng thái **{gia_tri}** (trước: {kq.get('truoc') or '?'}).")
