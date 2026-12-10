@@ -149,7 +149,8 @@ def dung_lai(records: list[dict], cu: list[dict]) -> tuple[list[dict], int]:
 
 def chay(args, log_fn) -> dict:
     """`--cham-tay FILE --case KEY --dong N --ket PASS --ly-do "..."`: sua file luot, dung lai report.
-    `--cham-tay FILE --dung-lai FILE_CU`: dung lai moi dong luot cu da cham tren may (cung build + config)."""
+    `--cham-tay FILE --dung-lai FILE_CU`: dung lai moi dong luot cu da cham tren may (cung build + config).
+    `--cham-tay FILE --nap-checklist DIR_SDK`: case SDKNG lay ket qua tu checklist Next-Gen (`rcr-sdk-check`)."""
     data = luot_file.doc(args.cham_tay, args.package)
     records = data["records"]
     if getattr(args, "dung_lai", ""):
@@ -158,14 +159,17 @@ def chay(args, log_fn) -> dict:
         cu = luot_file.doc(args.dung_lai, args.package)["records"]
         records, dem = dung_lai(records, cu)
         log_fn(f"Dùng lại {dem} dòng đã chấm trên máy ở {args.dung_lai}")
-        meta = {k: v for k, v in data.items() if k not in ("records", "phien_ban", "xong")}
-        report = args.report or data.get("report") or ""
-        if report:
-            run_batch.ghi_report(luot_file.baseline_tu(data), data.get("tc") or {}, records,
-                                 args.app_label or data.get("app_label", ""), report, log_fn)
-            meta["report"] = report
-        luot_file.ghi(Path(args.cham_tay), meta, records, bool(data.get("xong")))
-        return {"package": args.package, "dung_lai": dem, "report": report, "luot": args.cham_tay}
+        return {"package": args.package, "dung_lai": dem, "report": _ghi(args, data, records, log_fn),
+                "luot": args.cham_tay}
+    if getattr(args, "nap_checklist", ""):
+        # Case SDKNG cua tab 3.7.2 lay ket qua tu report checklist Next-Gen cung build (khong de NEEDS_HUMAN).
+        from . import sdk_nextgen_cham, sdkng_case_tu_ket_qua_checklist as sdkng
+
+        records, da, con = sdkng.ap(records, sdk_nextgen_cham.doc(Path(args.nap_checklist)), cham)
+        log_fn(f"Điền {len(da)} case SDKNG theo checklist {args.nap_checklist}"
+               + (f"; còn {len(con)} case chờ đo tay: {', '.join(con)}" if con else ""))
+        return {"package": args.package, "da_dien": da, "con_do_tay": con,
+                "report": _ghi(args, data, records, log_fn), "luot": args.cham_tay}
     vi_tri = [i for i, r in enumerate(records) if r.get("key") == args.case]
     if len(vi_tri) != 1:
         co = ", ".join(r.get("key", "?") for r in records[:8])
@@ -177,6 +181,12 @@ def chay(args, log_fn) -> dict:
                       anh=doc_anh(getattr(args, "anh", "") or ""),
                       dk_khong_ap_dung=bool(getattr(args, "dk_khong_ap_dung", False)))
     log_fn(f"{args.case}: dòng {args.dong} → {args.ket}; verdict case {truoc} → {records[i]['verdict']}")
+    report = _ghi(args, data, records, log_fn)
+    return {"package": args.package, "case": records[i], "report": report, "luot": args.cham_tay}
+
+
+def _ghi(args, data: dict, records: list[dict], log_fn) -> str:
+    """Ghi lai file luot + dung lai report (neu luot co report). -> duong report."""
     meta = {k: v for k, v in data.items() if k not in ("records", "phien_ban", "xong")}
     report = args.report or data.get("report") or ""
     if report:
@@ -184,4 +194,4 @@ def chay(args, log_fn) -> dict:
                              args.app_label or data.get("app_label", ""), report, log_fn)
         meta["report"] = report
     luot_file.ghi(Path(args.cham_tay), meta, records, bool(data.get("xong")))
-    return {"package": args.package, "case": records[i], "report": report, "luot": args.cham_tay}
+    return report

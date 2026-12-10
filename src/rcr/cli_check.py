@@ -402,6 +402,9 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--cham-tay", metavar="FILE_LUOT",
                    help="ghi ket qua cham tay vao file luot (kem --case, --dong, --ket, --ly-do) "
                         "roi dung lai report, khong can may")
+    p.add_argument("--nap-checklist", default="", metavar="DIR_SDK",
+                   help="kem --cham-tay FILE: case SDKNG (tab 3.7.2) lay ket qua tu thu muc rcr-sdk-check cung build "
+                        "(ket-qua.json); chay lai sau khi do tay xong dong DO_TAY cua checklist")
     p.add_argument("--dong", default="", help="so dong Expected cham tay, dem tu 1, vd 2 hoac 1,3")
     p.add_argument("--anh", default="", help="kem --cham-tay: anh chup luot do tay (phay ngan cach), nhung vao report ngay o case")
     p.add_argument("--ket", default="", help="PASS | FAIL | NEEDS_HUMAN | NOT_VERIFIABLE | BLOCKED")
