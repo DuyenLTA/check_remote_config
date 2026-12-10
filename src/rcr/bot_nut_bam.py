@@ -17,7 +17,7 @@ from . import bot_cong_viec, bot_dung_luot, bot_hop_thu_bug, bot_job_verify, bot
 from . import bot_jira_rest as jira_rest
 from . import bot_tin_goc as tin_goc
 from . import bot_jira_dinh_kem, bot_verify_jira
-from . import bot_hoi_dap, bot_testvsl, build_ma_app
+from . import bot_hoi_dap, bot_testvsl, build_ma_app, plan_tuan_fixing
 from .bot_giao_dien import NUT_HOI, NUT_HUY, XAM, nut
 
 log = logging.getLogger("rcr-bot")
@@ -227,6 +227,10 @@ async def review_bug(bot, it: discord.Interaction, hanh_dong: str, c: dict, repo
         dong = f"✅ Đã log {so} bug, đã báo dev ở {kenh_dev.mention} — {it.user.mention}"
     else:
         dong = bot_cong_viec.tin_jira(kq, len(chon))
+    # Da bao dev check bug -> plan tuan "Testing" thanh "Fixing" (user chot 10/12/2026)
+    fixing = await plan_tuan_fixing.danh_dau(c, None, out) if tin_dev else None
+    if fixing:
+        dong += "\n" + fixing
     await it.message.edit(embeds=_embeds_bug(it, bugs, chon, c, dong))
 
 

@@ -14,7 +14,7 @@ from pathlib import Path
 import discord
 
 from . import (bot_cong_viec, bot_dev_day_lai, bot_forum, bot_jira_rest, bot_job_verify, bot_kenh_project,
-               bot_testvsl, build_ma_app, plan_tuan, plan_tuan_san_build)
+               bot_testvsl, build_ma_app, plan_tuan, plan_tuan_fixing, plan_tuan_san_build)
 from . import bot_tin_goc as tin_goc
 from .bot_giao_dien import GIU_KHI_HOI_LAI, NUT_HOI, noi_dung, nut
 
@@ -41,7 +41,9 @@ async def nhan_tin_build(bot, m: discord.Message, out: Path) -> None:
     # (user chot 30/10/2026 - tin bao rls AIP805 bi nhan nham la build). QA gui lai build thi gui o qa-auto.
     # Tin do bao "test pass" thi nhac xoa condition testvsl o qa-auto (user chot 20/11/2026, `bot_testvsl`).
     if m.channel.id != bot.kenh_qa and not m.webhook_id and bot._la_qa(m.author):
-        await bot_testvsl.nhan_tin_pass(bot, m, ma_kenh, out)
+        # QA tu tag dev nho check bug -> plan tuan "Testing" thanh "Fixing" (user chot 10/12/2026)
+        if not await plan_tuan_fixing.nhan_tin_qa(bot, m, ma_kenh, noi_dung(m), out):
+            await bot_testvsl.nhan_tin_pass(bot, m, ma_kenh, out)
         return
     chu = noi_dung(m)
     # Kenh project: chi tin dung mau dev bao build ("Bản build ... đã được hoàn thiện") moi la build - chat nhac
