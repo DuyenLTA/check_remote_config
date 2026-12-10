@@ -108,7 +108,7 @@ def test_verify_gui_loi_thi_lan_sau_khong_chay_lai_khong_doi_jira_lai(tmp_path, 
     chay, chuyen = [], []
     monkeypatch.setattr(bj.bot_cong_viec, "cai", lambda *a: {"ok": True})
     monkeypatch.setattr(bj.bot_cong_viec, "file_report", lambda kq, out: None)
-    monkeypatch.setattr(bj.bot_chay_claude, "chay", lambda *a: chay.append(1) or {
+    monkeypatch.setattr(bj.bot_chay_claude, "chay", lambda *a, **k: chay.append(1) or {
         "trang_thai": "XONG", "tom_tat": "1 PASS", "cases": [{"case": "3.6.1#1", "verdict": "PASS"}]})
     monkeypatch.setattr(jira, "dang_reviewing", lambda u, t, keys: list(keys))
     monkeypatch.setattr(jira, "da_comment", lambda *a: False)

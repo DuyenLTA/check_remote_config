@@ -111,7 +111,7 @@ def _chay(tmp_path, monkeypatch, kq, reviewing_sau, cai=None, loi_chuyen=(), da_
     job = bot.q.jobs[0]
     monkeypatch.setattr(bj.bot_cong_viec, "cai", lambda *a: cai or {"ok": True})
     da_chay = []
-    monkeypatch.setattr(bj.bot_chay_claude, "chay", lambda *a: da_chay.append(a[-1]) or kq)
+    monkeypatch.setattr(bj.bot_chay_claude, "chay", lambda *a, **k: da_chay.append(a[-1]) or kq)
     monkeypatch.setattr(bj.bot_cong_viec, "file_report", lambda kq, out: None)
     monkeypatch.setattr(jira, "dang_reviewing", lambda u, t, keys: [k for k in keys if k in reviewing_sau])
     asyncio.run(bj.chay(bot, job, "S1", "Pixel", Path("."), tmp_path))

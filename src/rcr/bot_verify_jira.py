@@ -11,6 +11,7 @@ from __future__ import annotations
 import re
 import unicodedata
 
+from . import verify_anh_huong
 from .bot_jira_rest import link_project
 
 # `<tab>#<so|TC ID>` (tab co the co dau cach `daily checkin#4` hoac gach ngang `gen-ngam#GEN-R04-04`)
@@ -150,6 +151,9 @@ def tin_tom_tat_verify(job: dict, kq: dict) -> str:
         kl = ket_luan(kq, u) or "chưa kết luận"
         tt = _thuc_te(kq, u)
         ra.append(f"• **{u['key']}** `{u['case']}`: **{kl}**" + (f" — {_cat(tt, 300)}" if tt else ""))
+    ah = verify_anh_huong.tom_tat(kq.get("anh_huong") or [])
+    if ah:                                       # vung anh huong cua ban fix (user chot 10/12/2026)
+        ra.append(ah)
     if kq.get("trang_thai") != "XONG":
         ra.append(f"Lượt dừng: {_cat(kq.get('tom_tat'), 300)}")
     chu = "\n".join(ra) or _cat(kq.get("tom_tat"), 300)

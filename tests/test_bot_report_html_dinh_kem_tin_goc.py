@@ -75,7 +75,7 @@ def test_luot_verify_dinh_kem_report_vao_tin_goc(tmp_path, monkeypatch, report, 
     job = bot.q.jobs[0]
     monkeypatch.setattr(bj.bot_cong_viec, "cai", lambda *a: {"ok": True})
     monkeypatch.setattr(bj.bot_cong_viec, "file_report", lambda kq, out: report)
-    monkeypatch.setattr(bj.bot_chay_claude, "chay", lambda *a: {
+    monkeypatch.setattr(bj.bot_chay_claude, "chay", lambda *a, **k: {
         "trang_thai": "XONG", "tom_tat": "1 PASS", "link": str(report), "cases": [{"case": "3.6.1#1", "verdict": "PASS"}]})
     monkeypatch.setattr(jira, "dang_reviewing", lambda u, t, keys: list(keys))
     monkeypatch.setattr(jira, "da_comment", lambda *a: False)

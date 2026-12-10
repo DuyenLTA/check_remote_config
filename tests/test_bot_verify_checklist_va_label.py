@@ -153,7 +153,7 @@ def test_verify_checklist_chay_prompt_checklist_timeout_dai_va_map_verdict(tmp_p
     da_chay = []
     kq = {"trang_thai": "XONG", "tom_tat": "t", "cases": [
         {"case": "EV-07", "verdict": "KHOP", "thuc_te": "ok"}, {"case": "HT-03", "verdict": "DO_TAY", "thuc_te": "chua do"}]}
-    monkeypatch.setattr(bj.bot_chay_claude, "chay", lambda *a: da_chay.append((a[3], a[-1])) or kq)
+    monkeypatch.setattr(bj.bot_chay_claude, "chay", lambda *a, **k: da_chay.append((a[3], a[-1])) or kq)
     monkeypatch.setattr(bj.bot_cong_viec, "file_report", lambda kq, out: None)
     monkeypatch.setattr(jira, "dang_reviewing", lambda u, t, keys: list(keys))
     asyncio.run(bj.chay(bot, job, "S1", "Pixel", Path("."), tmp_path))
