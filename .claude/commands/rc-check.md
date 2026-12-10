@@ -46,7 +46,7 @@ Preflight (3b) mở app, đọc `VslTemplate4FirstOpenSDK: Using version X` củ
 - **3.7.2** (user chốt 11/11, đổi tab 13/11/2026) → chạy **cả hai**: bộ TC **tab `3.7.2`** (`--tab 3.7.2`, mục 4–7 —
   QA đã tạo tab riêng, không dùng tab 3.6.1 nữa) rồi checklist Next-Gen (`sdk-check/WORKFLOW.md`). Check ID ads (3c)
   một lần trước cả hai. Preflight in `Nhanh: CA HAI` và tool tự chọn tab 3.7.2; **vẫn chạy checklist** sau bộ TC và đo tay hết dòng `DO_TAY` của checklist. Report: `KET_QUA.link` = report
-  bộ TC; link report checklist ghi trong `tom_tat` và câu báo. Bug của cả hai phần gom chung trường `bugs`.
+  bộ TC; link report checklist ghi trong `tom_tat` và câu báo. Bug của cả hai phần gom chung trường `bugs`. **46 case SDKNG của tab là checklist** (user 10/12/2026): xong checklist (cả đo tay) thì `<bin>/rcr-check <pkg> --cham-tay <lượt tab> --nap-checklist <thu_muc sdk>` → case SDKNG lấy Khớp/Sai mục tương ứng; `con_do_tay` đo tay theo 5b; sửa checklist thì chạy lại.
 - **Bản khác** (3.5.x, 3.6.x — 3.6.1 đã revert next-gen —, 3.8.x…) → nhánh bộ TC. Bộ TC chưa có tab của bản thì
   tool chấm base + delta tới tab gần nhất, ghi chú phần chưa có TC. User truyền `--tc` riêng thì theo `--tc`.
 - **`--sdk X.Y.Z`** (bot truyền số trong tin build) → truyền vào preflight và mọi lệnh sau: **số trong tin build quyết
@@ -223,7 +223,7 @@ cd <repo> && <bin>/rcr-check --package <pkg> --set splash_banner_change=false
 
 - Case định danh **`<tab>#<số>`** hoặc `<tab>#<TC ID>` (`3.5.0#12`, `3.4.0#SDK340-SPL-001`); TC ID không trùng thì truyền
   thẳng (`SDK350-OB3X-013`). Mơ hồ thì tool dừng và liệt kê — **đừng chọn bừa**.
-- Chạy cả tab: lấy danh sách case chạy được từ kiểu (b), truyền hết vào `--case`. **Case tool không tự chạy được của tab vẫn lên report** (NEEDS_HUMAN, `case_khong_tu_chay_van_len_report`) — vẫn là case của tab, phải đo tay hết theo 5b mới báo xong (user chốt 10/12/2026: tab 3.7.2 có 46 case SDKNG bị bỏ âm thầm); case SDKNG lấy bằng chứng từ `rcr-sdk-check` cùng build rồi `--cham-tay`. ~1 phút/case → (c) luôn
+- Chạy cả tab: lấy danh sách case chạy được từ kiểu (b), truyền hết vào `--case`. **Case tool không tự chạy được của tab vẫn lên report** (NEEDS_HUMAN, `case_khong_tu_chay_van_len_report`) — vẫn là case của tab, phải đo tay hết theo 5b mới báo xong (user chốt 10/12/2026: tab 3.7.2 có 46 case SDKNG bị bỏ âm thầm); case SDKNG lấy kết quả checklist bằng `--cham-tay <lượt> --nap-checklist <thu_muc sdk>` (mục 0b), case còn lại `--cham-tay`. ~1 phút/case → (c) luôn
   `run_in_background`, ghi stdout/stderr vào scratchpad; chỉ báo khi có FAIL, case hỏng, hoặc xong. Chờ bằng thông báo
   xong của lệnh nền hoặc `tail --pid=<pid> -f /dev/null` — **cấm `until … pgrep -f`** (tự khớp chính nó, chờ tới
   hết timeout: 4 lượt bot mất 32 phút). Dòng stderr có mốc `[+phút:giây]` để thấy bước nào chậm.
