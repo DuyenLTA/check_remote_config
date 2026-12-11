@@ -121,10 +121,16 @@ def test_chot_chan_khong_publish_khi_sua_ngoai_testvsl(fb, monkeypatch):
     assert fb.put == []
 
 
+RL = " https://confluence.apero.vn/display/VSL/AIP508+-+Rollout"
+
+
 @pytest.mark.parametrize("chu, pass_", [
-    ("test pass v1.4.0(14) rls", True), ("AIP508 1.1.0 (3) pass nhé", True), ("Test Passed", True),
-    ("chưa pass case IAA", False), ("not pass", False), ("fail 2 case, pass còn lại", False),
-    ("đổi password", False), ("bypass splash", False), ("build mới v1.2.0 (3)", False),
+    ("test pass v1.4.0(14) rls" + RL, True), ("AIP508 1.1.0 (3) pass nhé" + RL, True), ("Test Passed" + RL, True),
+    ("pass https://confluence.apero.vn/pages/viewpage.action?pageId=123", True),
+    # chi chu pass, khong kem link rollout -> chua phai bao test pass
+    ("test pass v1.4.0(14) rls", False), ("pass", False), ("pass https://drive.google.com/x", False),
+    ("chưa pass case IAA" + RL, False), ("not pass" + RL, False), ("fail 2 case, pass còn lại" + RL, False),
+    ("đổi password" + RL, False), ("bypass splash" + RL, False), ("build mới v1.2.0 (3)" + RL, False),
 ])
 def test_nhan_dien_tin_test_pass(chu, pass_):
     assert bot_testvsl.la_tin_pass(chu) is pass_
