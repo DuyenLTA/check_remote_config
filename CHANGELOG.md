@@ -20,6 +20,7 @@ Diễn tập 08/12/2026 16:14: mở `v2.0` (commit `33c3b14`, 27/10, 108 file `s
 | `v4.0` | 11/11 | Vận hành 24/7: bot chính Ubuntu, chế độ chuỗi, bot tự ghi log lượt |
 | `v5.0` | 25/11 | Phủ SDK tính năng: Widget, Rating, Daily Checkin, IAA, gen ngầm; tab TC 3.7.2 / 3.7.3; một report gộp |
 | `v6.0` | 08/12 | Tự khép lượt + nhiều người dùng: QA báo pass thì bot xoá testvsl, ghi plan tuần; chỉ chủ bot bấm nút; report HTML đính tin gốc; no fill vào code chấm; tra Rollout; thời gian cả lượt |
+| `v7.0` | 10/12 | Bám plan tuần, verify kỹ hơn: việc của build theo dòng plan đúng version; plan tự đổi sẵn build → Fixing → sẵn build; verify chạy lại vùng ảnh hưởng của bản fix; SDK 3.7.2 chạy tab TC 3.7.2 rồi checklist Next-Gen; luật chỉ có trong memory máy cá nhân đưa vào repo |
 
 ## Mục tiêu đã đạt chưa
 
@@ -33,6 +34,21 @@ Số đo lấy từ `docs/usage-log.md`, log lượt bot trong `out/` và plan b
 | v4.0 | Chạy 24/7 không người trông, lượt full nhanh hơn test tay | Lượt full AIHomeDesign 270 phút (02/11) → 48 phút (03/11, 55 case, TB 54s/case); AIP893 46 phút; lượt bot AIP872 (05/11, 52 case) 138 phút. 24/7 trên Ubuntu từ 10/11, đang gom log bot | Đạt phần tốc độ; 24/7 chờ 1–2 tuần log |
 | v5.0 | Một lượt test hết SDK + tính năng | 2.075 case tới 25/11, 93,4% có PASS/FAIL; 32/32 task có build trong plan tuần 09–27/11 | Đạt |
 | v6.0 | QA chỉ còn 3 thao tác; người khác tự dựng và dùng | QA báo pass → bot tự xoá testvsl + ghi plan tuần (từ 26/11). 08/12: 1 QA khác trong nhóm tự dựng theo README, chạy lượt thật | Đạt |
+| v7.0 | Plan tuần tự đúng trạng thái, QA không ghi tay; bản fix không làm hỏng chỗ khác | Plan tự đổi sẵn build (từ 09/12), Fixing (từ 10/12). Lượt AIP886 2.9.0 trước sửa chỉ lên report 54/120 case tab 3.7.2; từ 10/12 mọi case của tab lên report. Verify vùng ảnh hưởng mới gắn 10/12, chưa có lượt đo | Chưa đo đủ (gắn 10/12) |
+
+## v7.0 — 10/12/2026 · Bám plan tuần, verify kỹ hơn
+
+**Mục tiêu:** việc của build và trạng thái plan tuần lấy theo plan, không theo tin dev viết; bản fix được kiểm cả vùng nó đụng tới.
+
+- Việc của build (SDK / next-gen / tính năng) lấy theo dòng plan tuần đúng version; verify bug chờ QA bấm «Chạy verify» (`9ea41ef`).
+- Dev báo build khớp plan → plan «sẵn build»; mỗi version báo một lần, dev đẩy lại chỉ sửa tin gốc (`370ef0c`, `51ebb1e`).
+- Báo dev check bug (bot báo hoặc QA tự nhắn `@… check bug`) → plan Testing → «Fixing»; dev đẩy bản fix, kể cả cùng version → «sẵn build» (`149f4a2`, `b5e28f2`, `bead1ac`).
+- Verify bug: Claude đánh giá vùng ảnh hưởng của bản fix, chạy lại trong cùng lượt, case FAIL vào menu nháp bug (`a7601b9`).
+- SDK 3.7.2 chạy tab TC 3.7.2 rồi checklist Next-Gen, điền 46 case SDKNG từ kết quả checklist; case tool không tự chạy vẫn lên report (`4c36d8b`, `4e4beb4`, `9ad477a`).
+- Bot khởi động lại giữa job thì chạy tiếp; no fill thì BLOCKED ngay; case cần máy khác nhắn qa-auto một lần cuối lượt (`033a1fa`, `de76c55`, `f67613a`).
+- Né popup AdMob validator; sửa chấm OB3 reload 303, màn tắt, native resume, gen ngầm (`565a256`, `30216f7`, `fa3262a`, `3b62e51`, `2d4d0e8`).
+- Luật QA chỉ nằm trong memory máy cá nhân (bot không đọc) đưa vào repo; dòng version tab 3.7.2 chép từ 3.6.1 chấm theo SDK của tab (`8eaacbb`).
+- Bản chép trên `Test-Chill/qa-team` có tag `rc-check-v4.0` → `rc-check-v7.0`. Diễn tập 10/12: `git checkout v6.0` → `git checkout main`, `git describe --tags` đổi v7.0 → v6.0 → v7.0.
 
 ## v6.0 — 08/12/2026 · Tự khép lượt, nhiều người dùng
 
