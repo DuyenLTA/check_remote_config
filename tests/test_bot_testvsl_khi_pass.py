@@ -80,7 +80,7 @@ def _chay_pass(monkeypatch, tt, xoa=None, dang_test=False):
     q = SimpleNamespace(jobs=jobs, bao_lan_dau=lambda _k: True, nho_tin=nho.append,
                         _dang_test=lambda j: dang_test)
     bot = SimpleNamespace(kenh_forum=0, q=q)
-    m = SimpleNamespace(id=5, content="AIP944 1.5.0 (9) test pass", jump_url="https://discord/x")
+    m = SimpleNamespace(id=5, content="AIP944 1.5.0 (9) test pass https://confluence.apero.vn/x/AIP944+Rollout", jump_url="https://discord/x")
     assert asyncio.run(b.nhan_tin_pass(bot, m, "AIP944", b.OUT)) is True
     return gui, nho, xoa_goi, view
 

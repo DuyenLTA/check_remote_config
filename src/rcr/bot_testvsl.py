@@ -36,10 +36,16 @@ KENH_CONDITION = "condition_fb"   # kenh nhan tin nhac xoa testvsl (tim theo ten
 PASS_RE = re.compile(r"(?<![\w-])(?:test(?:ed)?\s*)?pass(?:ed)?(?![\w-])", re.I)
 # "chua pass", "not pass", "fail" ... -> khong phai bao pass
 CHUA_PASS_RE = re.compile(r"(?:chưa|chua|không|khong|ko|k|not|no|đéo|deo)\s+(?:test\s*)?pass|\bfail", re.I)
+# Link rollout: trang Rollout tren Confluence (link co chu "rollout" hoac nam tren host confluence).
+# User chot 11/12/2026: chi chu "pass" chua phai bao test pass - tin phai kem link rollout moi tinh
+# (vu AIP882: QA nhan "pass" khong kem rollout, bot da xoa condition + ghi Released nham).
+ROLLOUT_LINK_RE = re.compile(r"https?://\S*(?:rollout|confluence)\S*", re.I)
 
 
 def la_tin_pass(text: str) -> bool:
-    return bool(PASS_RE.search(text or "")) and not CHUA_PASS_RE.search(text or "")
+    """Tin bao test pass = co chu pass (khong phu dinh) VA kem link rollout."""
+    text = text or ""
+    return bool(PASS_RE.search(text)) and not CHUA_PASS_RE.search(text) and bool(ROLLOUT_LINK_RE.search(text))
 
 
 def _job_dang_test(bot, package: str) -> bool:

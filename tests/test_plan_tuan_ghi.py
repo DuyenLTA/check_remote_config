@@ -138,7 +138,7 @@ def _pass(monkeypatch, tt, plan_dong):
     monkeypatch.setattr(b.tv, "trang_thai", lambda _p: tt)
     monkeypatch.setattr(b.tv, "xoa", lambda _p: "Đã xoá `testvsl`.")
     q = SimpleNamespace(jobs=[], bao_lan_dau=lambda _k: True, nho_tin=lambda _c: None, _dang_test=lambda _j: False)
-    m = SimpleNamespace(id=5, content="AIP919 2.1.0 (14) test pass", jump_url="https://discord/x")
+    m = SimpleNamespace(id=5, content="AIP919 2.1.0 (14) test pass https://confluence.apero.vn/x/AIP919+Rollout", jump_url="https://discord/x")
     assert asyncio.run(b.nhan_tin_pass(SimpleNamespace(kenh_forum=0, q=q), m, "AIP919", b.OUT))
     return gui
 
