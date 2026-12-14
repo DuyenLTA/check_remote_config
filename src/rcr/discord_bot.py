@@ -39,8 +39,8 @@ from discord import app_commands
 from . import firebase_dang_nhap
 from . import (audit_tom_tat, bot_bat_tin_lo, bot_canh_may, bot_chia_luot, bot_chay_claude, bot_cho_publish, bot_cong_viec, bot_don_forum_chu_nhat, bot_don_forum_theo_plan,  # noqa: F401 - test thay
                bot_dung_luot, bot_forum, bot_gui_lai, bot_hang_doi, bot_hoi_dap, bot_hop_thu_bug, bot_jira_rest, bot_job_check, bot_job_verify,
-               bot_kenh_project, bot_keo_sprint, bot_lenh_slash, bot_log_jira, bot_may_phu, bot_nhac_menu_bug, bot_nhan_build,
-               bot_nut_bam, bot_report_may_phu, bot_tien_trinh)
+               bot_kenh_project, bot_keo_sprint, bot_kinh_nghiem_tuan, bot_lenh_slash, bot_log_jira, bot_may_phu, bot_nhac_menu_bug, bot_nhan_build,
+               bot_nut_bam, bot_nut_kinh_nghiem, bot_report_may_phu, bot_tien_trinh)
 from .adb_client import AdbClient
 from .adb_parsers import AdbError
 from .bot_giao_dien import XAM, XANH, noi_dung  # noqa: F401 - ten cu, test / module khac van dung
@@ -108,6 +108,7 @@ class BuildBot(discord.Client):
         asyncio.create_task(bot_don_forum_chu_nhat.vong_lap(self))   # Chu nhat xoa bai build cu o qa-builds
         asyncio.create_task(bot_don_forum_theo_plan.vong_lap(self))  # plan tuan ghi Released -> xoa bai cua app
         asyncio.create_task(bot_nhac_menu_bug.vong_lap(self))        # menu bug mo qua 24h chua duyet -> DM chu bot
+        asyncio.create_task(bot_kinh_nghiem_tuan.vong_lap(self))     # Thu Hai 08:00 Claude soat tin hieu -> de xuat o qa-auto
 
     async def on_ready(self):
         """Moi lan ket noi (ca reconnect sau mat mang - session bi huy thi Discord khong gui lai tin cu, 30/10/2026):
@@ -211,6 +212,9 @@ class BuildBot(discord.Client):
             return
         if (it.data or {}).get("custom_id", "").startswith(bot_hoi_dap.NUT_DUYET + ":"):   # chu bot duyet cau hoi
             await bot_hoi_dap.xu_ly_nut(self, it, REPO, OUT)
+            return
+        if (it.data or {}).get("custom_id", "").startswith(bot_nut_kinh_nghiem.TIEN_TO + ":"):   # de xuat rut kinh nghiem
+            await bot_nut_kinh_nghiem.xu_ly(self, it)
             return
         await bot_nut_bam.xu_ly(self, it)
 
