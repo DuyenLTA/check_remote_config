@@ -21,6 +21,7 @@ Diễn tập 08/12/2026 16:14: mở `v2.0` (commit `33c3b14`, 27/10, 108 file `s
 | `v5.0` | 25/11 | Phủ SDK tính năng: Widget, Rating, Daily Checkin, IAA, gen ngầm; tab TC 3.7.2 / 3.7.3; một report gộp |
 | `v6.0` | 08/12 | Tự khép lượt + nhiều người dùng: QA báo pass thì bot xoá testvsl, ghi plan tuần; chỉ chủ bot bấm nút; report HTML đính tin gốc; no fill vào code chấm; tra Rollout; thời gian cả lượt |
 | `v7.0` | 10/12 | Bám plan tuần, verify kỹ hơn: việc của build theo dòng plan đúng version; plan tự đổi sẵn build → Fixing → sẵn build; verify chạy lại vùng ảnh hưởng của bản fix; SDK 3.7.2 chạy tab TC 3.7.2 rồi checklist Next-Gen; luật chỉ có trong memory máy cá nhân đưa vào repo |
+| `v8.0` | 14/12 | Chia một lượt cho nhiều máy cùng PC: máy rảnh vào giúp app đang chạy, khoá RC xếp hàng theo package, một report gộp; nút «Chọn tất cả» ở menu duyệt bug |
 
 ## Mục tiêu đã đạt chưa
 
@@ -35,6 +36,19 @@ Số đo lấy từ `docs/usage-log.md`, log lượt bot trong `out/` và plan b
 | v5.0 | Một lượt test hết SDK + tính năng | 2.075 case tới 25/11, 93,4% có PASS/FAIL; 32/32 task có build trong plan tuần 09–27/11 | Đạt |
 | v6.0 | QA chỉ còn 3 thao tác; người khác tự dựng và dùng | QA báo pass → bot tự xoá testvsl + ghi plan tuần (từ 26/11). 08/12: 1 QA khác trong nhóm tự dựng theo README, chạy lượt thật | Đạt |
 | v7.0 | Plan tuần tự đúng trạng thái, QA không ghi tay; bản fix không làm hỏng chỗ khác | Plan tự đổi sẵn build (từ 09/12), Fixing (từ 10/12). Lượt AIP886 2.9.0 trước sửa chỉ lên report 54/120 case tab 3.7.2; từ 10/12 mọi case của tab lên report. Verify vùng ảnh hưởng mới gắn 10/12, chưa có lượt đo | Chưa đo đủ (gắn 10/12) |
+| v8.0 | Một app có nhiều máy rảnh thì xong nhanh hơn, không lệch RC giữa các máy | Laptop, Pixel 4 + OPPO CPH2375, ADA895 tab 3.7.3, 15 case: 8 phút 57 giây (1 máy ~15 phút 40 giây, ~43% nhanh hơn); không trùng / sót case, testvsl sạch sau lượt. Bot Ubuntu tự chia: bật 14/12, chưa có lượt (chưa cắm máy) | Đạt phần chạy tay; bot tự chia chưa đo |
+
+## v8.0 — 14/12/2026 · Chia một lượt cho nhiều máy
+
+**Mục tiêu:** máy test rảnh trên cùng PC vào giúp lượt đang chạy, app xong sớm hơn mà không lệch Remote Config giữa các máy.
+
+- Hàng case chung theo lượt, khoá file OS; chuỗi «Tiếp nối» chạy trọn trên một máy; máy chết giữa case thì case về hàng (`334480f`, `83a56e6`).
+- Lệnh máy phụ `rcr-check --tro-giup <thư mục lượt>`: dùng bộ TC máy chính tải đầu lượt, khác version app thì không chạy; report có nhãn máy khi lượt chạy ≥ 2 máy (`53c8c1e`).
+- Bot mời máy rảnh khi hàng đợi không còn job và lượt còn ≥ 6 case; cài build từ App Tester; dòng `🔀 Chia lượt` trên tin gốc; job mới vào thì máy phụ nhả máy; Dừng dừng cả máy phụ. Bật bằng `RCR_CHIA_LUOT=1` (`4f29727`, `433c138`).
+- Khoá RC theo package (bản release): chỉ gắn / gỡ key của mình trong `testvsl`; cấm `dat` / `tra_het` khi có lượt chia cùng project; nhả khoá khi log SDK báo đã áp RC (2–4 giây); ai chờ trước vào trước; case ẩn / mở lại / kill giữ khoá cả case (`8336daf`, `c51fb96`, `e69db8d`, `1002fff`, `d1f3ec2`).
+- Menu duyệt bug có nút «Chọn tất cả / Bỏ chọn tất cả»; menu Discord tối đa 25 mục, nút vẫn chọn đủ (`d714f75`).
+- testvsl chỉ tự xoá khi đúng version, không còn key, không có lượt chia sống; QA báo pass phải kèm link rollout (`e082d8f`, `a50d2a7`).
+- Lịch sử repo viết lại 14/12 (tác giả DuyenLTA); tag cũ trên máy đã theo commit mới. Tài liệu: `docs/rc-check/chia-luot-nhieu-may.md`.
 
 ## v7.0 — 10/12/2026 · Bám plan tuần, verify kỹ hơn
 
