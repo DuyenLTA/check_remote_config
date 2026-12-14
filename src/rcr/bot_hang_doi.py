@@ -220,6 +220,18 @@ class HangDoi:
         self.dang_chay.discard(job["msg_id"])
         self.luu()
 
+    def _ung_vien(self) -> dict | None:
+        """Job dau tien co the giao may ngay: chua chay, chua co `kq`, khong het han muc, khong cung package voi luot
+        dang test. `lay` va `co_the_lay` dung chung de hai ham khong bao gio lech nhau."""
+        ban = {j.get("package") for j in self.jobs if self._dang_test(j)}
+        return next((j for j in self.jobs if self._ranh(j) and j.get("kq") is None and j.get("package") not in ban
+                     and not self._dang_cho(j)), None)
+
+    def co_the_lay(self) -> bool:
+        """Nhu `lay` nhung khong danh dau dang chay. Khac `co_cho`: co xet luat cung package, nen co job cho ma
+        van khong lay duoc (luot cung app dang chay) thi tra False."""
+        return self._ung_vien() is not None
+
     def lay(self) -> dict | None:
         """Job dau tien chua chay (khong xoa khoi hang toi khi `xong`). Moi may ranh goi mot lan.
         `dang_o` (job da giao cho may tinh phu, luu ca qua lan khoi dong lai) cung la dang chay.
@@ -227,9 +239,7 @@ class HangDoi:
         # Cung package thi chay LAN LUOT: luot bo TC go het gia tri `testvsl` cua Firebase project luc doc baseline /
         # luc QA bam Dung -> hai luot cung app song song (Check + verify cung build, hai build) xoa RC cua nhau
         # giua case, ra PASS/FAIL sai. Job sau cho; job khac app van chay o may ranh.
-        ban = {j.get("package") for j in self.jobs if self._dang_test(j)}
-        job = next((j for j in self.jobs if self._ranh(j) and j.get("kq") is None and j.get("package") not in ban
-                    and not self._dang_cho(j)), None)
+        job = self._ung_vien()
         if job is not None:
             self.dang_chay.add(job["msg_id"])
         return job

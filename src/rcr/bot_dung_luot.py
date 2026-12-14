@@ -15,7 +15,7 @@ import logging
 
 import discord
 
-from . import (bot_cong_viec, bot_forum, bot_kiem_testvsl, bot_may_phu, bot_tien_trinh, bot_verify_jira,
+from . import (bot_chia_luot, bot_cong_viec, bot_forum, bot_kiem_testvsl, bot_may_phu, bot_tien_trinh, bot_verify_jira,
                rc_firebase_app)
 from .adb_client import AdbClient
 
@@ -54,6 +54,11 @@ async def bam_dung(bot, it: discord.Interaction, c: dict) -> None:
         await _trang_thai(it, "Lượt chưa bắt đầu chạy — bấm **Huỷ** để bỏ khỏi hàng đợi.")
         return
     if await asyncio.to_thread(bot_tien_trinh.dung, serial, ly_do, job["msg_id"]):
+        # Luot dang chia cho may khac: dung ca helper (khong thi chung chay tiep toi het don vi cua minh).
+        try:
+            await asyncio.to_thread(bot_chia_luot.dung_tro_giup, bot, job["msg_id"], ly_do)
+        except Exception:                    # noqa: BLE001 - helper tu thoat khi leader nha khoa
+            log.exception("dung helper loi")
         await _trang_thai(it, f"🛑 Đang dừng lượt — {ly_do}…")
 
 

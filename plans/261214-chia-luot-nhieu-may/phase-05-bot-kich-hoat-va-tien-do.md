@@ -13,7 +13,7 @@
 - Tin gốc job: nội dung đặt lúc chạy `bot_job_check.py:157` ("📲 Đã cài… Đang chạy /rc-check…").
 
 ## Overview
-Priority P2 · pending · 5h. Bot quyết khi nào máy rảnh nhảy vào lượt, cài build, chạy helper, nhả máy khi có job, hiện tiến độ.
+Priority P2 · code xong, chờ kiểm máy thật · 5h. Bot quyết khi nào máy rảnh nhảy vào lượt, cài build, chạy helper, nhả máy khi có job, hiện tiến độ.
 
 ## Key insights
 - Helper KHÔNG nằm trong `bot.ban` (nếu có, `bam_dung` `:52` có thể bắt nhầm serial helper thay vì leader) → dict riêng
@@ -63,7 +63,7 @@ tien_do(dir) ──60s──> sửa tin gốc (dòng 🔀)
 3. Hook `worker`, `canh_may`, `bam_dung`.
 
 ## Todo
-- [ ] `co_the_lay`  - [ ] `bot_chia_luot`  - [ ] hook worker  - [ ] canh máy  - [ ] Dừng  - [ ] test
+- [x] `co_the_lay`  - [x] `bot_chia_luot`  - [x] hook worker  - [x] canh máy  - [x] Dừng  - [x] test
 
 ## Success criteria
 Test xanh; chạy bot thật 2 máy, 1 job: tin gốc hiện `🔀 Chia lượt: 2 máy …` tăng dần; job thứ 2 vào giữa lượt → helper nhả

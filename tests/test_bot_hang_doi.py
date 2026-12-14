@@ -123,3 +123,14 @@ def test_bot_chet_giua_job_thi_khoi_dong_lai_danh_dau_chay_tiep(tmp_path):
     q = h.HangDoi(p)
     assert q.jobs[0]["chay_tiep_tu"] == 123.0
     assert "chay_tiep_tu" not in q.jobs[1] and "chay_tiep_tu" not in q.jobs[2]
+
+
+def test_co_the_lay_khong_danh_dau_va_xet_luat_cung_package(tmp_path):
+    q = h.HangDoi(tmp_path / "q.json")
+    q.them(job(1))
+    q.them(job(2, "pkg.a", "2.0.0 (2)"))          # cung app voi job 1
+    assert q.co_the_lay() and q.co_the_lay()      # hoi nhieu lan khong an job
+    assert q.lay()["msg_id"] == 1
+    assert q.co_cho() is True                     # job 2 con cho ...
+    assert q.co_the_lay() is False                # ... nhung lay() se tra None vi cung package dang chay
+    assert q.lay() is None

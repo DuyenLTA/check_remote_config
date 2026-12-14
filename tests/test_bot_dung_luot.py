@@ -243,3 +243,14 @@ def test_khong_don_testvsl_khi_luot_khac_cung_app_dang_chay(tmp_path, monkeypatc
     job = {**bot.q.jobs[0], "ma": "AIP920", "ten": "", "pha": bd.PHA_RC}
     asyncio.run(bd.sau_khi_dung(bot, job, "S1", "Pixel", "x"))
     assert "lượt khác của cùng app" in bot.msg.edits[-1]["content"]
+
+
+def test_bam_dung_dung_ca_helper_cua_luot_chia(tmp_path, monkeypatch):
+    goi = []
+    monkeypatch.setattr(bd.bot_tien_trinh, "dung", lambda serial, ly_do, chu: goi.append((serial, chu)) or True)
+    bot = _bot(tmp_path)
+    bot.q.them({"msg_id": 9, "package": "a", "version": "1"})
+    bot.ban["S1"] = 9
+    bot.tro_giup = {"H1": 9, "H2": 5}            # H2 giup luot khac: khong dung
+    asyncio.run(bd.bam_dung(bot, _It(), {"msg_id": 9}))
+    assert goi == [("S1", 9), ("H1", 9)]

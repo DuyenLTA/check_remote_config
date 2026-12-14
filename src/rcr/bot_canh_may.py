@@ -48,7 +48,7 @@ async def kiem(bot, san: set[str]) -> None:
     canh = getattr(bot, "canh_may", None)
     if canh is None:
         canh = bot.canh_may = CanhMay()
-    for serial, msg_id, phut in canh.qua_han(dict(bot.ban), san):
+    for serial, msg_id, phut in canh.qua_han(dict(bot.ban) | dict(getattr(bot, "tro_giup", {})), san):
         log.warning("may %s mat ket noi adb %d phut: dung luot %s", serial, phut, msg_id)
         await asyncio.to_thread(bot_tien_trinh.dung, serial,
                                 f"máy `{serial}` mất kết nối adb (rút cáp / offline / unauthorized) {phut} phút, "

@@ -37,7 +37,7 @@ import discord
 from discord import app_commands
 
 from . import firebase_dang_nhap
-from . import (audit_tom_tat, bot_bat_tin_lo, bot_canh_may, bot_chay_claude, bot_cho_publish, bot_cong_viec, bot_don_forum_chu_nhat, bot_don_forum_theo_plan,  # noqa: F401 - test thay
+from . import (audit_tom_tat, bot_bat_tin_lo, bot_canh_may, bot_chia_luot, bot_chay_claude, bot_cho_publish, bot_cong_viec, bot_don_forum_chu_nhat, bot_don_forum_theo_plan,  # noqa: F401 - test thay
                bot_dung_luot, bot_forum, bot_gui_lai, bot_hang_doi, bot_hoi_dap, bot_hop_thu_bug, bot_jira_rest, bot_job_check, bot_job_verify,
                bot_kenh_project, bot_keo_sprint, bot_lenh_slash, bot_log_jira, bot_may_phu, bot_nhan_build,
                bot_nut_bam, bot_report_may_phu, bot_tien_trinh)
@@ -79,6 +79,7 @@ class BuildBot(discord.Client):
         self.may_san: set[str] = set()                   # may phu: serial dang cam, ready
         self.q = bot_hang_doi.HangDoi(OUT / ("bot-hang-doi-may-phu.json" if self.la_phu else "bot-hang-doi.json"))
         self.ban: dict[str, int] = {}   # serial -> msg_id job dang chay tren may do
+        self.tro_giup: dict[str, int] = {}   # may ranh dang giup luot khac (chia luot): serial -> msg_id luot cua leader
         self.reviewer = env("DISCORD_JIRA_REVIEWER")
         self.dang_log: set[int] = set()  # msg_id dang log Jira -> bam Log Jira hai lan khong tao trung
         # Verify bug Reviewing goi Jira REST thang; thieu token -> tinh nang tat, luong Check giu nguyen.
@@ -243,7 +244,7 @@ class BuildBot(discord.Client):
             # Job chay xong nhung chua gui duoc ket qua truoc khi bot tat -> chi gui lai, khong can may.
             for job in self.q.lay_cho_gui():
                 asyncio.create_task(self._chay_tren(job, "", job.get("ten_may") or "?"))
-            ranh = [d for d in may if d.serial not in self.ban
+            ranh = [d for d in may if d.serial not in self.ban and d.serial not in self.tro_giup
                     and not bot_hang_doi.may_ban(bot_hang_doi.khoa_may(OUT, d.serial))]
             if ranh and self.q.co_cho() and not await asyncio.to_thread(firebase_dang_nhap.con_han):
                 # CLI het han: nhan job la case doi config BLOCKED hang loat (dem 16/11/2026: 7 case) -> giu job
@@ -265,6 +266,13 @@ class BuildBot(discord.Client):
                     break
                 self.ban[d.serial] = job["msg_id"]
                 asyncio.create_task(self._chay_tren(job, d.serial, bot_cong_viec.ten_may(d.serial, d.model)))
+            if bot_chia_luot.bat():          # co tat: khong goi gi, bot chay y nhu cu
+                try:
+                    await bot_chia_luot.nha_khi_co_job(self)
+                    await bot_chia_luot.moi_tro_giup(self, [d.serial for d in ranh if d.serial not in self.ban])
+                    await bot_chia_luot.cap_nhat_tien_do(self)
+                except Exception:            # noqa: BLE001 - chia luot loi khong chan chia job
+                    log.exception("chia luot loi")
             if self.dieu_phoi:
                 try:
                     kenh_dp = await self._kenh_dieu_phoi()
