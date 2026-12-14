@@ -97,10 +97,11 @@ def test_build_bao_thu_7_thuoc_tab_tuan_do_khong_lan_tuan_khac(tmp_path, monkeyp
     assert plan_tuan.yeu_cau(f, "AIP893", dt.date(2026, 12, 14)) is None
 
 
-def test_build_bao_cuoi_tuan_khong_co_trong_plan_van_nhan(tmp_path, monkeypatch):
+def test_build_bao_cuoi_tuan_sai_version_thi_bo(tmp_path, monkeypatch):
+    """User chot 14/12/2026: thu 7 / CN van so voi plan tuan do - dung version moi nhan, sai thi bo."""
     f = _plan(tmp_path, [1, "VSL", "Android", "AIP872", "2.0.0", "- Apply IAA", 1, "", ""])
     monkeypatch.setenv(plan_tuan.ENV, "x")
     monkeypatch.setattr(plan_tuan, "tai", lambda link, out: f)
-    for ngay in (dt.date(2026, 12, 12), dt.date(2026, 12, 13)):     # thu 7, CN
-        tin = plan_tuan.ap_plan(build_ma_app.tach("AIP872 v1.9.1 (18)"), "out", ngay)
-        assert "ngoai_plan" not in tin and "chưa có dòng" in tin["plan_thieu"]
+    for ngay in (dt.date(2026, 12, 12), dt.date(2026, 12, 13)):
+        assert plan_tuan.ap_plan(build_ma_app.tach("AIP872 v1.9.1 (18)"), "out", ngay)["ngoai_plan"] is True
+        assert "ngoai_plan" not in plan_tuan.ap_plan(build_ma_app.tach("AIP872 v2.0.0 (19)"), "out", ngay)

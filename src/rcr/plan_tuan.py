@@ -238,10 +238,8 @@ def ap_plan(tin: dict, out_dir, ngay: dt.date | None = None) -> dict:
     viec = viec_theo_version(yc or {}, str(tin.get("version") or ""))
     if viec is None:
         # Doc duoc plan ma khong co dong build nay -> `ngoai_plan`: build dev bao o kenh project bi bot bo qua
-        # (user chot 14/12/2026: khong co trong plan thi khong mo bai Forum / khong bao; tru build bao thu 7 / CN).
-        thieu = {**tin, "plan_thieu": f"plan tuần chưa có dòng {tin.get('ma')} {tin.get('version')}"}
-        # Build bao thu 7 / CN van nhan nhu cu (user chot 14/12/2026), chi thu 2 -> thu 6 moi bo build ngoai plan.
-        return thieu if (ngay or dt.date.today()).weekday() >= 5 else {**thieu, "ngoai_plan": True}
+        # (user chot 14/12/2026: khong co trong plan thi khong mo bai Forum / khong bao).
+        return {**tin, "plan_thieu": f"plan tuần chưa có dòng {tin.get('ma')} {tin.get('version')}", "ngoai_plan": True}
     return {**tin, **viec}
 
 
