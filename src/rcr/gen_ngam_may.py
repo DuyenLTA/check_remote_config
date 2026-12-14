@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import asyncio
 import re
+import shlex
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -331,21 +332,41 @@ def co_ad(dong: list[str], package: str) -> bool:
     return any(AD_RE.search(a) for _, a in mo_man(dong, package))
 
 
+_COT_MEDIASTORE = ("_display_name", "mime_type", "relative_path", "date_added")
+_TACH_COT_RE = re.compile(r", (?=(?:" + "|".join(_COT_MEDIASTORE) + r")=)")
+
+
+def doc_hang_mediastore(dong: str) -> dict[str, str]:
+    """Mot dong `content query` ("Row: 0 _display_name=a,b.jpg, mime_type=..."): tach theo TEN COT da biet chu khong
+    theo dau phay - ten file do app dat co the chua dau phay (`[^,]+` cat cut ten)."""
+    dong = re.sub(r"^\s*Row:\s*\d+\s+", "", dong.strip())
+    ra: dict[str, str] = {}
+    for phan in _TACH_COT_RE.split(dong):
+        ten, _, gia_tri = phan.partition("=")
+        if ten in _COT_MEDIASTORE:
+            ra[ten] = gia_tri
+    return ra
+
+
+def dk_ten_mediastore(ten: str) -> str:
+    """Menh de WHERE theo ten file, da escape cho SQL (' -> '') roi quote cho shell tren may."""
+    return shlex.quote("_display_name='" + ten.replace("'", "''") + "'")
+
+
 async def tep_moi(client, serial: str, thu_muc: str, tu_giay: int) -> list[dict]:
     """File MediaStore moi trong `thu_muc` tu `tu_giay`: [{ten, mime, bang}] - bang "images"/"video"."""
     ra = []
     for bang in ("images", "video"):
         out, _, _ = await client.shell(
             serial, "content", "query", "--uri", f"content://media/external/{bang}/media", "--projection",
-            "_display_name:mime_type:relative_path:date_added", "--where", f"\"date_added>={tu_giay}\"")
+            "_display_name:mime_type:relative_path:date_added", "--where", shlex.quote(f"date_added>={int(tu_giay)}"))
         for d in (out or "").splitlines():
             if thu_muc in d:
-                ten = re.search(r"_display_name=([^,]+)", d)
-                mime = re.search(r"mime_type=([^,]+)", d)
-                rel = re.search(r"relative_path=([^,]+)", d)
-                tep = {"ten": ten.group(1) if ten else "", "mime": mime.group(1) if mime else "", "bang": bang}
+                cot = doc_hang_mediastore(d)
+                ten, rel = cot.get("_display_name", ""), cot.get("relative_path", "")
+                tep = {"ten": ten, "mime": cot.get("mime_type", ""), "bang": bang}
                 if ten and rel:
-                    tep["duong"] = f"/sdcard/{rel.group(1)}{ten.group(1)}"
+                    tep["duong"] = f"/sdcard/{rel}{ten}"
                     tep["noi_dung"] = await loai_noi_dung(client, serial, tep["duong"])
                 ra.append(tep)
     return ra
@@ -364,8 +385,8 @@ async def xoa_da_luu(client, serial: str, log=None) -> int:
             continue
         try:
             await client.shell(serial, "content", "delete", "--uri", f"content://media/external/{t['bang']}/media",
-                               "--where", f"\"_display_name='{t['ten']}'\"")
-            await client.shell(serial, "rm", "-f", f"'{t['duong']}'")
+                               "--where", dk_ten_mediastore(t["ten"]))
+            await client.shell(serial, "rm", "-f", shlex.quote(t["duong"]))
             so += 1
         except Exception as e:  # noqa: BLE001 - don may khong duoc thi khong lam hong luot
             if log:
@@ -380,7 +401,7 @@ async def loai_noi_dung(client, serial: str, duong_dan: str) -> str:
     """Loai file theo byte dau (khong theo duoi / mime MediaStore): 'mp4' / 'jpeg' / 'png' / ''.
     AIP892 16/11/2026: video luu ra BeautyGenie_x.jpg, MediaStore ghi image/jpeg nhung noi dung la MP4 -> Thu vien
     hien anh tinh, bam vao khong phat duoc."""
-    out, _, _ = await client.shell(serial, "head", "-c", "12", f"'{duong_dan}'", "|", "od", "-An", "-tx1")
+    out, _, _ = await client.shell(serial, "head", "-c", "12", shlex.quote(duong_dan), "|", "od", "-An", "-tx1")
     b = "".join((out or "").split())
     if b[8:16] == "66747970":          # "ftyp" o byte 4-7: ISO Media (MP4 / MOV)
         return "mp4"

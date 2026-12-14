@@ -22,6 +22,7 @@ import hashlib
 import json
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -103,7 +104,7 @@ class GhiLog:
 
 
 async def _moc(client, serial: str, text: str) -> None:
-    await client.shell(serial, "log", "-t", MARK_TAG, f"'{text}'")
+    await client.shell(serial, "log", "-t", MARK_TAG, shlex.quote(text))
 
 
 async def _moi(client, serial: str, package: str) -> None:
