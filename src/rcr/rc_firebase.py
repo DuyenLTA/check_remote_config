@@ -172,6 +172,10 @@ def _bo_dieu_kien(t: dict, dk: str) -> dict:
                 ps[k].pop("conditionalValues", None)
                 if _tool_tao(ps[k]) and ps is t.get("parameters"):
                     del ps[k]
+    # Template chi co parameterGroups (khong co `parameters` ngoai cung): `gan` tao `parameters: {}` de chua key moi,
+    # xoa key tool tao xong con dict rong - coi nhu khong co, khong thi chot chan bao nham "sua ngoai testvsl".
+    if t.get("parameters") == {}:
+        del t["parameters"]
     return t
 
 

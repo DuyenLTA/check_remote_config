@@ -102,6 +102,17 @@ def test_chot_chan_chi_cho_sua_gia_tri_cua_testvsl():
             f.chi_doi_dieu_kien(cu, moi)
 
 
+def test_template_chi_co_nhom_them_key_moi_khong_bi_chan_nham():
+    # Template that cua AIP886: moi key nam trong parameterGroups, khong co `parameters` ngoai cung.
+    cu = _t()
+    del cu["parameters"]
+    f.chi_doi_dieu_kien(cu, f.gan(copy.deepcopy(cu), {"show_101": "false", "enable_question_screen": "true"}))
+    moi = f.gan(copy.deepcopy(cu), {"key_moi": "1"})
+    moi["parameters"]["key_moi"]["defaultValue"] = {"value": "1"}
+    with pytest.raises(RcError, match="ngoài điều kiện"):
+        f.chi_doi_dieu_kien(cu, moi)
+
+
 def _http(code):
     import io
     import urllib.error
