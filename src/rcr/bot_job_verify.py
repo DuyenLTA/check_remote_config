@@ -20,7 +20,7 @@ from . import (bot_chay_claude, bot_cong_viec, bot_dung_luot, bot_forum, bot_jir
 from . import bot_jira_rest as jira
 from . import bot_tin_goc as tin_goc
 from . import bot_verify_jira as v
-from . import bot_hop_thu_bug, plan_tuan_fixing, verify_anh_huong
+from . import bot_hop_thu_bug, plan_tuan_fixing, tin_hieu_luot, verify_anh_huong
 
 log = logging.getLogger("rcr-bot")
 TRUONG_BUILD = ("ma", "ten", "version", "package", "loai_ban", "link_tin")
@@ -249,6 +249,7 @@ async def _bao_ket_qua(bot, job: dict, vm, out: Path) -> None:
                      "attachments": [discord.File(str(f), f.name)] if f else []}
     await vm.edit(**noi_dung)
     bot.q.cap_nhat(job, da_bao=True)
+    await tin_hieu_luot.ghi_xong_luot(bot, job, out, verify=True)   # sau da_bao: loi file khong chan ping / menu bug
     if not job.get("da_ping"):
         await tin_goc.ping_xong(bot, vm, f"🔔 Verify **{job['ma']}** `{job['version']}` xong (xem tin gốc).")
         bot.q.cap_nhat(job, da_ping=True)

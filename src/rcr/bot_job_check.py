@@ -17,7 +17,7 @@ import discord
 from . import (audit_tom_tat, bot_chay_claude, bot_cong_viec, bot_dung_luot, bot_forum, bot_hop_thu_bug,
                bot_kiem_testvsl, build_ma_app, plan_tuan, usage_log)
 from . import bot_bug_tu_file_luot
-from . import bot_khoa_tin_goc
+from . import bot_khoa_tin_goc, tin_hieu_luot
 from . import bot_tin_goc as tin_goc
 from .bot_giao_dien import XAM, XANH, nut
 
@@ -166,6 +166,7 @@ async def bao_ket_qua(bot, job: dict, qa, out: Path) -> None:
         except Exception:                # noqa: BLE001 - ghi log hong khong duoc chan menu bug / ping
             log.exception("ghi usage-log bot loi")
         bot.q.cap_nhat(job, da_log=True)
+    await tin_hieu_luot.ghi_xong_luot(bot, job, out)      # sau da_bao/da_log: loi file khong chan menu bug
     if kq.get("bugs") and not job.get("da_bao_bug"):
         # Luu vao tin cua build: bot khoi dong lai van tick / log tiep duoc.
         # link_report la duong dan file chi khi file do thuc su duoc dinh kem (tin_bug ghi "đính kèm")

@@ -17,7 +17,7 @@ from . import bot_cong_viec, bot_dung_luot, bot_hop_thu_bug, bot_job_verify, bot
 from . import bot_jira_rest as jira_rest
 from . import bot_tin_goc as tin_goc
 from . import bot_jira_dinh_kem, bot_verify_jira
-from . import bot_hoi_dap, bot_testvsl, build_ma_app, plan_tuan_fixing
+from . import bot_hoi_dap, bot_testvsl, build_ma_app, plan_tuan_fixing, tin_hieu_luot
 from .bot_giao_dien import MENU_TOI_DA, NUT_HOI, NUT_HUY, XAM, nut
 
 log = logging.getLogger("rcr-bot")
@@ -172,6 +172,7 @@ async def review_bug(bot, it: discord.Interaction, hanh_dong: str, c: dict, repo
     if hanh_dong == "khongbug":
         c["jira"] = {"issues": [], "loi": ""}
         bot.q.nho_tin(c)
+        tin_hieu_luot.ghi_an_toan(out, tin_hieu_luot.dong_menu, c, [], "khong_bug")
         await it.response.edit_message(embeds=_embeds_bug(it, bugs, None, c,
                                                           f"Không log — {it.user.mention} xác nhận không có bug thật."),
                                        view=bot_hop_thu_bug.view_menu_bug(c, None))
@@ -223,6 +224,7 @@ async def review_bug(bot, it: discord.Interaction, hanh_dong: str, c: dict, repo
             log.warning("dinh kem anh vao bug loi: %s", exc)
     c["jira"] = kq
     bot.q.nho_tin(c)
+    tin_hieu_luot.ghi_an_toan(out, tin_hieu_luot.dong_menu, c, chon, "log")
     tin_dev = bot_cong_viec.tin_bao_dev(c, kq, [bugs[i] for i in chon])
     keys = [i["key"] for i in kq.get("issues") or [] if i.get("key")]
     kenh_dev = await bot._bao_dev(c, tin_dev, it.message, keys) if tin_dev else None

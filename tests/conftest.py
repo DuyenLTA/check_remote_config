@@ -342,3 +342,17 @@ def _usage_log_khong_ghi_vao_out_that(tmp_path, monkeypatch):
         return goc(job, kq, out_dir, *a, **k)
 
     monkeypatch.setattr(usage_log, "ghi_luot_bot", ghi)
+
+
+@pytest.fixture(autouse=True)
+def _tin_hieu_luot_khong_ghi_vao_out_that(tmp_path, monkeypatch):
+    """Test chay luong bot voi out = out/ that: so tin hieu luot khong duoc nhan dong gia vao file that."""
+    from rcr import tin_hieu_luot
+
+    that = (pathlib.Path(__file__).resolve().parents[1] / "out").resolve()
+    goc = tin_hieu_luot.ghi
+
+    def ghi(out, dong):
+        return goc(tmp_path if pathlib.Path(out).resolve() == that else out, dong)
+
+    monkeypatch.setattr(tin_hieu_luot, "ghi", ghi)

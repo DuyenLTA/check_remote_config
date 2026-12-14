@@ -44,7 +44,8 @@ def tim_tin(tin: dict[str, dict], package: str, version: str = "") -> dict | Non
 
 def gan_bug(c: dict, bugs: list[dict], link: str) -> dict:
     """Tin build + bug cho QA review; reset lua chon / ket qua Jira cu (giong bot_job_check)."""
-    return {**c, "bugs": bugs, "bug_chon": [], "link_report": link, "jira": None}
+    # luc_menu: moc mo menu, de do menu bi quen bao lau chua duyet
+    return {**c, "bugs": bugs, "bug_chon": [], "link_report": link, "jira": None, "luc_menu": time.time()}
 
 
 async def dang_menu(bot, qa, c: dict) -> None:

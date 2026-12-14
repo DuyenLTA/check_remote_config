@@ -33,6 +33,9 @@ def _file_luot(out: Path, package: str, tu_luc: float) -> list[Path]:
     return sorted(ds, key=lambda f: f.stat().st_mtime)
 
 
+file_luot = _file_luot          # ten cong khai cho module khac (so tin hieu luot)
+
+
 def _bug(r: dict) -> dict:
     sai = [ln for ln in r.get("lines") or [] if ln.get("v") == "FAIL"]
     buoc = [str(s.get("s") or "") for s in r.get("steps") or [] if s.get("k") not in BUOC_BO and s.get("s")]

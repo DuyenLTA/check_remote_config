@@ -94,6 +94,8 @@ def cham(record: dict, dong: list[int], ket: str, ly_do: str, ai: str = "Claude"
         # che mat FAIL that.
         record = {**record, "precondition_thieu": [*(record.get("precondition_thieu") or []),
                                                    " ".join(ly_do.split())]}
+    # v_truoc: verdict cua tool truoc khi bi chinh tay ghi de - de sau biet tool doan sai dong nao
+    truoc = {n: lines[n - 1].get("v") for n in dong}
     for n in dong:
         lines[n - 1].update(v=ket, r=f"{ai} chấm tay: {' '.join(ly_do.split())}")
     ke = [l["v"] for l in lines if l.get("scope") != "po"]
@@ -104,7 +106,8 @@ def cham(record: dict, dong: list[int], ket: str, ly_do: str, ai: str = "Claude"
     cu_anh.update({a["ten"]: a for a in anh if a.get("src")})
     return {**record, "lines": lines, "verdict": verdict, "anh_tay": list(cu_anh.values()),
             "pending": sum(1 for l in lines if l["v"] not in (PASS, FAIL, KHONG_AP_DUNG) and l.get("scope") != "po"),
-            "cham_tay": cu + [{"dong": n, "v": ket, "ly_do": ly_do.strip(), "ai": ai, "luc": ngay} for n in dong]}
+            "cham_tay": cu + [{"dong": n, "v_truoc": truoc[n], "v": ket, "ly_do": ly_do.strip(), "ai": ai, "luc": ngay}
+                              for n in dong]}
 
 
 def _chuan(s) -> str:
