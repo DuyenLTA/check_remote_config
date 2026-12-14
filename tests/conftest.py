@@ -16,6 +16,8 @@ import pytest
 def _khong_ghi_plan_tuan_that(monkeypatch):
     """May dev co RC_PLAN_TUAN_SHEET: test luong test pass khong duoc tai / ghi sheet plan that (plan_tuan_ghi)."""
     monkeypatch.setenv("RC_PLAN_TUAN_GHI", "0")
+    # Test can plan thi tu setenv + gia `plan_tuan.tai`; khong de luong nhan build tai sheet plan that cua may.
+    monkeypatch.delenv("RC_PLAN_TUAN_SHEET", raising=False)
 
 
 PKG = "com.ai.videogenerator.photocreator.aiart"

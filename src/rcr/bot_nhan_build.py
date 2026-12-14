@@ -54,6 +54,11 @@ async def nhan_tin_build(bot, m: discord.Message, out: Path) -> None:
         tin["ban_fix"] = build_ma_app.la_ban_fix(chu)
         # Build can test gi lay theo plan tuan (dong cua dung version), chu trong tin build chi de nhan ma + version.
         tin = await asyncio.to_thread(plan_tuan.ap_plan, tin, out)
+        # Build khong co dong trong plan tuan -> im lang, khong mo bai Forum, khong hoi Check / verify (user chot
+        # 14/12/2026: "co trong plan dau ma cu bao"). QA tu gui build o qa-auto hoac go /check thi van chay.
+        if tin.get("ngoai_plan") and not o_kenh_build:
+            log.info("build ngoai plan tuan, bo qua: %s %s (%s)", tin["ma"], tin["version"], m.jump_url)
+            return
     if tin is None:
         # Tin sai mau (chat nhac ma app, webhook khac) -> im lang: bao "khong doc duoc" cho moi tin nhu vay lam on
         # qa-auto (user chot 23/11/2026). Chi bao khi tin DUNG mau dev bao build ma khong doc ra ma app + version.

@@ -78,3 +78,10 @@ def test_tin_hoi_ghi_nguon_plan():
     t = bot_cong_viec.tin_hoi(c)
     assert "next-gen" not in t and "Theo plan tuần: - Apply SDK 3.7.2" in t
     assert "tạm theo chữ trong tin build" in bot_cong_viec.tin_hoi({**c, "theo_plan": "", "plan_thieu": "plan x"})
+
+
+def test_plan_doc_duoc_ma_khong_co_dong_thi_danh_dau_ngoai_plan(tmp_path, monkeypatch):
+    f = _plan(tmp_path, [1, "VSL", "Android", "AIP882", "4.5.0", "- Apply SDK 3.6.2", 1, "", ""])
+    assert _ap(monkeypatch, f, build_ma_app.tach("AIP882 v4.6.0 (43) apply sdk 3.7.2"))["ngoai_plan"] is True
+    monkeypatch.delenv(plan_tuan.ENV)
+    assert "ngoai_plan" not in plan_tuan.ap_plan(build_ma_app.tach("AIP882 v4.6.0 (43)"), "out", NGAY)

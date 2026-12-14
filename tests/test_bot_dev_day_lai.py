@@ -255,3 +255,22 @@ def test_day_lai_ban_fix_cung_version_thi_plan_fixing_ve_san_build(monkeypatch):
     bot, _, _ = _bot(_cu())
     asyncio.run(nb.nhan_tin_build(bot, _tin("https://discord.com/x/moi"), None))
     assert san == ["3.9.0 (32)"]
+
+
+def test_build_ngoai_plan_tuan_o_kenh_project_thi_im(monkeypatch):
+    """14/12/2026: build khong co dong trong plan tuan -> khong mo bai Forum, khong hoi Check, khong verify."""
+    hoi, moi = _gia_lap(monkeypatch)
+    monkeypatch.setattr(nb.plan_tuan, "ap_plan", lambda tin, out: {**tin, "plan_thieu": "x", "ngoai_plan": True})
+    bot, goi, kenh = _bot({})
+    asyncio.run(nb.nhan_tin_build(bot, _tin("https://discord.com/x/moi"), None))
+    assert moi == [] and hoi == [] and goi["verify"] == [] and kenh.sent == []
+
+
+def test_build_ngoai_plan_qa_gui_o_qa_auto_van_hoi(monkeypatch):
+    hoi, moi = _gia_lap(monkeypatch)
+    monkeypatch.setattr(nb.plan_tuan, "ap_plan", lambda tin, out: {**tin, "plan_thieu": "x", "ngoai_plan": True})
+    bot, goi, _ = _bot({})
+    m = _tin("https://discord.com/x/qa", chu="AIP922 v3.9.0 (32) apply sdk 3.7.1")
+    m.channel = SimpleNamespace(id=1, name="qa-auto")
+    asyncio.run(nb.nhan_tin_build(bot, m, None))
+    assert moi == ["https://discord.com/x/qa"]
