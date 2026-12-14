@@ -136,7 +136,8 @@ def _pass(monkeypatch, tt, plan_dong):
     monkeypatch.setattr(b.bot_cong_viec, "package_cua", lambda _m, _o: "com.x")
     monkeypatch.setattr(b.tv, "tim_app", lambda _p: {"project": "proj", "app_id": "1:1"})
     monkeypatch.setattr(b.tv, "trang_thai", lambda _p: tt)
-    monkeypatch.setattr(b.tv, "xoa", lambda _p: "Đã xoá `testvsl`.")
+    monkeypatch.setattr(b.tv, "xoa", lambda _p, _dk=None, _version="": "Đã xoá `testvsl`.")
+    monkeypatch.setattr("rcr.rc_chan_khi_chia_luot._luot_song_cua", lambda _p: "")
     q = SimpleNamespace(jobs=[], bao_lan_dau=lambda _k: True, nho_tin=lambda _c: None, _dang_test=lambda _j: False)
     m = SimpleNamespace(id=5, content="AIP919 2.1.0 (14) test pass https://confluence.apero.vn/x/AIP919+Rollout", jump_url="https://discord/x")
     assert asyncio.run(b.nhan_tin_pass(SimpleNamespace(kenh_forum=0, q=q), m, "AIP919", b.OUT))
@@ -144,7 +145,7 @@ def _pass(monkeypatch, tt, plan_dong):
 
 
 def test_pass_co_testvsl_thi_mot_tin_gom_ca_plan(monkeypatch):
-    tt = {"co": True, "bieu_thuc": "v", "so_key": 0, "nguoi_tao": "bot@x", "cua_toi": True}
+    tt = {"co": True, "bieu_thuc": "v", "versions": ["2.1.0"], "so_key": 0, "nguoi_tao": "bot@x", "cua_toi": True}
     gui = _pass(monkeypatch, tt, "📋 Plan tuần … Released")
     assert len(gui) == 1 and "đã tự xoá" in gui[0] and "Plan tuần" in gui[0]
 
