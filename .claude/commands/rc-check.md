@@ -95,7 +95,7 @@ Cần biết APK là bản nào trước khi cài: `aapt dump badging <file.apk>
   `<bin>/rcr-notify --kind stop --title "Nhiều máy, cần chọn" --line "<danh sách serial>" --action "Chọn serial máy cần chạy"`
 - máy `unauthorized` không tính
 - có `--serial` (bot luôn truyền) → **mọi** lệnh `rcr-check` / `rcr-sdk-check` / `rcr-cai-build` / `adb` trong lượt đều
-  kèm đúng serial đó. Bot chạy song song nhiều máy: sót một lệnh là đụng máy của lượt khác.
+  kèm đúng serial đó. Bot chạy song song nhiều máy: sót một lệnh là đụng máy của lượt khác. Lượt chia nhiều máy (`--tro-giup`, `RCR_CHIA_LUOT`): đọc `docs/rc-check/chia-luot-nhieu-may.md`.
 
 **Máy phải mở khoá** (khoá thì không mở được activity, nhìn y hệt app hỏng):
 `<bin>/rcr-notify --kind stop --title "Máy đang khoá màn hình" --line "<serial>" --action "Mở khoá máy rồi chạy lại"`
