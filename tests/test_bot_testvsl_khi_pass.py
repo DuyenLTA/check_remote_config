@@ -50,10 +50,10 @@ def test_forum_tat_thi_khong_xoa():
     assert asyncio.run(b.don_bai_forum(bot, "AIP944")) == 0
 
 
-TT_BOT = {"co": True, "bieu_thuc": "app.version in ['1.5.0']", "so_key": 0, "nguoi_tao": "bot@x", "cua_toi": True}
+TT_BOT = {"co": True, "bieu_thuc": "app.version in ['1.5.0']", "versions": ["1.5.0"], "so_key": 0, "nguoi_tao": "bot@x", "cua_toi": True}
 
 
-def _chay_pass(monkeypatch, tt, xoa=None, dang_test=False):
+def _chay_pass(monkeypatch, tt, xoa=None, dang_test=False, luot_song=""):
     """Gia lap QA bao 'test pass' o kenh project; tra (tin gui vao kenh, tin da luu, so lan goi xoa, view gan nut)."""
     gui, nho, xoa_goi, view = [], [], [], []
     tin = SimpleNamespace(id=77, edit=AsyncMock(side_effect=lambda view: view_ghi(view)))
@@ -75,7 +75,8 @@ def _chay_pass(monkeypatch, tt, xoa=None, dang_test=False):
     monkeypatch.setattr(b.bot_cong_viec, "package_cua", lambda _ma, _out: "com.x")
     monkeypatch.setattr(b.tv, "tim_app", lambda _p: {"project": "proj", "app_id": "1:1"})
     monkeypatch.setattr(b.tv, "trang_thai", lambda _p: tt)
-    monkeypatch.setattr(b.tv, "xoa", xoa_fn)
+    monkeypatch.setattr(b.tv, "xoa", lambda project, dk=b.tv.DIEU_KIEN, version="": xoa_fn(project))
+    monkeypatch.setattr("rcr.rc_chan_khi_chia_luot._luot_song_cua", lambda _p: luot_song)
     jobs = [{"package": "com.x"}] if dang_test else []
     q = SimpleNamespace(jobs=jobs, bao_lan_dau=lambda _k: True, nho_tin=nho.append,
                         _dang_test=lambda j: dang_test)
@@ -97,6 +98,21 @@ def test_dang_co_luot_chay_thi_khong_xoa_ma_kem_nut(monkeypatch):
     assert xoa_goi == []
     assert "chưa tự xoá được" in gui[0] and "đang có lượt chạy" in gui[0]
     assert nho and len(view) == 1
+
+
+def test_condition_dang_tro_version_khac_thi_khong_xoa(monkeypatch):
+    gui, nho, xoa_goi, view = _chay_pass(monkeypatch, {**TT_BOT, "versions": ["1.6.0"]})
+    assert xoa_goi == [] and "chưa tự xoá được" in gui[0] and "1.6.0" in gui[0]
+
+
+def test_con_key_dang_gan_thi_khong_xoa(monkeypatch):
+    gui, nho, xoa_goi, view = _chay_pass(monkeypatch, {**TT_BOT, "so_key": 2})
+    assert xoa_goi == [] and "2 key" in gui[0]
+
+
+def test_con_luot_chia_song_thi_khong_xoa(monkeypatch):
+    gui, nho, xoa_goi, view = _chay_pass(monkeypatch, TT_BOT, luot_song="20261214-x")
+    assert xoa_goi == [] and "20261214-x" in gui[0]
 
 
 def test_xoa_loi_thi_bao_ly_do_kem_nut_thu_lai(monkeypatch):

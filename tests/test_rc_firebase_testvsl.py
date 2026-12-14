@@ -69,15 +69,38 @@ def test_tao_dung_version_dung_thu_1_khong_dong_dieu_kien_khac(fb):
     assert len(fb.put) == 1
 
 
-def test_xoa_condition_minh_tao_kem_gia_tri_gan_theo_no(fb):
+def test_xoa_condition_minh_tao_kem_gia_tri_gan_theo_no(fb, monkeypatch):
+    monkeypatch.setattr("rcr.rc_chan_khi_chia_luot._luot_song_cua", lambda _p: "")
     tv.tao("p", APP, "1.1.0 (3)")
-    t = copy.deepcopy(fb.versions[fb.moi_nhat][0])
-    fb.them(rc.gan(t, {"enable_resume": "false", "key_tam": "1"}), TOI)   # luot test gan gia tri
     assert tv.trang_thai("p")["cua_toi"] is True
     assert "Đã xoá" in tv.xoa("p")
     t = fb.versions[fb.moi_nhat][0]
     assert _cac_dk(fb) == ["language Chinese"]
-    assert t["parameters"] == fb.versions[1][0]["parameters"]            # gia tri testvsl + key tool tao da go
+    assert t["parameters"] == fb.versions[1][0]["parameters"]            # condition testvsl da go, template ve nhu cu
+
+
+def test_xoa_tu_choi_khi_condition_tro_version_khac(fb, monkeypatch):
+    monkeypatch.setattr("rcr.rc_chan_khi_chia_luot._luot_song_cua", lambda _p: "")
+    tv.tao("p", APP, "1.1.0 (3)")
+    with pytest.raises(RcError, match="không phải 2.0.0"):
+        tv.xoa("p", version="2.0.0 (9)")
+    assert "Đã xoá" in tv.xoa("p", version="1.1.0 (3)")
+
+
+def test_xoa_tu_choi_khi_con_key_gan(fb, monkeypatch):
+    monkeypatch.setattr("rcr.rc_chan_khi_chia_luot._luot_song_cua", lambda _p: "")
+    tv.tao("p", APP, "1.1.0 (3)")
+    t = copy.deepcopy(fb.versions[fb.moi_nhat][0])
+    fb.them(rc.gan(t, {"key_tam": "1"}), TOI)
+    with pytest.raises(RcError, match="key"):
+        tv.xoa("p")
+
+
+def test_xoa_tu_choi_khi_con_luot_chia_song(fb, monkeypatch):
+    monkeypatch.setattr("rcr.rc_chan_khi_chia_luot._luot_song_cua", lambda _p: "luot-1")
+    tv.tao("p", APP, "1.1.0 (3)")
+    with pytest.raises(RcError, match="luot-1"):
+        tv.xoa("p")
 
 
 def test_khong_xoa_khong_sua_condition_nguoi_khac_tao(fb):

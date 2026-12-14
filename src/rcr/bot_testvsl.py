@@ -111,9 +111,11 @@ async def nhan_tin_pass(bot, m: discord.Message, ma_kenh: str, out: Path) -> boo
     if tt["cua_toi"]:
         if _job_dang_test(bot, pkg):
             ly_do = "đang có lượt chạy app này (đang dùng testvsl)"
+        elif ly_do := await asyncio.to_thread(tv.ly_do_chua_xoa, app["project"], tt, version):
+            pass                                     # version khac / con key / luot chia song: de QA quyet
         else:
             try:
-                kq = await asyncio.to_thread(tv.xoa, app["project"])
+                kq = await asyncio.to_thread(tv.xoa, app["project"], tv.DIEU_KIEN, version)
                 await _gui_kenh_condition(bot, tin_da_xoa(ma_kenh, version, m.jump_url, kq) + them)
                 log.info("test pass %s %s: tu xoa testvsl", ma_kenh, version)
                 return True

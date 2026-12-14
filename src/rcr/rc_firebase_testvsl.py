@@ -220,14 +220,34 @@ def tao(project: str, app_id: str, version: str | list[str], dk: str = DIEU_KIEN
     return f"Đã {'sửa' if c is not None else 'tạo'} `{dk}` = `{expr}` (thứ 1) — Remote Config version {so}."
 
 
-def xoa(project: str, dk: str = DIEU_KIEN) -> str:
-    """Xoa condition `dk` + moi gia tri gan theo no, CHI khi tai khoan bot tao. Tra cau tom tat."""
+def ly_do_chua_xoa(project: str, tt: dict, version: str = "") -> str:
+    """Ly do KHONG nen xoa condition luc nay ("" = xoa duoc): version khac version da pass (job khac dang cho / chay
+    ban moi hon), con key dang gan, hoac con luot chia nhieu may dang song cung project."""
+    from . import rc_chan_khi_chia_luot
+
+    if version and ten_version(version) not in tt.get("versions", []):
+        return (f"condition đang trỏ version {', '.join(tt.get('versions') or []) or '?'}, "
+                f"không phải {ten_version(version)} (có lượt khác đang chờ / chạy)")
+    if tt.get("so_key"):
+        return f"condition đang gán {tt['so_key']} key (có lượt đang chạy)"
+    song = rc_chan_khi_chia_luot._luot_song_cua(project)
+    if song:
+        return f"lượt chia nhiều máy `{song}` đang chạy cùng app"
+    return ""
+
+
+def xoa(project: str, dk: str = DIEU_KIEN, version: str = "") -> str:
+    """Xoa condition `dk` + moi gia tri gan theo no, CHI khi tai khoan bot tao, khong con key gan va khong co luot
+    chia dang song; co `version` thi condition phai dang dung version do. Tra cau tom tat."""
     tt = trang_thai(project, dk)
     if not tt["co"]:
         return f"Project {project} không còn condition `{dk}`."
     if not tt["cua_toi"]:
         raise RcError(f"`{dk}` của project {project} do người khác tạo"
                       f"{'' if tt['nguoi_tao'] else ' (hoặc không xác định được người tạo)'} — bot không xoá")
+    ly_do = ly_do_chua_xoa(project, tt, version)
+    if ly_do:
+        raise RcError(f"Chưa xoá `{dk}` của project {project}: {ly_do}")
 
     def sua(t: dict) -> dict:
         t = rc._bo_dieu_kien(t, dk)
