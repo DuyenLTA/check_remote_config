@@ -109,11 +109,13 @@ def _vao(project: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     fd = os.open(path, os.O_RDWR | os.O_CREAT)
     han = time.monotonic() + HAN_KHOA_S
-    while not _khoa_file(fd):
-        if time.monotonic() >= han:
-            os.close(fd)
-            raise TimeoutError(f"het {HAN_KHOA_S:g}s cho khoa RC {_st.package}")
-        time.sleep(NHIP_S)
+    from .khoa_rc_hang_cho import VeCho
+    with VeCho(OUT, _st.package) as ve:     # ai cho truoc vao truoc: may vua nha khoa khong gianh lai ngay duoc
+        while not (ve.den_luot() and _khoa_file(fd)):
+            if time.monotonic() >= han:
+                os.close(fd)
+                raise TimeoutError(f"het {HAN_KHOA_S:g}s cho khoa RC {_st.package}")
+            time.sleep(NHIP_S)
     _st.fd, _st.sau, _st.project = fd, 1, project
     try:
         _don_so_mo_coi()

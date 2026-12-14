@@ -48,5 +48,11 @@ def can_giu_rc_ca_case(chosen: dict) -> bool:
     precondition = chosen.get("precondition") or ""
     if net_ctl.tat_truoc_khi_mo(precondition, steps):
         return True
-    cac_dong = list(steps) + [d for d in re.split(r"[\r\n]+", precondition) if d.strip()]
+    # "Mo app." o DAU Action la lan mo dau (tool da mo san, buoc nay noop) - khong phai mo lai. Do 14/12/2026: TC 3.7.3
+    # moi case CFG bat dau bang "Mo app." -> ca 14 case bi giu khoa ca case, hai may chay lan luot, khong nhanh hon.
+    i = 0
+    while (i < len(steps) and act_resolver.LAUNCH_RE.search(steps[i] or "")
+           and not re.search(r"\bl(?:ại|ai)\b", steps[i] or "", re.I)):
+        i += 1
+    cac_dong = list(steps[i:]) + [d for d in re.split(r"[\r\n]+", precondition) if d.strip()]
     return any(r.search(d or "") for d in cac_dong for r in _RESUME_RES)

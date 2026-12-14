@@ -308,3 +308,39 @@ def test_tin_hieu_log_doc_logcat_theo_pid_cua_app(monkeypatch):
     assert asyncio.run(cho.tin_hieu_log(co, _bl())) is True
     assert "--pid" in co.goi[0] and "4242" in co.goi[0] and "FirstOpenSDK:V" in co.goi[0]
     assert asyncio.run(cho.tin_hieu_log(_Client("D FirstOpenSDK: Fetch firebase started\n"), _bl())) is None
+
+
+_SCRIPT_GIANH = """
+import sys, time
+from pathlib import Path
+from rcr import khoa_rc, rc_firebase
+out, log, ten, so_lan, giu = Path(sys.argv[1]), sys.argv[2], sys.argv[3], int(sys.argv[4]), float(sys.argv[5])
+khoa_rc.OUT = out
+rc_firebase.tra = lambda p, k: None
+khoa_rc.bat("com.x.y", out)
+for i in range(so_lan):
+    khoa_rc._vao("p")
+    open(log, "a").write(f"{ten} vao {time.time()}\\n")
+    time.sleep(giu)
+    khoa_rc._ra("p")
+"""
+
+
+def test_may_vua_nha_khoa_khong_gianh_lai_truoc_may_dang_cho(tmp_path):
+    kich = tmp_path / "gianh.py"
+    kich.write_text(_SCRIPT_GIANH, encoding="utf-8")
+    nhat_ky = tmp_path / "nhat-ky.txt"
+    nhat_ky.write_text("", encoding="utf-8")
+
+    def chay(ten, so_lan, giu):
+        return subprocess.Popen([sys.executable, str(kich), str(tmp_path), str(nhat_ky), ten, str(so_lan), str(giu)],
+                                env={**__import__("os").environ, "PYTHONPATH": str(SRC)})
+    a = chay("A", 15, 0.3)          # A xin lai khoa ngay sau khi nha, 15 lan lien
+    han = time.time() + 20
+    while "A vao" not in nhat_ky.read_text() and time.time() < han:
+        time.sleep(0.05)
+    b = chay("B", 1, 0.1)
+    assert a.wait(60) == 0 and b.wait(60) == 0
+    thu_tu = [ln.split()[0] for ln in nhat_ky.read_text().splitlines()]
+    # B bat dau cho khi A dang giu lan dau -> B phai vao som, khong doi A chay het 15 lan
+    assert thu_tu.index("B") <= 4, thu_tu

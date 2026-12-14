@@ -36,7 +36,8 @@ def _case(pre="", actions=(), **kw):
 def test_giu_rc_khi_an_mo_lai_kill_launch():
     assert can_giu_rc_ca_case(_case(actions=("Nhấn Home, chờ 10s", "Mở lại app")))
     assert can_giu_rc_ca_case(_case(actions=("Kill app, mở lại",)))
-    assert can_giu_rc_ca_case(_case(actions=("Mở app vào Home",)))
+    assert can_giu_rc_ca_case(_case(actions=("Quan sát LFO1", "Mở app vào Home")))   # mo app SAU buoc khac = mo lai
+    assert can_giu_rc_ca_case(_case(actions=("Mở lại app", "Ở LFO1 10 giây.")))
     assert can_giu_rc_ca_case(_case(actions=("Mở lại từ Recent",)))
     assert can_giu_rc_ca_case(_case(runtime=True))
     assert can_giu_rc_ca_case(_case(pre="Tắt mạng trước khi mở app"))
@@ -44,3 +45,9 @@ def test_giu_rc_khi_an_mo_lai_kill_launch():
 
 def test_khong_giu_rc_khi_case_thuan_quan_sat():
     assert not can_giu_rc_ca_case(_case(pre="User free", actions=("Quan sát màn LFO1",)))
+
+
+def test_mo_app_o_dau_case_la_lan_mo_dau_khong_giu_rc_ca_case():
+    # TC 3.7.3 CFG: "Mở app." roi "Ở LFO1 30 giây." - tool da mo san app, buoc dau noop
+    assert not can_giu_rc_ca_case(_case(actions=("Mở app.", "Ở LFO1 30 giây.")))
+    assert not can_giu_rc_ca_case(_case(actions=("Mở app vào Home",)))
