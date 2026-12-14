@@ -281,3 +281,30 @@ def test_cho_app_lay_rc_doc_log_hong_thi_cho_toi_tran(monkeypatch):
         raise OSError("adb")
     monkeypatch.setattr(cho, "da_request_ad", hong)
     assert asyncio.run(khoa_rc.cho_app_lay_rc(None, _bl())) == "tran"
+
+
+def test_da_ap_rc_nhan_dong_log_that_cua_sdk_firstopen():
+    assert cho.da_ap_rc("1797 25762 25880 D FirstOpenSDK: Handle remote config in 17.087242ms")
+    assert cho.da_ap_rc("12-14 15:40:01.1 D FirstOpenSDK: Fetch firebase successfully in 1.5s")
+    assert not cho.da_ap_rc("D FirstOpenSDK: Fetch firebase started")
+    assert not cho.da_ap_rc("")
+
+
+def test_tin_hieu_log_doc_logcat_theo_pid_cua_app(monkeypatch):
+    from rcr import sdk_probe
+
+    async def pid(client, serial, package):
+        return "4242"
+    monkeypatch.setattr(sdk_probe, "pid_of", pid)
+
+    class _Client:
+        def __init__(self, out):
+            self.out, self.goi = out, []
+
+        async def _run(self, *a, **k):
+            self.goi.append(a)
+            return self.out, "", 0
+    co = _Client("D FirstOpenSDK: Fetch firebase started\nD FirstOpenSDK: Handle remote config in 9ms\n")
+    assert asyncio.run(cho.tin_hieu_log(co, _bl())) is True
+    assert "--pid" in co.goi[0] and "4242" in co.goi[0] and "FirstOpenSDK:V" in co.goi[0]
+    assert asyncio.run(cho.tin_hieu_log(_Client("D FirstOpenSDK: Fetch firebase started\n"), _bl())) is None

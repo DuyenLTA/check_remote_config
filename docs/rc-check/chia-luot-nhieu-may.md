@@ -24,7 +24,9 @@ Một app có bộ TC dài thì máy test đang rảnh trên **cùng PC** nhảy
 Mọi máy cùng app đọc chung điều kiện `testvsl` trên Firebase, nên đổi RC phải xếp hàng:
 - Khoá RC theo package (`out/.rc-<pkg>.lock`): giữ từ lúc gắn key → pm clear → mở app → app đọc xong RC,
   rồi **gỡ đúng key mình gắn** và nhả khoá. Phần còn lại của case các máy chạy song song.
-- Chưa có tín hiệu "app đọc RC xong" → đợi ít nhất 8s, tối đa 45s sau khi mở app.
+- Nhả khoá khi log SDK báo app đã áp RC (`FirstOpenSDK: Handle remote config` / `Fetch firebase successfully`) —
+  đo 14/12/2026: Pixel 4 2,6–4,3s, OPPO 2,4–2,5s sau khi mở app. App không có dòng đó → dự phòng: ≥ 8s và đã thấy
+  request ad đầu tiên, tối đa 45s.
 - Case có ẩn app / mở lại / kill / mất mạng lúc mở → giữ khoá **cả case** (app có thể đọc RC lại).
 - Khi đang chia: cấm `dat` / `tra_het` (gỡ sạch testvsl) cho cùng project Firebase — kể cả lệnh chạy tay.
   Chỉ gắn thêm / gỡ key của mình, đúng luật "chỉ đổi giá trị testvsl".
@@ -43,5 +45,5 @@ Mọi máy cùng app đọc chung điều kiện `testvsl` trên Firebase, nên 
 Gỡ `RCR_CHIA_LUOT` khỏi env bot rồi restart bot lúc rảnh.
 
 ## Còn phải thử trên máy thật
-Tín hiệu "app đọc RC xong" trong log; lượt 2 máy (debug và release) so với 1 máy; job mới vào giữa lượt;
+Lượt 2 máy (debug và release) so với 1 máy; job mới vào giữa lượt;
 rút cáp máy phụ; bot restart giữa lượt chia.
