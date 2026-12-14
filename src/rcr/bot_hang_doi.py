@@ -93,6 +93,27 @@ def giu_may(path: Path):
         os.close(fd)
 
 
+@contextmanager
+def cho_khoa(path: Path, han_s: float, nhip: float = 0.2):
+    """Cho khoa file toi `han_s` giay (khac giu_may: khong nem ngay). Het han -> TimeoutError.
+    Dung cho khoa ngan (hang don vi, khoa RC) - nguoi giu nha trong vai ms; chet thi OS nha."""
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd = os.open(path, os.O_RDWR | os.O_CREAT)
+    try:
+        han = time.monotonic() + han_s
+        while not _khoa_file(fd):
+            if time.monotonic() >= han:
+                raise TimeoutError(f"het {han_s:g}s cho khoa {path.name}")
+            time.sleep(nhip)
+        try:
+            yield
+        finally:
+            _mo_khoa_file(fd)
+    finally:
+        os.close(fd)
+
+
 def may_ban(path: Path) -> bool:
     """True neu process khac dang giu khoa may."""
     try:
