@@ -85,3 +85,13 @@ def test_plan_doc_duoc_ma_khong_co_dong_thi_danh_dau_ngoai_plan(tmp_path, monkey
     assert _ap(monkeypatch, f, build_ma_app.tach("AIP882 v4.6.0 (43) apply sdk 3.7.2"))["ngoai_plan"] is True
     monkeypatch.delenv(plan_tuan.ENV)
     assert "ngoai_plan" not in plan_tuan.ap_plan(build_ma_app.tach("AIP882 v4.6.0 (43)"), "out", NGAY)
+
+
+def test_build_bao_thu_7_thuoc_tab_tuan_do_khong_lan_tuan_khac(tmp_path, monkeypatch):
+    """13/12/2026 (thu 7) AIP893 2.8.0 nam o tab 0712-11122026; 14/12 (thu 2) da sang tab moi."""
+    f = _plan(tmp_path, [1, "VSL", "Android", "AIP893", "2.8.0", "- Apply SDK 3.7.2", 1, "", ""])
+    monkeypatch.setenv(plan_tuan.ENV, "x")
+    monkeypatch.setattr(plan_tuan, "tai", lambda link, out: f)
+    tin = plan_tuan.ap_plan(build_ma_app.tach("AIP893 v2.8.0 (21)"), "out", dt.date(2026, 12, 13))
+    assert "ngoai_plan" not in tin and tin["tutorial"] == "3.7.2"
+    assert plan_tuan.yeu_cau(f, "AIP893", dt.date(2026, 12, 14)) is None

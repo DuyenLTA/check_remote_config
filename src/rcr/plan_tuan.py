@@ -58,6 +58,12 @@ def ma_cua_package(path, package: str) -> str:
         wb.close()
 
 
+def het_tuan(cuoi: dt.date) -> dt.date:
+    """Tab tuan chi ghi thu 2 -> thu 6 ('0712-11122026'); build bao thu 7 / CN van thuoc tuan do (user chot 14/12/2026:
+    doc plan dung tuan cua build, khong lan sang tuan khac)."""
+    return cuoi + dt.timedelta(days=max(0, 6 - cuoi.weekday()))
+
+
 def yeu_cau(path, ma: str, ngay: dt.date) -> dict | None:
     """Yeu cau cua app `ma` trong tab tuan chua `ngay`: {tab, sdk: [X.Y.Z], next_gen, dong: [noi dung SDK],
     version: [X.Y.Z], loai: "release"|"debug"|"", pham_vi: [o Detail]}.
@@ -67,7 +73,7 @@ def yeu_cau(path, ma: str, ngay: dt.date) -> dict | None:
 
     wb = openpyxl.load_workbook(path, read_only=True, data_only=True)
     try:
-        ws = next((w for w in wb.worksheets if (t := tuan_cua_tab(w.title)) and t[0] <= ngay <= t[1]), None)
+        ws = next((w for w in wb.worksheets if (t := tuan_cua_tab(w.title)) and t[0] <= ngay <= het_tuan(t[1])), None)
         if ws is None:
             return None
         ra = {"tab": ws.title.strip(), "sdk": [], "next_gen": False, "dong": [], "version": [], "loai": "",
