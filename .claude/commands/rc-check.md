@@ -16,7 +16,7 @@ File này là **luồng chính + luật đang áp dụng**. Chi tiết nằm ở
 | `docs/rc-check/ky-thuat-do-tay.md` | còn dòng phải tự đo trên máy (mục 5b) |
 
 Thêm luật mới: **sửa đúng chỗ luật cũ**, không viết chồng; grep code có chỗ tự quyết cùng việc thì đưa luật vào code + test
-(chốt 11/11/2026), rồi `pytest tests/test_workflow_rc_check.py` (kiểm đường dẫn, lệnh `rcr-*`, độ dài file này).
+(chốt 11/11/2026), rồi `pytest tests/test_workflow_rc_check.py` (kiểm đường dẫn, lệnh `rcr-*`, độ dài file này). Tin "Rút kinh nghiệm tuần" / đề xuất sửa từ tín hiệu lượt: `docs/rc-check/vong-tu-rut-kinh-nghiem.md`.
 
 ## 0. Tìm repo trước đã
 
