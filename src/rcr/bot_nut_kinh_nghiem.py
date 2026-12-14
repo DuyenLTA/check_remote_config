@@ -70,7 +70,10 @@ async def _sua_tin(it: discord.Interaction, noi_dung: str, view_moi, file: disco
         await it.response.edit_message(**kw)
     except discord.HTTPException as e:       # tin bi xoa / het han: trang thai da ghi, chi bao rieng
         log.warning("sua tin de xuat loi: %s", e)
-        await it.response.send_message(noi_dung[:1900], ephemeral=True)
+        try:
+            await it.response.send_message(noi_dung[:1900], ephemeral=True)
+        except discord.HTTPException as e2:        # interaction het han / da tra loi: trang thai da ghi, chi mat loi bao
+            log.warning("bao rieng sau khi sua tin loi cung that bai: %s", e2)
 
 
 def _duyet(out: Path, de_xuat_id: str, uid: int, ghi_chu: str = "") -> dict:

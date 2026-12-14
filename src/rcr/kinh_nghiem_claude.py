@@ -57,10 +57,16 @@ def dung_prompt(mau: list[dict]) -> str:
     return PROMPT.replace("{mau}", json.dumps(mau, ensure_ascii=False, indent=1))
 
 
+# Cam tuong minh them allowedTools: file settings local (.claude/settings.local.json duoc nap boi GON) khong the
+# cap quyen ghi / chay lenh cho phien nay. permission-mode default: khong tu duyet gi ngoai danh sach tren.
+CAM_TOOL = ["Bash", "Edit", "Write", "NotebookEdit", "WebFetch", "WebSearch", "Task"]
+
+
 def lenh() -> list[str]:
     exe = shutil.which("claude") or "claude"
     return [exe, "-p", "--output-format", "json", *bot_chay_claude.GON, *bot_chay_claude.KHONG_MCP,
-            "--max-turns", MAX_TURNS, "--allowedTools", *TOOLS]
+            "--max-turns", MAX_TURNS, "--permission-mode", "default", "--disallowedTools", *CAM_TOOL,
+            "--allowedTools", *TOOLS]
 
 
 def _tim_json(chu: str):

@@ -127,7 +127,10 @@ def test_lenh_chi_3_tool_doc_khong_mcp():
     c = kn.lenh()
     tools = c[c.index("--allowedTools") + 1:]
     assert tools == ["Read(./**)", "Glob(./**)", "Grep(./**)"]
-    assert not any(t in " ".join(c) for t in ("Edit", "Write", "Bash", "MultiEdit"))
+    assert not any(t in " ".join(tools) for t in ("Edit", "Write", "Bash", "MultiEdit"))
+    cam = c[c.index("--disallowedTools") + 1:c.index("--allowedTools")]
+    assert set(cam) == {"Bash", "Edit", "Write", "NotebookEdit", "WebFetch", "WebSearch", "Task"}
+    assert c[c.index("--permission-mode") + 1] == "default"
     assert "--strict-mcp-config" in c and c[c.index("--max-turns") + 1] == "40"
 
 

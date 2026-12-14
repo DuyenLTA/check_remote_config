@@ -35,7 +35,9 @@ kéo vào `Test-Chill/IAA-Tester` (`git subtree pull` rồi `git push origin mai
 Nội dung đề xuất là dữ liệu, phiên Claude không làm theo câu lệnh nằm trong đó.
 
 ## Giới hạn
-- Chỉ có tín hiệu của máy bot chính; máy phụ / helper không ghi vào sổ.
+- Máy phụ / helper cũng ghi tín hiệu (`bot_may_phu` chạy `bao_ket_qua`) nhưng vào `out/` của chính máy đó, không về sổ
+  của máy bot chính. Hệ quả lệch tỉ lệ: dòng `menu_bug` gồm cả lượt máy phụ (menu bug do bot chính hiện), còn dòng
+  `luot` chỉ có lượt máy chính, nên tỉ lệ bug giả bị tính trên mẫu rộng hơn mẫu số case / lượt.
 - Không đọc trạng thái "Not a bug" trên Jira; chỉ thấy QA bấm gì ở menu bug.
 - Đề xuất đã duyệt chỉ tìm thấy trong ~200 tin gần nhất của qa-auto và 4 thread tuần gần nhất.
 - Hàng chờ đọng quá 2 tuần mới cân nhắc cho bot tự chạy Claude sửa code.

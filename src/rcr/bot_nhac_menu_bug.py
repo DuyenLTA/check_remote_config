@@ -14,6 +14,8 @@ import time
 
 import discord
 
+from . import bot_forum
+
 log = logging.getLogger("rcr-bot")
 
 CHU_KY = 600            # 10 phut quet 1 lan
@@ -45,13 +47,21 @@ def can_nhac(tin: dict, bay_gio: float, so_gio: float, dang_log=()) -> list[dict
     return sorted(ra, key=lambda c: c["luc_menu"])
 
 
-async def _dong(bot, c: dict) -> str:
+def _dong(bot, c: dict, link_kenh: str) -> str:
+    """Link dung tu id (nhu bot_forum.link_tin), khong fetch tin: fetch qua _tin_qa se mo lai bai Forum da archive."""
     ten = f"{c.get('ma', '?')} {c.get('version', '')}".strip()
     mo_ta = f"**{ten}** — {len(c.get('bugs') or [])} bug"
-    try:
-        return f"{mo_ta} — {(await bot._tin_qa(int(c['msg_id']))).jump_url}"
-    except Exception:                    # noqa: BLE001 - tin bi xoa / mat quyen: van nhac, chi thieu link
+    if not link_kenh:
         return mo_ta
+    return f"{mo_ta} — {bot_forum.link_tin(bot, c, link_kenh)}"
+
+
+async def _link_kenh(bot) -> str:
+    try:
+        kenh = await bot._kenh_qa()
+        return f"https://discord.com/channels/{kenh.guild.id}/{kenh.id}"
+    except Exception:                    # noqa: BLE001 - mat quyen / kenh la: van nhac, chi thieu link
+        return ""
 
 
 async def nhac(bot, bay_gio: float | None = None) -> int:
@@ -60,7 +70,8 @@ async def nhac(bot, bay_gio: float | None = None) -> int:
     chon = can_nhac(bot.q.tin, bay_gio or time.time(), so_gio, bot.dang_log) if so_gio else []
     if not chon:
         return 0
-    dong = [await _dong(bot, c) for c in chon[:TOI_DA_DONG]]
+    link_kenh = await _link_kenh(bot)
+    dong = [_dong(bot, c, link_kenh) for c in chon[:TOI_DA_DONG]]
     if len(chon) > TOI_DA_DONG:
         dong.append(f"… còn {len(chon) - TOI_DA_DONG} menu")
     noi_dung = (f"📋 {len(chon)} menu bug mở quá {so_gio:g} giờ chưa duyệt (Log Jira / Không có bug thật):\n"
@@ -74,9 +85,11 @@ async def nhac(bot, bay_gio: float | None = None) -> int:
             log.warning("khong nhac duoc chu bot %s (menu bug quen duyet)", uid)
     if not da_gui:
         return 0                                       # khong ai nhan duoc -> khong danh dau, nhip sau thu lai
-    for c in chon:
-        c["nhac_luc_menu"] = c["luc_menu"]
-        bot.q.nho_tin(c)
+    for c in chon:                                     # sau cac await: lay ban ghi HIEN TAI, khong ghi ban chup cu
+        hien = bot.q.tin_cua(c["msg_id"])
+        if hien is not None and hien.get("luc_menu") == c["luc_menu"]:
+            hien["nhac_luc_menu"] = c["luc_menu"]      # menu da dung lai (luc_menu moi) thi de nhip sau nhac theo moc moi
+            bot.q.nho_tin(hien)
     return len(chon)
 
 

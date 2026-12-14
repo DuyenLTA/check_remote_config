@@ -109,3 +109,15 @@ def test_de_xuat_khong_con_trong_so(tmp_path):
 def test_ghi_chu_chu_khong_vao_prompt_claude():
     src = inspect.getsource(kinh_nghiem_claude)
     assert "ghi_chu_chu" not in src and "kinh_nghiem_trang_thai" not in src
+
+
+def test_sua_tin_loi_va_gui_rieng_cung_loi_khong_nem_ra():
+    import discord
+    loi = discord.HTTPException(SimpleNamespace(status=404, reason="x"), "het han")
+    it, _ = _it(1, "rcrkn:bo:KN1")
+
+    async def hong(*a, **k):
+        raise loi
+    it.response.edit_message = hong
+    it.response.send_message = hong
+    asyncio.run(n._sua_tin(it, "noi dung", None))

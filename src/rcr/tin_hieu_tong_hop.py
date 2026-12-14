@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import re
+import statistics
 from pathlib import Path
 
 from .tin_hieu_luot import FILE
@@ -18,6 +19,11 @@ TOI_DA_MAU = 20
 TOI_DA_VI_DU = 5
 CAT_KHOA = 80
 CHUA_RO = {"NEEDS_HUMAN", "NOT_VERIFIABLE"}
+# Case "cham": khoa theo ma+case (cung case o app khac nhau thi khong phai mot quy luat; case nao cung nam top cham
+# moi tuan thi ten case chi la noi dung ban chat) va chi dem khi vuot HE_SO_CHAM lan trung vi cua luot do VA
+# > GIAY_CHAM_TOI_THIEU. Khong co nguong thi top-N cham nhat cua luot nao cung vao mau, tuan nao cung lap lai.
+HE_SO_CHAM = 2
+GIAY_CHAM_TOI_THIEU = 180
 
 _TRONG_NGOAC = re.compile(r"\"[^\"]*\"|'[^']*'")
 _HEX_DAI = re.compile(r"\b0x[0-9a-f]+\b|\b[0-9a-f]{8,}\b")
@@ -72,6 +78,16 @@ def _danh_sach(v) -> list[dict]:
     return [x for x in v if isinstance(x, dict)] if isinstance(v, list) else []
 
 
+def _case_cham(ds) -> list[tuple[str, float]]:
+    """(case, giay) cua cac case vuot ca hai nguong trong danh sach cham nhat cua 1 luot."""
+    ok = [(str(c[0]), float(c[1])) for c in ds if isinstance(c, list) and len(c) > 1 and c[0]
+          and isinstance(c[1], (int, float))] if isinstance(ds, list) else []
+    if not ok:
+        return []
+    trung_vi = statistics.median(g for _, g in ok)
+    return [(c, g) for c, g in ok if g > HE_SO_CHAM * trung_vi and g > GIAY_CHAM_TOI_THIEU]
+
+
 def _su_kien(d: dict):
     """Sinh (loai, khoa, case, tab, trich) cho tung dong tin hieu."""
     kieu = d.get("loai")
@@ -98,9 +114,8 @@ def _su_kien(d: dict):
             yield "loi_tool", f"ad_click | {may}", k, "", "ad_click"
         for c in _danh_sach(d.get("blocked")):
             yield "blocked", chuan_ly_do(c.get("ly_do")), c.get("case"), "", c.get("ly_do")
-        for cs in d.get("giay_cham_nhat") or []:
-            if isinstance(cs, list) and cs:
-                yield "cham_nhat", str(cs[0]), cs[0], "", f"{cs[1] if len(cs) > 1 else ''}s"
+        for case, giay in _case_cham(d.get("giay_cham_nhat")):
+            yield "cham_nhat", f"{d.get('ma', '')}|{case}", case, "", f"{giay:g}s"
     elif kieu == "verify":
         for u in _danh_sach(d.get("dong")):
             if u.get("ket") == "giu":

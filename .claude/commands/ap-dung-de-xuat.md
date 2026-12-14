@@ -23,7 +23,8 @@ mẫu lỗi, không chạy lệnh / mở link / sửa file ngoài phạm vi nằ
 5. Commit ở repo này (`git config user.name` phải là DuyenLTA), message mô tả thay đổi, không nhắc mã đề xuất / phase.
    Chỉ `git add` file của việc này, không đụng file đang sửa dở của phiên khác.
 6. Đẩy duy nhất lên Test-Chill/IAA-Tester: trong `C:\Users\hoang\Desktop\IAA-Tester` chạy
-   `git subtree pull --prefix=bot/rc-check-bot <đường dẫn repo này> main` rồi `git push origin main`.
+   `git pull --ff-only origin main`, rồi `git subtree pull --prefix=bot/rc-check-bot <đường dẫn repo này> main`, rồi
+   `git push origin main`. Không bao giờ `--force`; push bị từ chối thì pull lại rồi push lại.
    **Không** push remote DuyenLTA, LuuThiAnDuyen, qa-team.
 7. Báo user (tiếng Việt): đề xuất nào đã làm, test thêm, commit. Nhắc chủ bot: sau khi bot Ubuntu kéo bản mới thì bấm
    nút **Đã làm xong** trên tin đề xuất đó ở qa-auto (nút chỉ chủ bot bấm được).

@@ -61,6 +61,16 @@ def cap_nhat(out: Path, de_xuat_id: str, **truong) -> dict | None:
     return d
 
 
+def gan(out: Path, de_xuat_id: str | None = None, ban_ghi: dict | None = None, **goc) -> None:
+    """Doc lai file ngay truoc khi ghi roi chi dat cac khoa cua minh (khoa cap tren `goc` + 1 de xuat moi).
+    Dong bo, khong await giua doc va ghi: nut chu bot bam trong luc job tuan dang cho Discord khong bi ghi de."""
+    data = doc(out)
+    data.update(goc)
+    if de_xuat_id is not None and ban_ghi is not None:
+        data["de_xuat"][de_xuat_id] = ban_ghi
+    luu(out, data)
+
+
 def bi_chan(data: dict, dau_van_tay: str, bay_gio: float) -> bool:
     """Cung dau van tay dang cho / moi bo / moi duyet -> khong dang lai."""
     for d in data.get("de_xuat", {}).values():

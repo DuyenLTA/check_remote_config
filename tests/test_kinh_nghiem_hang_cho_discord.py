@@ -7,19 +7,22 @@ import pytest
 from rcr import cli_kinh_nghiem as cli
 from rcr import kinh_nghiem_hang_cho_discord as hc
 
-BOT = {"bot": True}
+BOT = {"bot": True, "id": "900"}
+ME = {"id": "900", "bot": True}
 
 
 def _file(d_id, tt="duyet", luc=10.0):
     return {"id": d_id, "trang_thai": tt, "luc_bam": luc, "van_de": "x"}
 
 
-def _tin(mid, content, ten=None, url=None, bot=True):
+def _tin(mid, content, ten=None, url=None, bot=True, uid="900", **kw):
     a = [{"filename": ten, "url": url}] if ten else []
-    return {"id": mid, "content": content, "author": {"bot": bot}, "attachments": a}
+    return {"id": mid, "content": content, "author": {"bot": bot, "id": uid}, "attachments": a, **kw}
 
 
 def _goi_gia(bang):
+    bang = {"users/@me": ME, **bang}
+
     def goi(url):
         for k, v in bang.items():
             if url.endswith(k) or k in url:
@@ -70,9 +73,9 @@ def test_goi_that_chan_host_la_va_khong_gui_token_cho_cdn(monkeypatch):
     class R:
         def __enter__(self): return self
         def __exit__(self, *a): return False
-        def read(self, n): return b"{}"
+        def read(self, n=-1): return b"{}"
 
-    monkeypatch.setattr(hc.urllib.request, "urlopen", lambda req, timeout: thay.append(req) or R())
+    monkeypatch.setattr(hc, "_mo_url", lambda req, timeout: thay.append(req) or R())
     goi = hc._goi_that("TOKEN-BI-MAT")
     with pytest.raises(ValueError):
         goi("https://evil.example.com/x")
@@ -104,3 +107,56 @@ def test_cli_in_json_va_loi_thi_ma_1(monkeypatch, capsys):
 def test_cli_de_xuat_thieu_co_cho_lam():
     with pytest.raises(SystemExit):
         cli.main(["de-xuat"])
+
+
+def test_trang_api_lon_hon_200kb_khong_bi_cat(monkeypatch):
+    trang = [{"id": str(i), "content": "x" * 3000} for i in range(100)]      # ~300KB
+    tho = json.dumps(trang).encode()
+    assert len(tho) > hc.MAX_BYTE_FILE
+
+    class R:
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+        def read(self, n=-1): return tho[:n] if n >= 0 else tho
+
+    monkeypatch.setattr(hc, "_mo_url", lambda req, timeout: R())
+    assert len(hc._goi_that("T")("https://discord.com/api/v10/channels/1/messages?limit=100")) == 100
+
+
+def test_file_dinh_kem_qua_200kb_bi_tu_choi_khong_cat_cut(monkeypatch):
+    tho = b'{"id": "k", "x": "' + b"a" * 300_000 + b'"}'
+
+    class R:
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+        def read(self, n=-1): return tho[:n] if n >= 0 else tho
+
+    monkeypatch.setattr(hc, "_mo_url", lambda req, timeout: R())
+    with pytest.raises(ValueError):
+        hc._goi_that("T")("https://cdn.discordapp.com/f")
+
+
+def test_tin_gia_mao_tu_webhook_hoac_bot_khac_bi_bo():
+    cdn = "https://cdn.discordapp.com/a/"
+    bang = {
+        "channels/1/messages?limit=100": [
+            _tin("1", "✅ Đồng ý", "de-xuat-w.json", cdn + "w", webhook_id="77"),        # webhook (author.bot=True)
+            _tin("2", "✅ Đồng ý", "de-xuat-o.json", cdn + "o", uid="123"),             # bot khac
+            _tin("3", "✅ Đồng ý", "de-xuat-t.json", cdn + "t"),                         # bot that
+            _tin("50", "🧠 Rút kinh nghiệm tuần", uid="123", thread={"id": "60"}),       # tong ket gia
+        ],
+        cdn + "w": _file("w"), cdn + "o": _file("o"), cdn + "t": _file("t"),
+        "channels/60/messages?limit=100": [_tin("61", "✅ Đồng ý", "de-xuat-z.json", cdn + "z")],
+    }
+    assert [d["id"] for d in hc.lay_cho_lam("1", _goi_gia(bang))] == ["t"]
+
+
+def test_khong_lay_duoc_id_bot_thi_bao_loi():
+    with pytest.raises(RuntimeError):
+        hc.lay_cho_lam("1", lambda url: {} if "users/@me" in url else [])
+
+
+def test_khong_theo_redirect_de_khong_lo_token():
+    chuyen = hc._KhongChuyenHuong()
+    req = hc.urllib.request.Request("https://discord.com/api/v10/x", headers={"Authorization": "Bot T"})
+    assert chuyen.redirect_request(req, None, 302, "Found", {}, "https://evil.example.com/") is None

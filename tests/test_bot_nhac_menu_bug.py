@@ -56,6 +56,9 @@ class _Q:
         self.tin = tin
         self.da_nho = []
 
+    def tin_cua(self, msg_id):
+        return self.tin.get(str(msg_id))
+
     def nho_tin(self, c):
         self.da_nho.append(c["msg_id"])
 
@@ -78,9 +81,10 @@ class _Bot:
         return self.user
 
     async def _tin_qa(self, msg_id):
-        if msg_id == 3:
-            raise RuntimeError("tin bi xoa")
-        return SimpleNamespace(jump_url=f"https://discord/{msg_id}")
+        raise AssertionError("fetch tin se mo lai bai Forum da archive")
+
+    async def _kenh_qa(self):
+        return SimpleNamespace(id=5, guild=SimpleNamespace(id=9))
 
 
 def _chay(bot):
@@ -93,7 +97,7 @@ def test_nhac_gom_mot_dm_va_danh_dau_ca_ba():
     bot = _Bot(tin, u)
     assert _chay(bot) == 3
     assert len(u.gui) == 1 and u.gui[0].count("AIP1") == 3
-    assert "https://discord/1" in u.gui[0]                   # tin 3 loi fetch van co dong, chi thieu link
+    assert "https://discord.com/channels/9/5/1" in u.gui[0]   # link dung tu id, khong fetch tin
     assert all(c["nhac_luc_menu"] == c["luc_menu"] for c in tin.values())
     assert sorted(bot.q.da_nho) == [1, 2, 3]
     assert _chay(bot) == 0 and len(u.gui) == 1               # nhip sau khong nhac lai
@@ -122,3 +126,40 @@ def test_qua_20_menu_ghi_con_n():
     u = _User(False)
     assert _chay(_Bot(tin, u)) == 23
     assert "còn 3 menu" in u.gui[0]
+
+
+def test_link_tin_trong_bai_forum_dung_id_bai():
+    u = _User(False)
+    bot = _Bot({"1": _tin(msg_id=1, kenh_id=777)}, u)
+    _chay(bot)
+    assert "https://discord.com/channels/9/777/1" in u.gui[0]
+
+
+def test_menu_dung_lai_trong_luc_gui_khong_bi_khoi_phuc_ban_cu():
+    tin = {"1": _tin(msg_id=1)}
+    u = _User(False)
+    bot = _Bot(tin, u)
+    cu = tin["1"]
+    send = u.send
+
+    async def send_roi_menu_moi(nd, **kw):
+        await send(nd, **kw)
+        bot.q.tin["1"] = {**cu, "luc_menu": NOW - 60, "bugs": [{"case": "moi"}]}      # luot chay lai -> ban ghi moi
+    u.send = send_roi_menu_moi
+    _chay(bot)
+    assert "nhac_luc_menu" not in bot.q.tin["1"] and "nhac_luc_menu" not in cu
+    assert bot.q.tin["1"]["bugs"] == [{"case": "moi"}] and bot.q.da_nho == []
+
+
+def test_danh_dau_tren_dict_hien_tai_khi_menu_khong_doi():
+    tin = {"1": _tin(msg_id=1)}
+    u = _User(False)
+    bot = _Bot(tin, u)
+    send = u.send
+
+    async def thay_dict(nd, **kw):
+        await send(nd, **kw)
+        bot.q.tin["1"] = {**tin["1"], "them": "tu luong khac"}        # cung luc_menu, dict moi
+    u.send = thay_dict
+    _chay(bot)
+    assert bot.q.tin["1"]["nhac_luc_menu"] == bot.q.tin["1"]["luc_menu"] and bot.q.tin["1"]["them"] == "tu luong khac"

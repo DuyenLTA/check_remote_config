@@ -10,13 +10,13 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
-import time
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, time as gio_trong_ngay, timedelta, timezone, tzinfo
 from pathlib import Path
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import discord
 
-from . import bot_nut_kinh_nghiem, bot_tin_goc, kinh_nghiem_claude, kinh_nghiem_trang_thai as tt
+from . import bot_nhac_menu_bug, bot_nut_kinh_nghiem, bot_tin_goc, kinh_nghiem_claude, kinh_nghiem_trang_thai as tt
 from .cau_hinh_bot import env
 from .tin_hieu_so_do_tuan import NGAY_GIAY, bang, chia_tuan
 from .tin_hieu_tong_hop import doc_co_hong, gom_mau
@@ -26,8 +26,34 @@ THU_HAI = 0
 GIO_CHAY = 8
 CHAY_BU_DEN = 2          # bot tat dung Thu Hai -> chay bu den het Thu Tu
 CHU_KY = 600
-MENU_MO_GIO = 24
 REPO = Path(__file__).resolve().parents[2]
+
+
+def _mui_gio() -> tzinfo:
+    """Lich tuan tinh theo gio Viet Nam, khong theo mui gio may (may Ubuntu co the de UTC). May thieu tzdata
+    (Windows khong cai goi tzdata) thi dung +7 co dinh: Viet Nam khong co gio mua he nen hai cach nhu nhau."""
+    try:
+        return ZoneInfo("Asia/Ho_Chi_Minh")
+    except ZoneInfoNotFoundError:
+        return timezone(timedelta(hours=7))
+
+
+MUI_GIO = _mui_gio()
+
+
+def bay_gio_vn() -> datetime:
+    return datetime.now(MUI_GIO)
+
+
+def _vn(bay_gio: datetime) -> datetime:
+    """Gio chua co mui gio duoc hieu la gio Viet Nam; gio co mui gio thi doi sang VN."""
+    return bay_gio.replace(tzinfo=MUI_GIO) if bay_gio.tzinfo is None else bay_gio.astimezone(MUI_GIO)
+
+
+def moc_chay_tuan(bay_gio: datetime) -> datetime:
+    """Thu Hai 08:00 cua tuan chua `bay_gio`. Cua so so lieu neo vao moc nay de chay bu Thu Ba / Thu Tu khong
+    truot cua so (luon la 7 ngay truoc Thu Hai 08:00 ma lich hen)."""
+    return datetime.combine(thu_hai_cua(_vn(bay_gio).date()), gio_trong_ngay(GIO_CHAY), tzinfo=MUI_GIO)
 
 
 def bat() -> bool:
@@ -40,14 +66,20 @@ def thu_hai_cua(ngay: date) -> date:
 
 def toi_luot(bay_gio: datetime, lan_cuoi: str) -> bool:
     """Tu Thu Hai 08:00 den het Thu Tu cua tuan nay, neu chua chay trong tuan (lan_cuoi truoc Thu Hai nay)."""
+    bay_gio = _vn(bay_gio)
     if bay_gio.weekday() > CHAY_BU_DEN or (bay_gio.weekday() == THU_HAI and bay_gio.hour < GIO_CHAY):
         return False
     return lan_cuoi < thu_hai_cua(bay_gio.date()).isoformat()
 
 
-def _menu_mo(tin: dict, now: float) -> int:
+def _gio_menu_mo() -> float:
+    """Cung nguong voi tin nhac DM (RCR_NHAC_MENU_BUG_GIO); 0 = tat nhac thi so tuan van dung nguong mac dinh."""
+    return bot_nhac_menu_bug.gio() or float(bot_nhac_menu_bug.GIO_MAC_DINH)
+
+
+def _menu_mo(tin: dict, now: float, so_gio: float) -> int:
     return sum(1 for c in tin.values() if c.get("bugs") and c.get("jira") is None and c.get("luc_menu")
-               and now - c["luc_menu"] >= MENU_MO_GIO * 3600)
+               and now - c["luc_menu"] >= so_gio * 3600)
 
 
 def _ket_qua_claude(bot, ngay: str, mau: list[dict], now: float) -> dict:
@@ -59,6 +91,8 @@ def _ket_qua_claude(bot, ngay: str, mau: list[dict], now: float) -> dict:
         pass
     kq = kinh_nghiem_claude.soat(mau, REPO, Path(bot.out), bot.bi_mat(), now) if mau \
         else {"de_xuat": [], "loi": ""}
+    if kq.get("loi"):                  # quota / dang nhap / timeout la loi tam thoi: thu lai nhip sau, khong cache
+        return kq
     try:
         f.parent.mkdir(parents=True, exist_ok=True)
         f.write_text(json.dumps(kq, ensure_ascii=False), encoding="utf-8")
@@ -75,17 +109,18 @@ def _embed_de_xuat(d: dict, da_lam: float | None, so_lan: int) -> discord.Embed:
     for v in d.get("vi_du", [])[:3]:
         dong.append(f"- {v.get('ma', '')} {v.get('version', '')} {v.get('case', '')}".rstrip())
     if da_lam:
-        dong.append(f"⚠️ Đã làm ngày {time.strftime('%d/%m', time.localtime(da_lam))} mà vẫn lặp {so_lan} lần.")
+        dong.append(f"⚠️ Đã làm ngày {datetime.fromtimestamp(da_lam, MUI_GIO):%d/%m} mà vẫn lặp {so_lan} lần.")
     return bot_tin_goc.embed(d["id"], "\n".join(dong))
 
 
-async def _kenh_de_xuat(bot, kenh, tt_data: dict, ngay: str, so_do_bang: str, loi: str, so_de_xuat: int, menu: int):
+async def _kenh_de_xuat(bot, kenh, tt_data: dict, ngay: str, so_do_bang: str, loi: str, so_de_xuat: int, menu: int,
+                        so_gio: float):
     """Tin tong ket (1 lan / tuan) + thread. Da dang roi (lan thu lai) thi lay lai thread cu."""
     cu = tt_data["tom_tat"]
     if cu.get("ngay") == ngay and cu.get("thread_id"):
         return bot.get_channel(cu["thread_id"]) or await bot.fetch_channel(cu["thread_id"])
     chu = " ".join(f"<@{u}>" for u in sorted(bot.duyet))
-    mo_ta = f"```\n{so_do_bang}\n```\nMenu bug mở > {MENU_MO_GIO}h chưa duyệt: **{menu}** · Đề xuất mới: **{so_de_xuat}**"
+    mo_ta = f"```\n{so_do_bang}\n```\nMenu bug mở > {so_gio:g}h chưa duyệt: **{menu}** · Đề xuất mới: **{so_de_xuat}**"
     if loi:
         mo_ta += f"\n⚠️ Phần Claude soát lỗi: {loi}"
     msg = await kenh.send(f"🧠 {chu} Rút kinh nghiệm tuần".strip(), embed=bot_tin_goc.embed("Số đo tuần", mo_ta),
@@ -97,37 +132,45 @@ async def _kenh_de_xuat(bot, kenh, tt_data: dict, ngay: str, so_do_bang: str, lo
                                                 auto_archive_duration=10080)
         except discord.HTTPException as e:
             log.warning("khong tao duoc thread rut kinh nghiem (%s), dang thang qa-auto", e)
-    tt_data["tom_tat"] = {"ngay": ngay, "msg_id": msg.id, "thread_id": kenh_dich.id}
-    tt.luu(Path(bot.out), tt_data)
+    tom_tat = {"ngay": ngay, "msg_id": msg.id, "thread_id": kenh_dich.id}
+    tt_data["tom_tat"] = tom_tat
+    tt.gan(Path(bot.out), tom_tat=tom_tat)             # chi khoa cua job nay, doc lai ngay truoc khi ghi
     return kenh_dich
 
 
 async def chay_tuan(bot, bay_gio: datetime | None = None) -> int:
     """Mot lan chay tron ven. Tra so de xuat da dang. Loi Discord thi nem ra (vong lap bat, thu lai sau)."""
-    bay_gio = bay_gio or datetime.now()
-    now, out = bay_gio.timestamp(), Path(bot.out)
-    ngay = thu_hai_cua(bay_gio.date()).isoformat()
+    bay_gio = _vn(bay_gio or bay_gio_vn())
+    moc = moc_chay_tuan(bay_gio)
+    now, out = moc.timestamp(), Path(bot.out)      # cua so neo Thu Hai 08:00 du chay bu hom nao
+    ngay = moc.date().isoformat()
     dong, _ = doc_co_hong(out, now - 2 * 7 * NGAY_GIAY, now)
     nay, truoc = chia_tuan(dong, now)
-    menu = _menu_mo(bot.q.tin, now)
+    so_gio = _gio_menu_mo()
+    menu = _menu_mo(bot.q.tin, bay_gio.timestamp(), so_gio)
     mau = gom_mau(nay)
     kq = await asyncio.to_thread(_ket_qua_claude, bot, ngay, mau, now)
     du_lieu = tt.doc(out)
     theo_id = {m["id"]: m for m in mau}
-    moi = [d for d in kq.get("de_xuat", []) if d["id"] in du_lieu["de_xuat"]
-           or not tt.bi_chan(du_lieu, d["dau_van_tay"], now)]
+    moi, thay = [], set()
+    for d in kq.get("de_xuat", []):                   # cung dau van tay trong 1 lo chi dang 1 lan
+        da_dang = d["id"] in du_lieu["de_xuat"]
+        if da_dang or (d["dau_van_tay"] not in thay and not tt.bi_chan(du_lieu, d["dau_van_tay"], now)):
+            moi.append(d)
+            thay.add(d["dau_van_tay"])
     kenh = await bot._kenh_qa()
-    dich = await _kenh_de_xuat(bot, kenh, du_lieu, ngay, bang(nay, truoc, menu), kq.get("loi", ""), len(moi), menu)
+    dich = await _kenh_de_xuat(bot, kenh, du_lieu, ngay, bang(nay, truoc, menu), kq.get("loi", ""), len(moi), menu,
+                               so_gio)
     for d in moi:
         if d["id"] in du_lieu["de_xuat"]:                 # da dang o lan chay dang do
             continue
         so_lan = sum(theo_id[i]["so_lan"] for i in d["bang_chung"] if i in theo_id)
         msg = await dich.send(embed=_embed_de_xuat(d, tt.lan_da_lam_gan_nhat(du_lieu, d["dau_van_tay"]), so_lan),
                               view=bot_nut_kinh_nghiem.view(d["id"]))
-        du_lieu["de_xuat"][d["id"]] = {**d, "trang_thai": "cho", "luc": now, "kenh_id": dich.id, "msg_id": msg.id}
-        tt.luu(out, du_lieu)
-    du_lieu["lan_cuoi"] = bay_gio.date().isoformat()
-    tt.luu(out, du_lieu)
+        ban_ghi = {**d, "trang_thai": "cho", "luc": bay_gio.timestamp(), "kenh_id": dich.id, "msg_id": msg.id}
+        du_lieu["de_xuat"][d["id"]] = ban_ghi
+        tt.gan(out, d["id"], ban_ghi)                     # khong ghi de nut chu bot vua bam trong luc cho Discord
+    tt.gan(out, lan_cuoi=bay_gio.date().isoformat())
     return len(moi)
 
 
@@ -135,7 +178,7 @@ async def vong_lap(bot) -> None:
     await bot.wait_until_ready()
     while not bot.is_closed():
         try:
-            bay_gio = datetime.now()
+            bay_gio = bay_gio_vn()
             if bat() and toi_luot(bay_gio, tt.doc(Path(bot.out))["lan_cuoi"]):
                 log.info("rut kinh nghiem tuan: dang %d de xuat", await chay_tuan(bot, bay_gio))
         except Exception as exc:              # noqa: BLE001 - loi Discord / Claude / file khong giet vong lap, 10 phut thu lai

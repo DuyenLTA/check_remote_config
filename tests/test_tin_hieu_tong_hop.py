@@ -70,3 +70,22 @@ def test_dong_hong_bi_bo(tmp_path):
 def test_gom_mau_chiu_dong_la():
     assert gom_mau([None, {"loai": "luot", "can_nguoi": "rac", "luc": 1}]) == []
     json.dumps(gom_mau([]))
+
+
+def _cham(ma, msg, ds):
+    return _luot(msg, ma=ma, giay_cham_nhat=ds)
+
+
+def test_cham_nhat_khoa_theo_ma_va_case_va_chi_dem_khi_vuot_nguong():
+    top = [["C1", 600], ["C2", 100], ["C3", 90], ["C4", 80]]       # C1 > 2x trung vi (95) va > 180s
+    m = gom_mau([_cham("AIP1", 1, top), _cham("AIP1", 2, top)])
+    assert [(x["loai"], x["khoa"]) for x in m] == [("cham_nhat", "AIP1|C1")]
+    # cung case o app khac nhau khong gop thanh mot mau
+    assert gom_mau([_cham("AIP1", 1, top), _cham("AIP2", 2, top)]) == []
+
+
+def test_cham_nhat_duoi_180s_hoac_khong_vuot_2_lan_trung_vi_khong_tinh():
+    gan_nhau = [["C1", 170], ["C2", 100], ["C3", 90]]               # 170 > 2x95? khong; duoi 180s
+    deu = [["C1", 400], ["C2", 380], ["C3", 360]]                   # tren 180s nhung khong vuot 2x trung vi
+    assert gom_mau([_cham("A", 1, gan_nhau), _cham("A", 2, gan_nhau)]) == []
+    assert gom_mau([_cham("A", 1, deu), _cham("A", 2, deu)]) == []
