@@ -20,8 +20,7 @@ def _tho_lay(d, serial, so_lan, ra):
         if u is None:
             break
         ra.put(u["id"])
-        u["khoa"].nha()
-        h.xong(d, u["id"])
+        h.hoan_thanh(d, u)
 
 
 def _tho_giu(d, serial, san_sang):

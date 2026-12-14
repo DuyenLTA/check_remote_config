@@ -127,7 +127,17 @@ def lay(d: Path, serial: str, loc: Callable[[dict], bool] | None = None) -> dict
         return {**chon, "khoa": KhoaDonVi(fd)}
 
 
+def hoan_thanh(d: Path, don_vi: dict) -> None:
+    """Danh dau xong ROI moi nha khoa don vi. Nguoc thu tu thi giua hai buoc tien trinh khac thay don vi `chay` ma
+    khoa trong -> tuong nguoi giu da chet, thu hoi va chay lai lan nua (mot case chay hai may)."""
+    try:
+        xong(d, don_vi["id"])
+    finally:
+        don_vi["khoa"].nha()
+
+
 def xong(d: Path, don_vi_id: int) -> None:
+    """Chi goi khi VAN dang giu khoa don vi - dung `hoan_thanh`."""
     d = Path(d)
     with cho_khoa(d / "queue.lock", HAN_KHOA_S):
         data = _doc(d)

@@ -58,7 +58,8 @@ def ghi_nguyen_tu(path: Path, text: str) -> None:
     PermissionError mot lat -> thu lai vai lan.
     """
     path.parent.mkdir(parents=True, exist_ok=True)
-    tam = path.with_name(path.name + ".tmp")
+    # Ten tam theo pid: nhieu tien trinh (chia luot nhieu may) ghi cung mot file thi khong de file tam cua nhau.
+    tam = path.with_name(f"{path.name}.{os.getpid()}.tmp")
     tam.write_text(text, encoding="utf-8")
     for lan in range(4):
         try:

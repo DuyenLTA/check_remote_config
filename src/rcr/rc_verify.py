@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import json
 
-from . import app_sandbox
+from . import app_sandbox, khoa_rc
 from .mirror_xml import parse_nodes
 from .models import Mismatch, RcBaseline, RcError, VerifyResult
 from .rc_variants import ABSENT
@@ -35,7 +35,11 @@ async def verify(client, baseline: RcBaseline, expected: dict[str, str]) -> Veri
         import asyncio
 
         from . import rc_firebase_app
-        configs = await asyncio.to_thread(rc_firebase_app.gia_tri_that, baseline.firebase)
+        # Chia nhieu may: sau khi tra key server khong con gia tri cua case -> so voi anh chup luc app lay RC.
+        configs = khoa_rc.anh_server(baseline.firebase["project"])
+        if configs is None:
+            configs = await asyncio.to_thread(rc_firebase_app.gia_tri_that, baseline.firebase)
+            khoa_rc.luu_anh(baseline.firebase["project"], configs)
         return VerifyResult(mismatches=tuple(
             Mismatch(k, want, configs.get(k), where="firebase") for k, want in expected.items()
             if ((k in configs) if want == ABSENT else (configs.get(k) != want))), fetch_time_ms=0)

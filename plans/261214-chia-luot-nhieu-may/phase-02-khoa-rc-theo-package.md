@@ -44,7 +44,12 @@ Chèn (mỗi chỗ ≤ 5 dòng, chỉ khi `baseline.firebase and khoa_rc.dang_ch
 - Ghi cache nguyên tử (2 tiến trình ghi cùng file): `rc_firebase_app.py:164` `CACHE_APP.write_text`, `apk_tai_nguyen.py:77`
   → `luot_file.ghi_nguyen_tu`.
 
-## Spike (làm đầu phase, 1h) — tín hiệu "app lấy xong RC"
+## Spike — HOÃN tới khi thử máy thật (14/12/2026, user duyệt bỏ qua phần máy)
+Đã code chỉ cách dự phòng: `khoa_rc.cho_app_lay_rc` chờ max(mở app + 8s, request ad đầu trong `ad_log`), trần
+`device_reset.WAIT_FRC`. Chỗ cắm tín hiệu log sau này: `khoa_rc.tin_hieu_log(client, baseline) -> bool | None`
+(hiện trả None = chưa biết). Bản gốc của mục Spike giữ nguyên bên dưới.
+
+### Spike gốc (làm đầu phase, 1h) — tín hiệu "app lấy xong RC"
 Bản release không đọc được sandbox → không dùng được cách `_activate_filled` (`device_reset.py:137-163`).
 Thử trên 1 app release: (a) `setprop log.tag.FirebaseRemoteConfig DEBUG` / `VERBOSE` + logcat; (b) log SDK Apero lúc lấy RC;
 (c) request ad đầu tiên sau mở (`ad_log`) hoặc app rời Splash (`fo_flow`). Chọn tín hiệu sớm nhất đáng tin; fallback
@@ -67,7 +72,7 @@ B:                                      chờ khoá ......................[khoá
    được dọn; 2 tiến trình cùng package không chồng cửa sổ; `_noi_tiep` sau khi trả key vẫn `CONFIG_OK` nhờ ảnh.
 
 ## Todo
-- [ ] spike  - [ ] khoa_rc  - [ ] hook 3 file  - [ ] cache nguyên tử  - [ ] test
+- [~] spike (hoãn, có fallback)  - [x] khoa_rc  - [x] hook case_run/rc_patch/rc_verify  - [x] cache nguyên tử  - [x] test
 
 ## Success criteria
 Test đa tiến trình: không bao giờ 2 cửa sổ chồng nhau; sau lượt `keys_dang_gan(testvsl)` rỗng; không PUT nào đổi ngoài `testvsl`

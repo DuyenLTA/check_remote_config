@@ -48,6 +48,8 @@ from . import (
     mo_khoa_may,
     device_reset,
     dex_check,
+    khoa_rc,
+    khoa_rc_cua_so,
     net_ctl,
     rc_baseline,
     rc_guards,
@@ -69,6 +71,7 @@ def _noop(_msg: str) -> None:
     pass
 
 
+@khoa_rc_cua_so.dong_khi_loi
 async def apply_case(
     client, baseline: RcBaseline, overrides: dict[str, str], keep: bool, out_dir,
     steps=(), expects=(), goto: str = "", log_fn=_noop, man_can=None,
@@ -94,6 +97,9 @@ async def apply_case(
     if noi_tiep:
         return await _noi_tiep(client, baseline, overrides, out_dir, steps, expects, goto, log_fn, man_can,
                                precondition, noi_tiep, giu)
+    chia_rc = bool(baseline.firebase) and khoa_rc.dang_chia()
+    if chia_rc:         # luot chia may: RC server la cua chung -> giu khoa tu luc publish toi khi app lay xong RC
+        await khoa_rc_cua_so.mo_cua_so(baseline)
     patched = await rc_patch.patch(client, baseline, overrides)
     reset = (await device_reset.prepare_firebase(client, baseline, user_state, log_fn)
              if baseline.firebase else None)
@@ -130,6 +136,9 @@ async def apply_case(
     chup_splash = (asyncio.create_task(splash_media.chup(client, baseline.serial))
                    if nen_splash and not la_gif else None)
     result = await rc_verify.verify(client, baseline, overrides)
+    if chia_rc:         # app lay xong RC thi tra key + nha khoa (verify ve sau dung anh chup o day)
+        await khoa_rc.cho_app_lay_rc(client, baseline)
+        await khoa_rc_cua_so.dong_cua_so(baseline)
 
     out = {
         "overrides": overrides,

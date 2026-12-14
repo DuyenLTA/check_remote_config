@@ -19,6 +19,7 @@ import urllib.request
 from pathlib import Path
 
 from .adb_parsers import AdbError
+from .luot_file import ghi_nguyen_tu
 from .models import RcBaseline, RcError
 
 WRITE_MODE = "firebase"
@@ -161,7 +162,7 @@ def _doc_cache() -> dict:
 def _ghi_cache(cache: dict) -> None:
     try:
         CACHE_APP.parent.mkdir(parents=True, exist_ok=True)
-        CACHE_APP.write_text(json.dumps(cache, ensure_ascii=False, indent=1), encoding="utf-8")
+        ghi_nguyen_tu(CACHE_APP, json.dumps(cache, ensure_ascii=False, indent=1))   # 2 tien trinh cung ghi
     except OSError:
         pass
 

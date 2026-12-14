@@ -18,6 +18,7 @@ import tempfile
 from pathlib import Path
 
 from .dex_check import PUSH_TIMEOUT, apk_paths
+from .luot_file import ghi_nguyen_tu
 
 log = logging.getLogger(__name__)
 
@@ -74,7 +75,7 @@ async def doc(client, serial: str, package: str, cache_dir) -> dict:
         return {}
     try:
         f.parent.mkdir(parents=True, exist_ok=True)
-        f.write_text(json.dumps(ra, ensure_ascii=False), encoding="utf-8")
+        ghi_nguyen_tu(f, json.dumps(ra, ensure_ascii=False))     # 2 tien trinh cung ghi cache
     except OSError:
         pass
     return ra

@@ -23,7 +23,7 @@ import asyncio
 import json
 import time
 
-from . import rc_write
+from . import khoa_rc, rc_write
 from .mirror_xml import remove_node, set_long, set_value
 from .rc_variants import ABSENT
 from .models import PatchResult, RcBaseline, RcError
@@ -95,7 +95,9 @@ async def patch(
         raise RcError("Khong co key nao de dat.")
     if baseline.firebase:                     # ban release: publish qua dieu kien testvsl, app mo sau pm clear
         from . import rc_firebase
-        await asyncio.to_thread(rc_firebase.dat, baseline.firebase["project"], overrides)
+        # Chia nhieu may: chi gan them key cua minh (`dat` se go key cua may khac).
+        dat = khoa_rc.dat_rieng if khoa_rc.dang_chia() else rc_firebase.dat
+        await asyncio.to_thread(dat, baseline.firebase["project"], overrides)
         return PatchResult(applied=dict(overrides), written=(f"firebase:{rc_firebase.DIEU_KIEN}",), fetch_time_ms=0)
     now = now_ms if now_ms is not None else int(time.time() * 1000)
     writes = build_writes(baseline, overrides, now)
@@ -112,7 +114,8 @@ async def restore(client, baseline: RcBaseline) -> PatchResult:
     """
     if baseline.firebase:
         from . import rc_firebase
-        await asyncio.to_thread(rc_firebase.tra_het, baseline.firebase["project"])
+        tra = khoa_rc.tra_cua_minh if khoa_rc.dang_chia() else rc_firebase.tra_het   # chia: chi tra key cua minh
+        await asyncio.to_thread(tra, baseline.firebase["project"])
         return PatchResult(applied={}, written=(f"firebase:{rc_firebase.DIEU_KIEN}",), fetch_time_ms=0,
                            restored=True)
     writes: list[tuple[str, str]] = [
