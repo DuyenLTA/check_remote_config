@@ -33,6 +33,7 @@ from . import (
     fo_flow,
     fo_ngon_ngu,
     luong_toan_bo,
+    chia_luot_leader,
     luot_file,
     mang_cham,
     rc_guards,
@@ -178,6 +179,16 @@ def tu_bat_chuoi(runnable: dict, case_arg: str) -> bool:
 
 async def run_cases(client, baseline, args, runnable, rows, tc_info, log_fn=_noop,
                     goc=(), bo_qua=frozenset(), luot=None) -> list[dict]:
+    """Co RCR_CHIA_LUOT=1 va du case thi chia viec cho may helper (chia_luot_leader); khong thi chay nhu cu."""
+    nguon = await chia_luot_leader.mo(args, runnable, tc_info, baseline, bo_qua, log_fn, client=client)
+    try:
+        return await _run_cases(client, baseline, args, runnable, rows, tc_info, log_fn, goc, bo_qua, luot, nguon)
+    finally:
+        if nguon is not None:
+            await nguon.dong()
+
+
+async def _run_cases(client, baseline, args, runnable, rows, tc_info, log_fn, goc, bo_qua, luot, nguon) -> list[dict]:
     """Chay lan luot cac case nguoi dung chi dinh (`--case a,b,c`).
 
     `goc`: record cua luot truoc (--gop / --tiep) - case chay lai de len theo key.
@@ -203,7 +214,11 @@ async def run_cases(client, baseline, args, runnable, rows, tc_info, log_fn=_noo
         thoi_gian.dong_dau(records)    # moc gio that -> the "ca luot" tren report
         # Case hong vi loi chay khong duoc de len ket qua that cua luot truoc.
         moi = [r for r in records if not (r.get("loi_chay") and r["key"] in co_ket_qua)]
-        tat_ca = luot_file.gop(list(goc), moi)
+        if nguon is not None:       # report cho biet case chay may nao; record helper gop vao, xep lai theo --case
+            moi = [{**r, "may": baseline.serial} for r in moi]
+        tat_ca = luot_file.gop(list(goc), *([nguon.record_tro_giup()] if nguon else []), moi)
+        if nguon is not None:
+            tat_ca = chia_luot_leader.sap_theo_case(tat_ca, args.case, runnable)
         try:
             if luot:
                 luot_file.ghi(luot["path"], luot["meta"], tat_ca, xong)
@@ -228,8 +243,13 @@ async def run_cases(client, baseline, args, runnable, rows, tc_info, log_fn=_noo
     dau_hong: set[str] = set()    # case tool dung giua chung (chua PASS/FAIL) -> case 'Tiep noi' no khong lai nua
     truoc_chuoi = None        # case vua chay (che do --chuoi): case sau "Tiep noi" no thi chay tiep tren app
     da_lai_chuoi: set[str] = set()   # dau chuoi da lai lai tu dau mot lan (case giua chuoi ket)
-    hang = [k.strip() for k in args.case.split(",") if k.strip()]
-    while hang:
+    hang = [] if nguon else [k.strip() for k in args.case.split(",") if k.strip()]
+    while True:
+        if not hang:
+            hang = await nguon.lay_don_vi() if nguon else []     # luot chia: xin don vi ke tiep tu hang chung
+            if not hang:
+                break
+            truoc_chuoi = None          # don vi moi khong noi tiep case cua don vi truoc
         wanted = hang.pop(0)
         key = wanted
         noi = False
