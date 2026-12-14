@@ -33,6 +33,7 @@ from . import (
     fo_flow,
     fo_ngon_ngu,
     luong_toan_bo,
+    chia_luot_hang,
     chia_luot_leader,
     luot_file,
     mang_cham,
@@ -256,6 +257,9 @@ async def _run_cases(client, baseline, args, runnable, rows, tc_info, log_fn, go
             if not hang:
                 break
             truoc_chuoi = None          # don vi moi khong noi tiep case cua don vi truoc
+        if hang and getattr(args, "tro_giup", None) and not chia_luot_hang.con_song(Path(args.tro_giup)):
+            log_fn("Leader đã kết thúc lượt -> helper dừng, không chạy tiếp các case còn lại của đơn vị")
+            break
         wanted = hang.pop(0)
         key = wanted
         noi = False
@@ -522,7 +526,8 @@ async def _run_cases(client, baseline, args, runnable, rows, tc_info, log_fn, go
                     log_fn(f"    KHONG ON DINH qua cac lan: {', '.join(lich_su)}")
         except AdbTransportError:
             raise  # mat ket noi may: chay tiep la vo nghia
-        except (RcError, AdbError) as exc:
+        except (RcError, AdbError, TimeoutError) as exc:
+            # TimeoutError: het han cho khoa RC / hang chung (khoa_rc, khoa don vi) - cung la loi cua RIENG case nay.
             # MOT case hong khong duoc phep giet ca luot: 53 case chay 50 phut,
             # chet o case thu 14 la mat sach cong cua 13 case truoc.
             log_fn(f"    LOI: {exc}")

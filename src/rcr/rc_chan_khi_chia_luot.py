@@ -37,7 +37,8 @@ def _luot_song_cua(project: str) -> str:
         return ""
     for d in sorted(p for p in goc.iterdir() if (p / "queue.json").is_file()):
         try:
-            if not chia_luot_hang.con_song(d):
+            # Leader chet / bo cuoc ma helper van chay don vi cua no: van la luot song (helper dang giu key RC).
+            if not (chia_luot_hang.con_song(d) or chia_luot_hang.co_don_vi_dang_giu(d)):
                 continue
         except OSError:
             continue

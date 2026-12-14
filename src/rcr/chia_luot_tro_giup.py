@@ -31,11 +31,17 @@ async def _tu_choi(client, serial: str, package: str, meta: dict, out_dir) -> st
     loi = [f"{m['ten']}: {m['chi_tiet']}" for m in muc if m["trang_thai"] == preflight.LOI]
     if loi:
         return "máy helper chưa sẵn sàng - " + "; ".join(loi)
-    # Khac versionCode = build khac (dev day lai cung version): ket qua lan hai ban vao mot report la sai.
+    # Helper khoa RC theo `package` cua minh va xuat ban vao project cua leader: lech package la gan key sai app.
+    if package != meta.get("package"):
+        return f"package helper {package} khác package của lượt ({meta.get('package') or '?'})"
+    # Meta khong ghi phien ban (leader khong doc duoc) thi khong co gi de doi chieu -> khong giup.
+    if not meta.get("versionName") or not meta.get("versionCode"):
+        return "meta của lượt không ghi versionName/versionCode của leader -> không đối chiếu được bản app"
+    # Khac versionCode / APK = build khac (dev day lai cung version): ket qua lan hai ban vao mot report la sai.
     co = await chia_luot_leader._phien_ban_app(client, serial, package)
-    for truong in ("versionName", "versionCode"):
-        if meta.get(truong) and co[truong] != meta[truong]:
-            return f"app trên máy helper {truong}={co[truong] or '?'} khác leader ({meta[truong]})"
+    for truong in ("versionName", "versionCode", "apkSha256"):
+        if meta.get(truong) and co.get(truong, "") != meta[truong]:
+            return f"app trên máy helper {truong}={co.get(truong) or '?'} khác leader ({meta[truong]})"
     return ""
 
 

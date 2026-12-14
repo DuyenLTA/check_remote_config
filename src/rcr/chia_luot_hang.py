@@ -113,18 +113,23 @@ def lay(d: Path, serial: str, loc: Callable[[dict], bool] | None = None) -> dict
     with cho_khoa(d / "queue.lock", HAN_KHOA_S):
         data = _doc(d)
         _thu_hoi_chu_bo(d, data)
-        chon = next((u for u in data["don_vi"] if u["trang_thai"] == "cho" and (loc is None or loc(dict(u)))), None)
-        if chon is None:
-            _ghi(d, data)
-            return None
-        fd = os.open(d / f"unit-{chon['id']}.lock", os.O_RDWR | os.O_CREAT)
-        if not _khoa_file(fd):      # khong xay ra: `cho` thi khong ai giu; phong ho thi bo qua don vi nay
-            os.close(fd)
-            _ghi(d, data)
-            return None
-        chon.update(trang_thai="chay", serial=serial, luc=time.time())
-        _ghi(d, data)
-        return {**chon, "khoa": KhoaDonVi(fd)}
+        for chon in (u for u in data["don_vi"] if u["trang_thai"] == "cho" and (loc is None or loc(dict(u)))):
+            fd = os.open(d / f"unit-{chon['id']}.lock", os.O_RDWR | os.O_CREAT)
+            if not _khoa_file(fd):  # `cho` ma khoa dang ban (vua thu hoi / nguoi khac xen vao): thu don vi ke tiep
+                os.close(fd)
+                continue
+            try:
+                chon.update(trang_thai="chay", serial=serial, luc=time.time())
+                _ghi(d, data)
+            except BaseException:   # ghi hong: khong duoc de fd (va khoa don vi) ro ri
+                try:
+                    _mo_khoa_file(fd)
+                finally:
+                    os.close(fd)
+                raise
+            return {**chon, "khoa": KhoaDonVi(fd)}
+        _ghi(d, data)               # khong don vi nao lay duoc (het viec / dang ban): luu phan thu hoi
+        return None
 
 
 def hoan_thanh(d: Path, don_vi: dict) -> None:
@@ -145,6 +150,32 @@ def xong(d: Path, don_vi_id: int) -> None:
             if u["id"] == don_vi_id:
                 u["trang_thai"] = "xong"
         _ghi(d, data)
+
+
+def co_don_vi_dang_giu(d: Path) -> bool:
+    """Con don vi `chay` ma nguoi giu van song (khoa don vi dang bi giu)? Helper co the dang chay du leader da chet."""
+    d = Path(d)
+    data = None
+    for _ in range(5):
+        try:
+            data = _doc(d)
+            break
+        except (OSError, ValueError):
+            time.sleep(0.1)         # queue.json duoc os.replace: tren Windows doc trung luc thay co the loi thoang qua
+    if data is None:
+        return False
+    for u in data.get("don_vi") or []:
+        if u.get("trang_thai") != "chay":
+            continue
+        fd = os.open(d / f"unit-{u['id']}.lock", os.O_RDWR | os.O_CREAT)
+        try:
+            if _khoa_file(fd):
+                _mo_khoa_file(fd)
+            else:
+                return True
+        finally:
+            os.close(fd)
+    return False
 
 
 def tien_do(d: Path) -> dict:

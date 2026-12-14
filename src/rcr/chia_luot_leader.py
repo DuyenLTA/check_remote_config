@@ -17,6 +17,7 @@ NHIP_S = 5.0                # nhip cho don vi cua helper ve
 TRAN_CHO_S = 3600.0         # cho mot don vi cua helper qua tran nay thi xin helper nha may
 THEM_SAU_DUNG_S = 600.0     # sau khi xin dung ma van khong ve: bo cuoc, luot ket thuc voi cac case da co
 TOI_THIEU_MAC_DINH = 6
+SO_LAN_KHOA = 4             # cho khoa queue.lock het han: thu lai chung nay lan roi moi bo cuoc
 
 
 def dang_bat() -> bool:
@@ -41,15 +42,32 @@ def _key_an_toan(runnable: dict, wanted: str) -> str:
         return wanted
 
 
+async def _dau_van_tay_apk(client, serial: str, package: str) -> str:
+    """sha256 cua base.apk dang cai: cung versionName/versionCode ma dev day lai ban khac thi khac. KHONG dung
+    lastUpdateTime / firstInstallTime: do la gio cai TREN TUNG MAY nen hai may cung ban van luon lech nhau."""
+    try:
+        ra, _, _ = await client.shell(serial, "pm", "path", package)
+        duong = next((d.strip()[len("package:"):] for d in ra.splitlines()
+                      if d.startswith("package:") and d.strip().endswith("/base.apk")), "")
+        if not duong:
+            return ""
+        bam, _, _ = await client.shell(serial, "sha256sum", duong, timeout=60)
+    except AdbError:
+        return ""
+    m = re.match(r"([0-9a-f]{64})\b", bam.strip())
+    return m.group(1) if m else ""
+
+
 async def _phien_ban_app(client, serial: str, package: str) -> dict:
-    """versionName / versionCode ban dang cai tren may leader: helper phai cai dung ban nay."""
+    """versionName / versionCode / apkSha256 ban dang cai tren may leader: helper phai cai dung ban nay."""
     try:
         info, _, _ = await client.shell(serial, "dumpsys", "package", package)
     except AdbError:
-        return {"versionName": "", "versionCode": ""}
+        return {"versionName": "", "versionCode": "", "apkSha256": ""}
     ten = re.search(r"versionName=(\S+)", info)
     ma = re.search(r"versionCode=(\d+)", info)
-    return {"versionName": ten.group(1) if ten else "", "versionCode": ma.group(1) if ma else ""}
+    return {"versionName": ten.group(1) if ten else "", "versionCode": ma.group(1) if ma else "",
+            "apkSha256": await _dau_van_tay_apk(client, serial, package)}
 
 
 async def mo(args, runnable, tc_info, baseline, bo_qua, log_fn, client=None) -> "NguonChia | None":
@@ -80,8 +98,13 @@ async def mo(args, runnable, tc_info, baseline, bo_qua, log_fn, client=None) -> 
     meta["co"]["chuoi"], meta["co"]["khong_chuoi"] = chuoi, not chuoi
     chia_luot_hang.tao(goc, meta, don_vi, giu_rc)
     tro = _thu_muc_goc() / f"dang-chay-{serial}.json"
-    luot_file.ghi_nguyen_tu(tro, json.dumps({"dir": str(goc), "package": baseline.package, "serial": serial}))
-    khoa_rc.bat(baseline.package, goc)
+    try:
+        luot_file.ghi_nguyen_tu(tro, json.dumps({"dir": str(goc), "package": baseline.package, "serial": serial}))
+        khoa_rc.bat(baseline.package, goc)
+    except BaseException:      # buoc sau `tao` hong: leader.lock khong duoc ro ri (helper tuong luot con song)
+        chia_luot_hang.nha_leader(goc)
+        tro.unlink(missing_ok=True)
+        raise
     log_fn(f"Chia lượt: {len(don_vi)} đơn vị / {sum(map(len, don_vi))} case, hàng chung {goc}")
     return NguonChia(goc, tro, baseline, log_fn)
 
@@ -91,6 +114,17 @@ class NguonChia:
         self.dir, self._tro, self._baseline, self._log = Path(thu_muc), tro, baseline, log_fn
         self._don_vi: dict | None = None        # don vi leader dang chay
         self._giu_rc = None                     # cua so RC giu ca don vi (ban release, don vi can giu)
+
+    async def _thu_lai_khoa(self, ham, *tham_so):
+        """Chay `ham` (doc / ghi hang, co cho khoa queue.lock toi han) trong thread; het han thi thu lai vai lan thay vi
+        bo ca luot vi mot cu cho khoa dai."""
+        for lan in range(SO_LAN_KHOA):
+            try:
+                return await asyncio.to_thread(ham, *tham_so)
+            except TimeoutError as exc:
+                if lan == SO_LAN_KHOA - 1:
+                    raise
+                self._log(f"Chia lượt: {exc} -> thử lại ({lan + 1}/{SO_LAN_KHOA - 1})")
 
     async def _nha_don_vi(self) -> None:
         """Xong don vi truoc: nha RC (tra key) ROI moi danh dau xong - helper thay `xong` thi RC da sach."""
@@ -103,14 +137,24 @@ class NguonChia:
                 self._log(f"Chia lượt: {loi}")
         finally:
             if u is not None:
-                await asyncio.to_thread(chia_luot_hang.hoan_thanh, self.dir, u)
+                # Danh dau xong rieng, nha khoa don vi sau: nha truoc thi nguoi khac thay `chay` + khoa trong -> chay lai.
+                try:
+                    await self._thu_lai_khoa(chia_luot_hang.xong, self.dir, u["id"])
+                except TimeoutError as exc:
+                    self._log(f"Chia lượt: không đánh dấu xong được đơn vị {u['id']} ({exc}) -> đơn vị chạy lại")
+                finally:
+                    u["khoa"].nha()
 
     async def lay_don_vi(self) -> list[str]:
         """Don vi ke tiep cho leader; [] khi moi don vi da xong (hoac helper treo qua tran)."""
         await self._nha_don_vi()
         bat_dau, da_dung = time.monotonic(), False
         while True:
-            u = await asyncio.to_thread(chia_luot_hang.lay, self.dir, self._baseline.serial)
+            try:
+                u = await self._thu_lai_khoa(chia_luot_hang.lay, self.dir, self._baseline.serial)
+            except TimeoutError as exc:
+                self._log(f"Chia lượt: {exc} -> dừng lấy đơn vị, case chưa có kết quả chạy lại bằng --tiep")
+                return []
             if u is not None:
                 self._don_vi = u
                 if u["giu_rc"] and self._baseline.firebase:
@@ -118,7 +162,11 @@ class NguonChia:
                     await cm.__aenter__()
                     self._giu_rc = cm
                 return list(u["keys"])
-            tien = await asyncio.to_thread(chia_luot_hang.tien_do, self.dir)
+            try:
+                tien = await self._thu_lai_khoa(chia_luot_hang.tien_do, self.dir)
+            except TimeoutError as exc:
+                self._log(f"Chia lượt: {exc} -> dừng lấy đơn vị, case chưa có kết quả chạy lại bằng --tiep")
+                return []
             if not tien["chay"] and not tien["cho"]:
                 return []
             cho = time.monotonic() - bat_dau
@@ -134,18 +182,34 @@ class NguonChia:
 
     def record_tro_giup(self) -> list[dict]:
         """Record moi nhat cac helper da ghi (kq-<serial>.luot.json); file dang ghi do / hong -> bo lan nay."""
-        ra: list[dict] = []
+        moi: dict[str, dict] = {}      # case chay hai may (don vi bi thu hoi chay lai): giu record MOI nhat
         for p in sorted(self.dir.glob("kq-*.luot.json")):
             try:
-                ra.extend(json.loads(p.read_text(encoding="utf-8")).get("records") or [])
+                records = json.loads(p.read_text(encoding="utf-8")).get("records") or []
             except (OSError, ValueError):
                 continue
-        return ra
+            for r in records:
+                cu = moi.get(r["key"])
+                if cu is None or float(r.get("xong_luc") or 0) >= float(cu.get("xong_luc") or 0):
+                    moi[r["key"]] = r
+        return list(moi.values())
+
+    async def _xin_helper_dung(self) -> None:
+        """Leader ket thuc (ke ca bo cuoc / loi): helper nao con don vi `chay` thi xin nha may, khong de no chay tiep
+        mot minh. Don vi cua chinh leader (neu bi bo do) khong tinh."""
+        try:
+            tien = await asyncio.to_thread(chia_luot_hang.tien_do, self.dir)
+            for serial in tien["chay"]:
+                if serial != self._baseline.serial:
+                    chia_luot_hang.dat_dung(self.dir, serial)
+        except (OSError, ValueError, TimeoutError) as exc:
+            self._log(f"Chia lượt: không xin helper dừng được ({exc})")
 
     async def dong(self) -> None:
         """Ket thuc luot (ke ca loi giua chung): tra RC, bo tro, nha leader.lock cho helper thay va thoat.
         Don vi dang do khong danh dau xong: khoa don vi nha -> nguoi khac thu hoi duoc."""
         u, self._don_vi = self._don_vi, None
+        await self._xin_helper_dung()
         try:
             cm, self._giu_rc = self._giu_rc, None
             loi = await khoa_rc_cua_so.nha_cuoi_don_vi(self._baseline, cm)
