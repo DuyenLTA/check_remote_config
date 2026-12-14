@@ -1,7 +1,7 @@
 ---
 title: "Chia một lượt rc-check cho nhiều máy test cùng PC"
 description: "Máy test rảnh (hàng đợi bot không còn job lấy được) nhảy vào lượt đang chạy trên cùng PC, nhận từng đơn vị case (chuỗi nguyên khối) từ hàng chung, kết quả gộp về 1 file lượt / 1 report / 1 menu bug."
-status: pending
+status: in-progress
 priority: P2
 effort: 30h
 branch: master
@@ -30,11 +30,11 @@ ghi `kq-<H>.luot.json` → leader gộp record vào file lượt của mình sau
 ## Phase
 | # | Phase | Effort | Phụ thuộc | Trạng thái |
 |---|---|---|---|---|
-| 01 | [Hàng đơn vị + khoá file](phase-01-hang-don-vi-va-khoa-file.md) | 4h | – | pending |
-| 02 | [Khoá RC theo package (release)](phase-02-khoa-rc-theo-package.md) | 6h | 01 | pending |
-| 03 | [Leader lấy case từ hàng + gộp record](phase-03-leader-lay-tu-hang-va-gop-record.md) | 4h | 01, 02 | pending |
-| 04 | [Lệnh helper `--tro-giup`](phase-04-lenh-helper-tro-giup.md) | 5h | 01, 02, 03 | pending |
-| 05 | [Bot: kích hoạt, cài build, tiến độ, Dừng](phase-05-bot-kich-hoat-va-tien-do.md) | 5h | 04 | pending |
+| 01 | [Hàng đơn vị + khoá file](phase-01-hang-don-vi-va-khoa-file.md) | 4h | – | done |
+| 02 | [Khoá RC theo package (release)](phase-02-khoa-rc-theo-package.md) | 6h | 01 | done (spike hoãn) |
+| 03 | [Leader lấy case từ hàng + gộp record](phase-03-leader-lay-tu-hang-va-gop-record.md) | 4h | 01, 02 | done |
+| 04 | [Lệnh helper `--tro-giup`](phase-04-lenh-helper-tro-giup.md) | 5h | 01, 02, 03 | done |
+| 05 | [Bot: kích hoạt, cài build, tiến độ, Dừng](phase-05-bot-kich-hoat-va-tien-do.md) | 5h | 04 | done |
 | 06 | [Máy phụ (Windows) chia trong máy mình](phase-06-may-phu-chia-cuc-bo.md) | 2h | 05 | pending |
 | 07 | [E2E 2 máy, rollout, docs](phase-07-e2e-rollout-docs.md) | 4h | 05 (06 tuỳ chọn) | pending |
 
