@@ -301,3 +301,60 @@ def test_tien_do_bo_qua_khi_tin_goc_vua_bi_cho_khac_sua_giua_hai_lan_doc(luot):
     so_lan.extend([0, 0])                      # nhip sau tin da on dinh -> them dong tien do vao noi dung MOI
     asyncio.run(cl.cap_nhat_tien_do(bot, 1001))
     assert tin.content.startswith("**AIP1** `1.0`\n⛔ Cài không được\n🔀") and len(tin.lan_sua) == 1
+
+
+def test_tien_do_khong_de_len_tin_khi_ket_qua_ve_sau_lan_doc_cuoi(luot):
+    bot, _ = luot
+    bot.tro_giup["H1"] = 1
+    job = bot.q.jobs[0]
+    tin = bot.tin
+
+    async def tin_qa(_msg_id):
+        job["kq"] = {"trang_thai": "XONG"}      # ket qua ve ngay truoc luc sua
+        return tin
+    bot._tin_qa = tin_qa
+    asyncio.run(cl.cap_nhat_tien_do(bot, 1000))
+    assert tin.lan_sua == []
+
+
+def test_tien_do_cho_khoa_tin_goc_cua_cho_sua_khac(luot):
+    from rcr import bot_khoa_tin_goc
+    bot, _ = luot
+    bot.tro_giup["H1"] = 1
+    tin = bot.tin
+
+    async def do():
+        async with bot_khoa_tin_goc.khoa(1):             # cho khac (ket qua / dung luot) dang sua tin
+            t = asyncio.create_task(cl.cap_nhat_tien_do(bot, 1000))
+            await asyncio.sleep(0.05)
+            assert tin.lan_sua == []                     # chua duoc sua trong luc khoa bi giu
+        await t
+    asyncio.run(do())
+    assert len(tin.lan_sua) == 1
+
+
+def test_luot_vang_mat_thoang_qua_van_nho_cap_da_moi(luot, khong_chay):
+    bot, goc = luot
+    _chay_moi(bot, ["H1"])
+    assert khong_chay == ["H1"]
+    bot.ban.pop("L")                                     # leader tam thoi khong nam trong bot.ban
+    _chay_moi(bot, ["H2"])
+    assert (("H1", str(goc)) in bot.tro_da_thu)          # luot van song: khong quen cap da moi
+    bot.ban["L"] = 1
+    bot.tro_giup.clear()
+    _chay_moi(bot, ["H1"])
+    assert khong_chay.count("H1") == 1                   # H1 khong bi moi lai
+
+
+def test_co_dung_cu_xoa_truoc_khi_tao_helper_va_co_moi_duoc_giu(luot, monkeypatch):
+    bot, goc = luot
+    chia_luot_hang.dat_dung(goc, "H1")                  # co cu tu lan vao truoc
+    thay = []
+
+    async def gia(bot_, job, serial, thu_muc):
+        thay.append(chia_luot_hang.bi_dung(thu_muc, serial))
+        chia_luot_hang.dat_dung(thu_muc, serial)         # bot xin nha may trong luc cai build
+    monkeypatch.setattr(cl, "_chay_tro_giup", gia)
+    _chay_moi(bot, ["H1"])
+    assert thay == [False]                               # co cu da bi go truoc khi helper tao
+    assert chia_luot_hang.bi_dung(goc, "H1")             # co moi con nguyen cho helper ton trong

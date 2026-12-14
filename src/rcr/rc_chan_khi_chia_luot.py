@@ -8,8 +8,24 @@ luot chia (helper, leader), va ca lenh rcr-check khac cua cung app chay song son
 from __future__ import annotations
 
 import json
+import time
 
 from .models import RcError
+
+LAN_DOC = 5
+NGHI_DOC_S = 0.1
+
+
+def _doc_meta(d) -> dict | None:
+    """Meta cua luot; None neu van khong doc duoc sau vai lan thu. queue.json duoc thay bang os.replace nen tren
+    Windows doc trung luc thay co the bi PermissionError thoang qua: thu lai truoc khi ket luan."""
+    for lan in range(LAN_DOC):
+        try:
+            return json.loads((d / "queue.json").read_text(encoding="utf-8")).get("meta") or {}
+        except (OSError, ValueError):
+            if lan < LAN_DOC - 1:
+                time.sleep(NGHI_DOC_S)
+    return None
 
 
 def _luot_song_cua(project: str) -> str:
@@ -25,11 +41,14 @@ def _luot_song_cua(project: str) -> str:
                 continue
         except OSError:
             continue
-        try:
-            meta = json.loads((d / "queue.json").read_text(encoding="utf-8")).get("meta") or {}
-        except (OSError, ValueError):
+        meta = _doc_meta(d)
+        if meta is None:
             return d.name          # luot song ma khong doc duoc meta: thua con hon go nham key dang dung
-        if (meta.get("rc_project") or project) == project:
+        if "rc_project" not in meta:
+            return d.name          # meta cu khong ghi project: khong biet thuoc project nao -> chan cho an toan
+        if meta["rc_project"] == "":
+            continue               # luot ban debug (khong qua Firebase): khong dung toi project release nao
+        if meta["rc_project"] == project:
             return d.name
     return ""
 

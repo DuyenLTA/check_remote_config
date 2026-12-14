@@ -72,6 +72,12 @@ async def mo(args, runnable, tc_info, baseline, bo_qua, log_fn, client=None) -> 
     except OSError as exc:       # khong chep duoc bo TC: khong chia, chay mot may nhu cu
         log_fn(f"Chia lượt: không chép được bộ TC vào thư mục lượt ({exc}) -> chạy một máy")
         return None
+    # Che do chuoi leader thuc su dung (gom ca tu bat theo case 'Tiep noi'): ghi vao meta de helper khong tu quyet lai
+    # theo tung don vi nho (don vi chi co 1 phan case co the khong thay case 'Tiep noi' -> helper chay khac leader).
+    from .run_batch import tu_bat_chuoi
+    chuoi = bool(getattr(args, "chuoi", False)) or (
+        not getattr(args, "khong_chuoi", False) and tu_bat_chuoi(runnable, args.case))
+    meta["co"]["chuoi"], meta["co"]["khong_chuoi"] = chuoi, not chuoi
     chia_luot_hang.tao(goc, meta, don_vi, giu_rc)
     tro = _thu_muc_goc() / f"dang-chay-{serial}.json"
     luot_file.ghi_nguyen_tu(tro, json.dumps({"dir": str(goc), "package": baseline.package, "serial": serial}))
@@ -148,9 +154,16 @@ class NguonChia:
         finally:
             if u is not None:
                 u["khoa"].nha()
-            self._tro.unlink(missing_ok=True)
-            chia_luot_hang.nha_leader(self.dir)
-            khoa_rc.tat()
+            # Nha khoa leader + tat chot RC truoc: unlink file tro co the bi PermissionError tren Windows (bot dang
+            # doc file do), khong duoc de no chan viec nha khoa.
+            try:
+                chia_luot_hang.nha_leader(self.dir)
+                khoa_rc.tat()
+            finally:
+                try:
+                    self._tro.unlink(missing_ok=True)
+                except OSError:
+                    pass          # file tro mo: luot_dang_chay bo qua vi con_song False, don o lan sau
 
 
 def sap_theo_case(records: list[dict], case_arg: str, runnable: dict) -> list[dict]:

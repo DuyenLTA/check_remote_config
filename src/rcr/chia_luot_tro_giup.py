@@ -90,7 +90,6 @@ async def chay(args: argparse.Namespace, client, serial: str, log_fn=lambda _m: 
     meta = doc_meta(thu_muc)
     # Thu muc out cua leader: duong dan anh / media trong record phai phan giai duoc o do khi leader dung report.
     out_dir = Path(meta.get("out_dir") or args.out_dir)
-    chia_luot_hang.xoa_dung(thu_muc, serial)       # co "nha may" cu cua lan vao truoc khong duoc giet lan nay
     ly_do = await _tu_choi(client, serial, args.package, meta, out_dir)
     if ly_do:
         return {"serial": serial, "loi": ly_do}

@@ -15,7 +15,7 @@ import logging
 
 import discord
 
-from . import (bot_chia_luot, bot_cong_viec, bot_forum, bot_kiem_testvsl, bot_may_phu, bot_tien_trinh, bot_verify_jira,
+from . import (bot_chia_luot, bot_cong_viec, bot_forum, bot_khoa_tin_goc, bot_kiem_testvsl, bot_may_phu, bot_tien_trinh, bot_verify_jira,
                rc_firebase_app)
 from .adb_client import AdbClient
 
@@ -47,11 +47,11 @@ async def bam_dung(bot, it: discord.Interaction, c: dict) -> None:
         may, serial = str(job["dang_o"]).split(":", 1)
         await bot_may_phu.gui(await bot._kenh_dieu_phoi(), "dung",
                               {"may": may, "serial": serial, "msg_id": job["msg_id"], "ly_do": ly_do})
-        await _trang_thai(it, f"🛑 Đang dừng trên máy phụ `{may}` — {ly_do}…")
+        await _trang_thai(it, job["msg_id"], f"🛑 Đang dừng trên máy phụ `{may}` — {ly_do}…")
         return
     serial = next((s for s, m in bot.ban.items() if m == job["msg_id"]), None)
     if serial is None:
-        await _trang_thai(it, "Lượt chưa bắt đầu chạy — bấm **Huỷ** để bỏ khỏi hàng đợi.")
+        await _trang_thai(it, job["msg_id"], "Lượt chưa bắt đầu chạy — bấm **Huỷ** để bỏ khỏi hàng đợi.")
         return
     if await asyncio.to_thread(bot_tien_trinh.dung, serial, ly_do, job["msg_id"]):
         # Luot dang chia cho may khac: dung ca helper (khong thi chung chay tiep toi het don vi cua minh).
@@ -59,13 +59,14 @@ async def bam_dung(bot, it: discord.Interaction, c: dict) -> None:
             await asyncio.to_thread(bot_chia_luot.dung_tro_giup, bot, job["msg_id"], ly_do)
         except Exception:                    # noqa: BLE001 - helper tu thoat khi leader nha khoa
             log.exception("dung helper loi")
-        await _trang_thai(it, f"🛑 Đang dừng lượt — {ly_do}…")
+        await _trang_thai(it, job["msg_id"], f"🛑 Đang dừng lượt — {ly_do}…")
 
 
-async def _trang_thai(it: discord.Interaction, dong: str) -> None:
+async def _trang_thai(it: discord.Interaction, msg_id: int, dong: str) -> None:
     """Thay dong trang thai cuoi cua tin goc (giu dong dau build)."""
     dau = (it.message.content or "").split("\n", 1)[0]
-    await it.message.edit(content=f"{dau}\n{dong}")
+    async with bot_khoa_tin_goc.khoa(msg_id):
+        await it.message.edit(content=f"{dau}\n{dong}")
 
 
 def _luot_khac_cung_app(bot, job: dict) -> bool:
@@ -99,5 +100,6 @@ async def sau_khi_dung(bot, job: dict, serial: str, ten: str, ly_do: str) -> Non
     for hanh_dong, nhan in ((("verify", "Verify lại"),) if verify else (("check", "Chạy lại"), ("bo", "Bỏ qua"))):
         v.add_item(discord.ui.Button(label=nhan, style=discord.ButtonStyle.secondary,
                                      custom_id=f"rcr:{hanh_dong}:{job['msg_id']}"))
-    await msg.edit(content=f"{dau}\n🛑 Đã dừng — {ly_do}.{ghi}", view=v)
+    async with bot_khoa_tin_goc.khoa(job["msg_id"]):
+        await msg.edit(content=f"{dau}\n🛑 Đã dừng — {ly_do}.{ghi}", view=v)
     await bot_forum.dat_nhan(bot, job, bot_forum.CAN_XEM)

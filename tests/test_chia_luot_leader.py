@@ -257,3 +257,44 @@ def test_record_helper_loi_chay_khong_de_len_ket_qua_that_cua_luot_truoc(moi_tru
     recs, da_chay, _ = chay(monkeypatch, moi_truong, truoc_case=helper_hong, goc=cu, bo_qua=frozenset({"k7"}))
     assert "k7" not in da_chay
     assert {r["key"]: r for r in recs}["k7"] == {"key": "k7", "verdict": "PASS"}
+
+
+def _chay_meta_tiep_noi(moi_truong, monkeypatch, **co):
+    monkeypatch.setenv("RCR_CHIA_LUOT", "1")
+    monkeypatch.setenv("RCR_CHIA_LUOT_TOI_THIEU", "2")
+    args = _args()
+    for k, v in co.items():
+        setattr(args, k, v)
+    return args
+
+
+def test_meta_ghi_che_do_chuoi_leader_tu_bat_de_helper_khong_tu_quyet_lai(moi_truong, monkeypatch):
+    args = _chay_meta_tiep_noi(moi_truong, monkeypatch)
+    monkeypatch.setattr(run_batch, "tu_bat_chuoi", lambda runnable, case_arg: True)
+    chay(monkeypatch, moi_truong, args=args)
+    meta, _ = _meta_luot(moi_truong)
+    assert meta["co"]["chuoi"] is True and meta["co"]["khong_chuoi"] is False
+
+
+def test_meta_ghi_khong_chuoi_khi_leader_khong_bat_chuoi(moi_truong, monkeypatch):
+    args = _chay_meta_tiep_noi(moi_truong, monkeypatch)
+    chay(monkeypatch, moi_truong, args=args)           # khong case Tiep noi, khong co --chuoi
+    meta, _ = _meta_luot(moi_truong)
+    assert meta["co"]["chuoi"] is False and meta["co"]["khong_chuoi"] is True
+
+
+def test_dong_van_nha_khoa_va_tat_chot_khi_unlink_file_tro_bi_tu_choi(moi_truong, monkeypatch, tmp_path):
+    from pathlib import Path
+    tro = tmp_path / "tro.json"
+    tro.write_text("{}", encoding="utf-8")
+    goc = tmp_path / "chia-luot" / "x"
+    chia_luot_hang.tao(goc, {}, [["a"]], [False])
+    khoa_rc.bat("com.ai.app", goc)
+    nguon = chia_luot_leader.NguonChia(goc, tro, FakeBaseline(), lambda _m: None)
+
+    def loi(self, *a, **kw):
+        raise PermissionError("dang bi doc")
+    monkeypatch.setattr(Path, "unlink", loi)
+    asyncio.run(nguon.dong())
+    assert not khoa_rc.dang_chia()                       # chot RC da tat
+    assert not chia_luot_hang.con_song(goc)              # leader.lock da nha

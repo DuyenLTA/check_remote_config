@@ -208,11 +208,12 @@ def test_helper_ban_release_khong_co_baseline_meta_ma_doc_that_bai_thi_bao_loi_k
 
 # --- co nha may cu, out_dir, khong_chuoi, ghi file loi ---
 
-def test_helper_xoa_co_dung_cu_cua_chinh_may_nay_khi_vao(moi_truong, monkeypatch):
+def test_helper_ton_trong_co_dung_co_san_khi_vao(moi_truong, monkeypatch):
+    # Bot xoa co cu truoc khi tao helper; co nao co luc helper khoi dong la co moi (bot xin nha may luc cai build).
     d = _hang(moi_truong)
-    chia_luot_hang.dat_dung(d, "H")                  # lan vao truoc bi xin nha may, luot van song
+    chia_luot_hang.dat_dung(d, "H")
     kq, da_chay = _chay(monkeypatch, d, moi_truong)
-    assert da_chay == KEYS and kq["so_don_vi"] == 2
+    assert da_chay == [] and kq["so_don_vi"] == 0
 
 
 def test_helper_xoa_chi_co_cua_minh(moi_truong, monkeypatch):

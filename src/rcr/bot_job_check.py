@@ -17,6 +17,7 @@ import discord
 from . import (audit_tom_tat, bot_chay_claude, bot_cong_viec, bot_dung_luot, bot_forum, bot_hop_thu_bug,
                bot_kiem_testvsl, build_ma_app, plan_tuan, usage_log)
 from . import bot_bug_tu_file_luot
+from . import bot_khoa_tin_goc
 from . import bot_tin_goc as tin_goc
 from .bot_giao_dien import XAM, XANH, nut
 
@@ -145,15 +146,18 @@ async def bao_ket_qua(bot, job: dict, qa, out: Path) -> None:
         audit = "" if job.get("loai_job") == "sub" else audit_tom_tat.dong_tin(
             audit_tom_tat.tim(job["package"], tu_luc=job.get("bat_dau") or 0))
         # Ket qua + file report + nut Verify nam ngay tren tin goc (khong tra loi tin moi).
-        await qa.edit(content=dong_dau,
-                      embeds=[tin_goc.embed(tin_goc.KET_QUA, bot_cong_viec.tin_ket_qua(job, kq, f)
-                                            + (f"\n{audit}" if audit else ""))],
-                      attachments=[discord.File(str(f), f.name)] if f else [],
-                      view=nut(*nut_ket_qua(job, kq), msg_id=job["msg_id"]))
+        # Khoa tin goc: dong tien do chia luot khong duoc chen vao giua roi ghi de ket qua.
+        async with bot_khoa_tin_goc.khoa(job["msg_id"]):
+            await qa.edit(content=dong_dau,
+                          embeds=[tin_goc.embed(tin_goc.KET_QUA, bot_cong_viec.tin_ket_qua(job, kq, f)
+                                                + (f"\n{audit}" if audit else ""))],
+                          attachments=[discord.File(str(f), f.name)] if f else [],
+                          view=nut(*nut_ket_qua(job, kq), msg_id=job["msg_id"]))
         bot.q.cap_nhat(job, da_bao=True)
         await bot_forum.dat_nhan(bot, job, bot_forum.nhan_ket_qua(kq))
     else:
-        await qa.edit(content=dong_dau)
+        async with bot_khoa_tin_goc.khoa(job["msg_id"]):
+            await qa.edit(content=dong_dau)
     if not job.get("da_log"):
         # Bang chung dung that: moi luot mot dong (nguoi duyet, thoi gian, ket qua) - khong phu thuoc Claude nho ghi.
         try:
