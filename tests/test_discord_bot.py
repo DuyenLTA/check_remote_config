@@ -60,7 +60,23 @@ def test_view_bug_menu_tick_nhieu_va_giu_lua_chon_khi_ve_lai():
     menu, *nut = v.children
     assert menu.custom_id == "rcr:chon:42" and menu.min_values == 0 and menu.max_values == 2
     assert [o.default for o in menu.options] == [False, True]
-    assert [b.custom_id for b in nut] == ["rcr:jira:42", "rcr:khongbug:42"] and v.timeout is None
+    assert [b.custom_id for b in nut] == ["rcr:tatca:42", "rcr:jira:42", "rcr:khongbug:42"] and v.timeout is None
+    assert nut[0].label == "Chọn tất cả (2)"
+    assert d._view_bug(BUGS, [0, 1], msg_id=42).children[1].label == "Bỏ chọn tất cả"
+
+
+def test_nhieu_bug_qua_25_menu_cat_con_chon_tat_ca_lay_het():
+    nhieu = [{**BUGS[0], "case": f"c{i}"} for i in range(30)]
+    menu = d._view_bug(nhieu, [], msg_id=42).children[0]
+    assert len(menu.options) == 25 and menu.max_values == 25
+    bot, c = _bot(), {**_c(), "bugs": nhieu}
+    asyncio.run(bot._review_bug(_It(), "tatca", c))
+    assert c["bug_chon"] == list(range(30))
+    asyncio.run(bot._review_bug(_It(["0", "1"]), "chon", c))       # bo tick trong menu, giu bug ngoai menu
+    assert c["bug_chon"] == [0, 1, 25, 26, 27, 28, 29]
+    asyncio.run(bot._review_bug(_It(), "tatca", c))                # chua chon het -> chon het
+    asyncio.run(bot._review_bug(_It(), "tatca", c))                # chon het roi -> bo het
+    assert c["bug_chon"] == []
 
 
 class _Q:

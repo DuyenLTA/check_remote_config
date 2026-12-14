@@ -18,7 +18,7 @@ from . import bot_jira_rest as jira_rest
 from . import bot_tin_goc as tin_goc
 from . import bot_jira_dinh_kem, bot_verify_jira
 from . import bot_hoi_dap, bot_testvsl, build_ma_app, plan_tuan_fixing
-from .bot_giao_dien import NUT_HOI, NUT_HUY, XAM, nut
+from .bot_giao_dien import MENU_TOI_DA, NUT_HOI, NUT_HUY, XAM, nut
 
 log = logging.getLogger("rcr-bot")
 
@@ -66,7 +66,7 @@ async def xu_ly(bot, it: discord.Interaction) -> None:
     if hanh_dong == "bo":
         await it.response.edit_message(content=f"{bot_cong_viec.dau_tin(c)}\nBỏ qua — {it.user.mention}", view=None)
         return
-    if hanh_dong in ("chon", "jira", "khongbug"):
+    if hanh_dong in ("chon", "tatca", "jira", "khongbug"):
         await bot._review_bug(it, hanh_dong, c)
         return
     if hanh_dong == "huy":
@@ -157,9 +157,14 @@ async def review_bug(bot, it: discord.Interaction, hanh_dong: str, c: dict, repo
     if not bugs or c.get("jira") is not None or msg_id in bot.dang_log:
         await it.response.defer()          # da xu ly / dang log: embed bug tren tin goc da ghi trang thai
         return
-    if hanh_dong == "chon":
-        c["bug_chon"] = sorted(int(x) for x in (it.data or {}).get("values", [])
-                               if x.isdigit() and int(x) < len(bugs))
+    if hanh_dong in ("chon", "tatca"):
+        if hanh_dong == "tatca":         # nut toggle: dang chon het thi bo het, con lai chon het
+            c["bug_chon"] = [] if len(c.get("bug_chon") or []) >= len(bugs) else list(range(len(bugs)))
+        else:
+            # Menu chi hien 25 bug dau: giu nguyen lua chon cua bug ngoai menu (vd da bam Chon tat ca).
+            ngoai = [i for i in c.get("bug_chon") or [] if i >= MENU_TOI_DA]
+            c["bug_chon"] = sorted({int(x) for x in (it.data or {}).get("values", [])
+                                    if x.isdigit() and int(x) < min(len(bugs), MENU_TOI_DA)} | set(ngoai))
         bot.q.nho_tin(c)
         await it.response.edit_message(embeds=_embeds_bug(it, bugs, c["bug_chon"], c),
                                        view=bot_hop_thu_bug.view_menu_bug(c, c["bug_chon"]))

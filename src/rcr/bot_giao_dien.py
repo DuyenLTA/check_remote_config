@@ -22,6 +22,7 @@ GIU_KHI_HOI_LAI = ("ma", "ten", "version", "next_gen", "tutorial", "sdk", "tinh_
                    "theo_plan", "plan_thieu")
 NUT_BUG = (("jira", "Log Jira", XANH), ("khongbug", "Không có bug thật", XAM))
 NUT_HUY = (("huy", "Huỷ", XAM),)            # job dang cho trong hang doi
+MENU_TOI_DA = 25                            # gioi han so lua chon cua mot menu Discord
 
 
 def noi_dung(m) -> str:
@@ -42,10 +43,15 @@ def view_bug(bugs: list[dict], chon: list[int], msg_id: int) -> discord.ui.View:
     """Menu tick bug (nhieu lua chon) + nut Log Jira / Khong co bug. Ve lai sau moi lan tick
     -> lua chon da tick phai la `default`, khong thi menu tu xoa trang."""
     v = discord.ui.View(timeout=None)
+    lua_chon = bot_cong_viec.lua_chon_bug(bugs)[:MENU_TOI_DA]   # Discord: menu toi da 25 lua chon
     v.add_item(discord.ui.Select(
-        custom_id=f"rcr:chon:{msg_id}", placeholder="Tick bug thật…", min_values=0, max_values=len(bugs),
+        custom_id=f"rcr:chon:{msg_id}", placeholder="Tick bug thật…", min_values=0, max_values=len(lua_chon),
         options=[discord.SelectOption(label=nhan, value=gt, description=mo_ta, default=int(gt) in chon)
-                 for gt, nhan, mo_ta in bot_cong_viec.lua_chon_bug(bugs)]))
+                 for gt, nhan, mo_ta in lua_chon]))
+    # Nhieu bug thi tick tung cai rat lau: mot nut chon / bo chon het (ca bug ngoai 25 dong cua menu).
+    het = len(chon) >= len(bugs)
+    v.add_item(discord.ui.Button(label="Bỏ chọn tất cả" if het else f"Chọn tất cả ({len(bugs)})", style=XAM,
+                                 custom_id=f"rcr:tatca:{msg_id}"))
     for hanh_dong, nhan, kieu in NUT_BUG:
         v.add_item(discord.ui.Button(label=nhan, style=kieu, custom_id=f"rcr:{hanh_dong}:{msg_id}"))
     return v
