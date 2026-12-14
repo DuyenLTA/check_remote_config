@@ -29,6 +29,7 @@ from pathlib import Path
 from .adb_client import PUSH_TIMEOUT
 from .adb_parsers import AdbError
 from .app_sandbox import guard
+from .luot_file import ghi_nguyen_tu
 
 log = logging.getLogger(__name__)
 
@@ -78,8 +79,8 @@ def load_cache(cache_dir, package: str, version_code: str) -> dict[str, bool]:
 
 def save_cache(cache_dir, package: str, version_code: str, data: dict[str, bool]) -> None:
     path = _cache_file(cache_dir, package, version_code)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+    # Ghi nguyen tu: nhieu may cung PC quet DEX cung luc, doc giua chung file dang ghi do la cache hong.
+    ghi_nguyen_tu(path, json.dumps(data, ensure_ascii=False))
 
 
 async def check(client, serial: str, package: str, keys, cache_dir) -> dict[str, bool]:

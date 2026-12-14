@@ -214,7 +214,9 @@ async def _run_cases(client, baseline, args, runnable, rows, tc_info, log_fn, go
         thoi_gian.dong_dau(records)    # moc gio that -> the "ca luot" tren report
         # Case hong vi loi chay khong duoc de len ket qua that cua luot truoc.
         moi = [r for r in records if not (r.get("loi_chay") and r["key"] in co_ket_qua)]
-        if nguon is not None:       # report cho biet case chay may nao; record helper gop vao, xep lai theo --case
+        # Report cho biet case chay may nao; record helper gop vao, xep lai theo --case. May helper cung ghi "may"
+        # vao record cua minh (leader doc file cua no).
+        if nguon is not None or getattr(args, "tro_giup", None):
             moi = [{**r, "may": baseline.serial} for r in moi]
         tat_ca = luot_file.gop(list(goc), *([nguon.record_tro_giup()] if nguon else []), moi)
         if nguon is not None:

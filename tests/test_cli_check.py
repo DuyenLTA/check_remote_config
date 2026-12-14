@@ -590,3 +590,9 @@ def test_luot_dang_chay_giu_khoa_may_cho_bot_thay_ban(adb_ui, monkeypatch):
     assert cli_check.main(["--package", PKG, "--set", "enable_onb3_screen=false", "--no-dex-check"]) == 0
     assert thay == [True]
     assert not bot_hang_doi.may_ban(bot_hang_doi.khoa_may(cli_check.DEFAULT_OUT, SERIAL))
+
+
+def test_tro_giup_la_co_rieng_va_mac_dinh_rong():
+    p = cli_check.build_parser()
+    assert p.parse_args(["--package", "a.b"]).tro_giup == ""
+    assert p.parse_args(["--package", "a.b", "--tro-giup", "out/chia-luot/x"]).tro_giup == "out/chia-luot/x"

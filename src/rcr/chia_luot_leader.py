@@ -69,7 +69,8 @@ async def mo(args, runnable, tc_info, baseline, bo_qua, log_fn, client=None) -> 
         "package": baseline.package, "serial": serial, "tc": getattr(args, "tc", ""), "tab": getattr(args, "tab", ""),
         "sdk": (tc_info or {}).get("sdk", ""), "bo_qua": sorted(bo_qua),
         "co": {c: bool(getattr(args, c, False)) for c in ("chuoi", "no_walk", "full_walk", "no_dex_check",
-                                                           "co_build_dev")},
+                                                           "co_build_dev",
+                                                           "no_actions")},
         "ad_units": dict(ad_units._SHEET.get(baseline.package, {})), "firebase": bool(baseline.firebase),
         **({} if client is None else await _phien_ban_app(client, serial, baseline.package)),
     }

@@ -185,3 +185,32 @@ def test_moi_loai_thao_tac_deu_co_nhan_tieng_viet():
     kinds |= {"resume"}          # case_drive gan khi dua app tu nen len
     thieu = [k for k in kinds if not re.search(rf"\b{k}: \"", JS)]
     assert not thieu, f"thieu nhan cho: {thieu}"
+
+
+def _trang_voi_may(monkeypatch, mays):
+    """Report cua cung mot bo case, moi case gan may theo `mays` (None = record khong co truong may)."""
+    monkeypatch.setattr(report_html.time, "strftime", lambda *_a: "00:00 01/01/2026")
+    recs = []
+    for i, may in enumerate(mays):
+        rec = report_data.case_record(f"6.4.0#{i + 1}", {**ROW, "key": f"6.4.0#{i + 1}"}, RESULT)
+        recs.append({**rec, "may": may} if may else rec)
+    return report_html.build(report_data.page_data(FakeBaseline(), {"total": 2, "runnable": 2, "sdk": "3.5.4"}, recs))
+
+
+def test_mot_may_report_giong_het_khi_khong_co_truong_may(monkeypatch):
+    khong_may = _trang_voi_may(monkeypatch, [None, None])
+    mot_may = _trang_voi_may(monkeypatch, ["A", "A"])      # bat chia nhung khong co helper nao vao
+    assert khong_may == _tru_may(mot_may)
+    assert "máy chạy case này" not in mot_may and "<b>A</b>" not in mot_may
+
+
+def _tru_may(html_text):
+    """Bo truong `"may": "A"` khoi payload JSON de so voi report khong co truong do."""
+    return html_text.replace('"may": "A", ', "").replace(', "may": "A"', "")
+
+
+def test_hai_may_hien_cot_may(monkeypatch):
+    out = _trang_voi_may(monkeypatch, ["A", "B"])
+    assert '"may": "A"' in out and '"may": "B"' in out
+    assert "máy chạy case này" in out
+    assert "<span>Máy <b>A, B</b></span>" in out

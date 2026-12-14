@@ -25,7 +25,7 @@ from pathlib import Path
 
 from . import (
     ad_units, bot_hang_doi, case_run, cham_tay, luot_file, preflight, rc_baseline, rc_dex_keys, run_batch, sdk_probe,
-    discord_notify,
+    discord_notify, chia_luot_tro_giup,
     discord_run_message, tc_select, tc_source, tc_tinh_nang_rieng,
 )
 from . import tong_hop_sdk
@@ -157,6 +157,10 @@ async def run(args: argparse.Namespace) -> dict:
 
 
 async def _tren_may(args: argparse.Namespace, client, serial: str, started: float, goc_tiep: list) -> dict:
+    if args.tro_giup:
+        # May helper cua luot chia: da giu khoa may o `run`, khong lam gi ngoai nhan don vi tu hang chung.
+        return await chia_luot_tro_giup.chay(args, client, serial, _log)
+
     if args.preflight:
         _log("Kiem dieu kien truoc khi chay...")
         kq = await preflight.chay(client, serial, args.package, args.tc or TC_MAC_DINH, args.out_dir, args.sdk,
@@ -414,6 +418,9 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--dieu-kien-dat", default="",
                    help="kem --cham-tay: luot do tay DA tao duoc precondition ma tool khong tao duoc "
                         "- ghi cach tao; bo precondition_thieu cua luot tool (khong go ad_click)")
+    p.add_argument("--tro-giup", default="", metavar="THU_MUC_LUOT",
+                   help="chay vai helper cho luot chia cua rcr-check khac (cung PC): nhan don vi case tu thu muc luot "
+                        "chia (out/chia-luot/...), ghi ket qua de leader gop. Do bot goi, khong chay tay")
     p.add_argument("--adb", help="duong dan adb neu khong nam trong PATH")
     return p
 

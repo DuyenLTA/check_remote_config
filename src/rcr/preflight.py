@@ -340,16 +340,13 @@ def _ram() -> dict:
     return _muc("RAM máy tính", OK, f"còn trống {gb:.1f} GB")
 
 
-async def chay(client, serial: str, package: str, tc: str, out_dir, sdk: str = "",
-               ep_nextgen: bool = False, bo_qua_plan: bool = False) -> dict:
-    """Kiem het, KHONG dung o muc dau tien hong: nguoi dung can thay moi viec phai lam.
+# So muc dau cua `kiem_may` la muc ve may (truoc cac muc ve app): `chay` tach hai phan theo moc nay.
+SO_MUC_MAY = 6
 
-    `sdk` (tham so --sdk) de trong thi doc tu log lan mo app. Ban Next-Gen ->
-    `nhanh = "nextgen"`: bo qua sheet TC (van kiem sheet ID ads), khong bat buoc debuggable.
-    `ep_nextgen` (--next-gen): bot doc tin build ghi next-gen -> nhanh nextgen ca khi so SDK khong
-    phai 3.7.0 (AIP918 2.4.0: tutorial 3.7.1-alpha01 + GMA Next-Gen, 29/10/2026). Khong ep thi giu
-    quy tac so SDK (chi 3.7.0) user chot 27/10/2026.
-    """
+
+async def kiem_may(client, serial: str, package: str, out_dir) -> list[dict]:
+    """Muc kiem may + app da cai (man hinh, DNS, proxy, tuong lua, snapshot, app). Dung chung cho preflight va may
+    helper cua luot chia: helper khong qua preflight day du nhung van phai tu choi may khoa man / proxy ket."""
     window, _, _ = await client.shell(serial, "dumpsys", "window")
     power, _, _ = await client.shell(serial, "dumpsys", "power")
     tt, ct = man_hinh(window, power)
@@ -362,8 +359,22 @@ async def chay(client, serial: str, package: str, tc: str, out_dir, sdk: str = "
            muc_tuong_lua((await client.shell(serial, "cmd", "connectivity", "get-package-networking-enabled",
                                              package))[0]),
            muc_snapshot(out_dir, package, serial)]
-    app = await _app(client, serial, package)
-    muc += app
+    return muc + await _app(client, serial, package)
+
+
+async def chay(client, serial: str, package: str, tc: str, out_dir, sdk: str = "",
+               ep_nextgen: bool = False, bo_qua_plan: bool = False) -> dict:
+    """Kiem het, KHONG dung o muc dau tien hong: nguoi dung can thay moi viec phai lam.
+
+    `sdk` (tham so --sdk) de trong thi doc tu log lan mo app. Ban Next-Gen ->
+    `nhanh = "nextgen"`: bo qua sheet TC (van kiem sheet ID ads), khong bat buoc debuggable.
+    `ep_nextgen` (--next-gen): bot doc tin build ghi next-gen -> nhanh nextgen ca khi so SDK khong
+    phai 3.7.0 (AIP918 2.4.0: tutorial 3.7.1-alpha01 + GMA Next-Gen, 29/10/2026). Khong ep thi giu
+    quy tac so SDK (chi 3.7.0) user chot 27/10/2026.
+    """
+    muc = await kiem_may(client, serial, package, out_dir)
+    tt = muc[1]["trang_thai"]
+    app = muc[SO_MUC_MAY:]
     sdk_khai, sdk_log = sdk, ""
     if tt == OK and app[0]["trang_thai"] == OK:
         try:

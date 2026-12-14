@@ -65,9 +65,31 @@ def _chips() -> str:
         f"{E(ten)}</button>" for v, ten in CHIPS)
 
 
+# Chip may chen ngay sau nhan trang thai cua dong case: chi chen vao JS khi report co nhieu may.
+_DONG_CASE = '<span class="n">#${d.n}</span>${pill(d.status)}'
+_DONG_CASE_CO_MAY = _DONG_CASE + '${d.may ? ` <span class="tg" title="máy chạy case này">📱 ${esc(d.may)}</span>` : ""}'
+
+
+def cac_may(records: list[dict]) -> list[str]:
+    """Cac may khac nhau trong record, theo thu tu xuat hien; chi co y nghia khi >= 2 (luot chia nhieu may)."""
+    return list(dict.fromkeys(r["may"] for r in records if r.get("may")))
+
+
 def build(data: dict) -> str:
-    cases = sorted((report_row.build(c) for c in data["cases"]), key=_thu_tu)
-    meta = "".join(f"<span>{E(k)} <b>{E(str(v))}</b></span>" for k, v in data["spec"].items())
+    dong = sorted(((report_row.build(c), c) for c in data["cases"]), key=lambda p: _thu_tu(p[0]))
+    cases = [r for r, _ in dong]
+    # Cot "may" CHI hien khi luot that su chay tren >= 2 may: luot 1 may (ke ca bat co chia nhung khong co helper)
+    # giu nguyen report tung byte.
+    cac = cac_may(data["cases"])
+    nhieu_may = len(cac) >= 2
+    js = JS
+    if nhieu_may:
+        for row, goc in dong:
+            if goc.get("may"):
+                row["may"] = goc["may"]
+        js = JS.replace(_DONG_CASE, _DONG_CASE_CO_MAY, 1)
+    spec = {**data["spec"], **({"Máy": ", ".join(cac)} if nhieu_may else {})}
+    meta = "".join(f"<span>{E(k)} <b>{E(str(v))}</b></span>" for k, v in spec.items())
     # Ghi chu co the la mot cau tho hoac mot khoi HTML dung san. Tu escape cau
     # tho: note cua tc_catalog co the chua `&` hoac `<`, dan thang vao la vo trang.
     note = data.get("warn") or ""
@@ -117,6 +139,6 @@ def build(data: dict) -> str:
 <script>
 const DATA = {payload};
 const TG = {json.dumps(data.get("thoi_gian"), ensure_ascii=False)};
-{JS}
+{js}
 </script>
 """
