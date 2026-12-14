@@ -20,6 +20,7 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
+from . import rc_chan_khi_chia_luot
 from .models import RcError
 from .rc_variants import ABSENT
 
@@ -227,6 +228,7 @@ def dat(project: str, gia_tri: dict[str, str], dk: str = DIEU_KIEN) -> int:
     Che do chuoi giu config giua cac case: chi gan them thi key case truoc con nguyen (AIP893 daily checkin
     13/11/2026: show_checkin_screen=false cua R03 sot sang R04-R06 -> man Check-in khong hien). Config cua mot
     case la tron bo -> go key khac cua `dk` trong cung lan publish."""
+    rc_chan_khi_chia_luot.kiem_tra(project, "dat")
     return _sua(project, lambda t: gan(go(t, [k for k in keys_dang_gan(t, dk) if k not in gia_tri], dk),
                                        gia_tri, dk), dk)
 
@@ -244,6 +246,7 @@ def keys_dang_gan(t: dict, dk: str = DIEU_KIEN) -> list[str]:
 
 def tra_het(project: str, dk: str = DIEU_KIEN) -> int:
     """Go MOI gia tri cua `dk` (sau case / cuoi luot / don luot chet giua chung). Khong co gi -> khong publish."""
+    rc_chan_khi_chia_luot.kiem_tra(project, "tra_het")
     # Template da nho con key tren `dk` (vua patch case nay) -> PUT thang (ETag cu thi 412 roi doc lai). Nho
     # khong con key nao -> van GET that: may khac / luot chet giua chung co the da gan, phai thay moi go duoc.
     co = mau_da_nho(project)

@@ -15,11 +15,12 @@ from rcr import chia_luot_hang, chia_luot_leader
 
 class TinGia:
     def __init__(self, noi_dung):
-        self.content, self.lan_sua = noi_dung, []
+        self.content, self.lan_sua, self.edited_at = noi_dung, [], None
 
     async def edit(self, **kw):
         self.lan_sua.append(kw)
         self.content = kw["content"]
+        self.edited_at = len(self.lan_sua)
 
 
 def _job(msg_id=1, package="pkg.a"):
@@ -229,3 +230,74 @@ def test_worker_co_tat_khong_goi_chia_luot(monkeypatch, tmp_path):
 
 def test_worker_co_bat_moi_may_ranh_vao_giup(monkeypatch, tmp_path):
     assert _chay_worker(monkeypatch, tmp_path, True) == ["nha_khi_co_job", ("moi_tro_giup", ["S1"]), "cap_nhat_tien_do"]
+
+
+def test_may_da_moi_vao_luot_roi_thi_khong_moi_lai_du_con_ranh(luot, khong_chay):
+    bot, _ = luot
+    _chay_moi(bot, ["H1"])
+    assert khong_chay == ["H1"]
+    bot.tro_giup.pop("H1")                     # helper thoat ngay (cai hong / bi xin nha may) -> may lai ranh
+    _chay_moi(bot, ["H1"])
+    _chay_moi(bot, ["H1"])
+    assert khong_chay == ["H1"]                # khong go app + cai lai + moi lai mai mai
+    _chay_moi(bot, ["H2"])                     # may khac van duoc moi
+    assert khong_chay == ["H1", "H2"]
+
+
+def test_het_luot_thi_quen_cac_cap_da_moi(luot, khong_chay):
+    bot, goc = luot
+    _chay_moi(bot, ["H1"])
+    assert len(bot.tro_da_thu) == 1
+    chia_luot_hang.nha_leader(goc)
+    bot.tro_giup.clear()
+    _chay_moi(bot, ["H2"])
+    assert bot.tro_da_thu == set()
+
+
+def test_nguong_moi_dem_case_khong_dem_don_vi(luot, khong_chay):
+    bot, goc = luot                            # 2 don vi x 3 case = 6 case cho: du nguong du chi co 2 don vi
+    data = chia_luot_hang._doc(goc)
+    data["don_vi"] = [{**u, "keys": [f"a{u['id']}{j}" for j in range(3)]} for u in data["don_vi"][:2]]
+    chia_luot_hang._ghi(goc, data)
+    assert cl.luot_dang_chay(bot)[0]["case_cho"] == 6
+    _chay_moi(bot, ["H1"])
+    assert khong_chay == ["H1"]
+
+
+def test_nguong_moi_5_case_cho_thi_khong_moi_du_nhieu_don_vi_it_case(luot, khong_chay):
+    bot, goc = luot
+    data = chia_luot_hang._doc(goc)
+    data["don_vi"] = [{**u, "keys": ["a"] if u["id"] < 5 else []} for u in data["don_vi"]]    # 5 case, 8 don vi
+    chia_luot_hang._ghi(goc, data)
+    _chay_moi(bot, ["H1"])
+    assert khong_chay == []
+
+
+def test_dang_cai_tru_theo_case(luot, khong_chay):
+    bot, goc = luot
+    data = chia_luot_hang._doc(goc)
+    data["don_vi"] = [{**u, "keys": [f"a{u['id']}{j}" for j in range(3)]} for u in data["don_vi"][:3]]   # 9 case
+    chia_luot_hang._ghi(goc, data)
+    _chay_moi(bot, ["H1", "H2"])               # H1 dang cai tru 6 -> con 3 < 6
+    assert khong_chay == ["H1"]
+
+
+def test_tien_do_bo_qua_khi_tin_goc_vua_bi_cho_khac_sua_giua_hai_lan_doc(luot):
+    bot, _ = luot
+    bot.tro_giup["H1"] = 1
+    tin = bot.tin
+    so_lan = []
+
+    async def tin_qa(_msg_id):
+        so_lan.append(1)
+        if len(so_lan) == 2:                   # giua hai lan doc: cho khac ghi de ca noi dung tin goc
+            tin.content = "**AIP1** `1.0`\n⛔ Cài không được"
+            tin.edited_at = "vua-sua"
+        return tin
+    bot._tin_qa = tin_qa
+    asyncio.run(cl.cap_nhat_tien_do(bot, 1000))
+    assert tin.lan_sua == [] and "🔀" not in tin.content    # khong de len ban sua cua cho khac
+    so_lan.clear()
+    so_lan.extend([0, 0])                      # nhip sau tin da on dinh -> them dong tien do vao noi dung MOI
+    asyncio.run(cl.cap_nhat_tien_do(bot, 1001))
+    assert tin.content.startswith("**AIP1** `1.0`\n⛔ Cài không được\n🔀") and len(tin.lan_sua) == 1

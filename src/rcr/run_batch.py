@@ -218,7 +218,10 @@ async def _run_cases(client, baseline, args, runnable, rows, tc_info, log_fn, go
         # vao record cua minh (leader doc file cua no).
         if nguon is not None or getattr(args, "tro_giup", None):
             moi = [{**r, "may": baseline.serial} for r in moi]
-        tat_ca = luot_file.gop(list(goc), *([nguon.record_tro_giup()] if nguon else []), moi)
+        # Record helper hong vi loi chay cung khong duoc de len ket qua that cua luot truoc (--gop / --tiep).
+        cua_helper = [r for r in (nguon.record_tro_giup() if nguon else [])
+                      if not (r.get("loi_chay") and r["key"] in co_ket_qua)]
+        tat_ca = luot_file.gop(list(goc), cua_helper, moi)
         if nguon is not None:
             tat_ca = chia_luot_leader.sap_theo_case(tat_ca, args.case, runnable)
         try:
@@ -229,7 +232,8 @@ async def _run_cases(client, baseline, args, runnable, rows, tc_info, log_fn, go
                            log_fn if xong else _noop)
         except OSError as exc:
             # Ghi giua luot hong (file bi khoa...) khong duoc giet ca luot: lan sau ghi lai.
-            if xong:
+            if xong or getattr(args, "tro_giup", None):
+                # May helper: khong ghi duoc ma van danh dau don vi xong thi leader gop file cu thieu case nay.
                 raise
             log_fn(f"    (chưa ghi được file lượt / report: {exc} — ghi lại ở case sau)")
         return tat_ca

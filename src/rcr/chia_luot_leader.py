@@ -10,7 +10,7 @@ import re
 import time
 from pathlib import Path
 
-from . import ad_units, chia_luot_don_vi, chia_luot_hang, khoa_rc, khoa_rc_cua_so, luot_file, tc_select
+from . import chia_luot_don_vi, chia_luot_hang, chia_luot_meta, khoa_rc, khoa_rc_cua_so, luot_file, tc_select
 from .adb_parsers import AdbError
 
 NHIP_S = 5.0                # nhip cho don vi cua helper ve
@@ -65,16 +65,13 @@ async def mo(args, runnable, tc_info, baseline, bo_qua, log_fn, client=None) -> 
     don_vi = chia_luot_don_vi.chia(chua, runnable)
     giu_rc = [any(k in runnable and chia_luot_don_vi.can_giu_rc_ca_case(runnable[k]) for k in u) for u in don_vi]
     serial = baseline.serial
-    meta = {
-        "package": baseline.package, "serial": serial, "tc": getattr(args, "tc", ""), "tab": getattr(args, "tab", ""),
-        "sdk": (tc_info or {}).get("sdk", ""), "bo_qua": sorted(bo_qua),
-        "co": {c: bool(getattr(args, c, False)) for c in ("chuoi", "no_walk", "full_walk", "no_dex_check",
-                                                           "co_build_dev",
-                                                           "no_actions")},
-        "ad_units": dict(ad_units._SHEET.get(baseline.package, {})), "firebase": bool(baseline.firebase),
-        **({} if client is None else await _phien_ban_app(client, serial, baseline.package)),
-    }
     goc = _thu_muc_goc() / f"{baseline.package}-{serial}-{time.strftime('%H%M%S')}"
+    phien_ban = {} if client is None else await _phien_ban_app(client, serial, baseline.package)
+    try:
+        meta = chia_luot_meta.dung_meta(args, baseline, tc_info, bo_qua, phien_ban, goc)
+    except OSError as exc:       # khong chep duoc bo TC: khong chia, chay mot may nhu cu
+        log_fn(f"Chia lượt: không chép được bộ TC vào thư mục lượt ({exc}) -> chạy một máy")
+        return None
     chia_luot_hang.tao(goc, meta, don_vi, giu_rc)
     tro = _thu_muc_goc() / f"dang-chay-{serial}.json"
     luot_file.ghi_nguyen_tu(tro, json.dumps({"dir": str(goc), "package": baseline.package, "serial": serial}))
@@ -94,8 +91,10 @@ class NguonChia:
         u, self._don_vi = self._don_vi, None
         cm, self._giu_rc = self._giu_rc, None
         try:
-            if cm is not None:
-                await cm.__aexit__(None, None, None)
+            # Tra key hong khong duoc giet luot: key o lai so cho nguoi vao khoa sau don, don vi van xong.
+            loi = await khoa_rc_cua_so.nha_cuoi_don_vi(self._baseline, cm)
+            if loi:
+                self._log(f"Chia lượt: {loi}")
         finally:
             if u is not None:
                 await asyncio.to_thread(chia_luot_hang.hoan_thanh, self.dir, u)
@@ -142,9 +141,10 @@ class NguonChia:
         Don vi dang do khong danh dau xong: khoa don vi nha -> nguoi khac thu hoi duoc."""
         u, self._don_vi = self._don_vi, None
         try:
-            if self._giu_rc is not None:
-                cm, self._giu_rc = self._giu_rc, None
-                await cm.__aexit__(None, None, None)
+            cm, self._giu_rc = self._giu_rc, None
+            loi = await khoa_rc_cua_so.nha_cuoi_don_vi(self._baseline, cm)
+            if loi:
+                self._log(f"Chia lượt: {loi}")
         finally:
             if u is not None:
                 u["khoa"].nha()

@@ -14,9 +14,10 @@ import types
 from pathlib import Path
 
 from . import (
-    ad_units, chia_luot_hang, chia_luot_leader, device_app, fo_ngon_ngu, khoa_rc, khoa_rc_cua_so, luot_file,
-    precond_android, precond_guards, preflight, rc_baseline, rc_dex_keys, run_batch, tc_select,
+    ad_units, chia_luot_hang, chia_luot_leader, chia_luot_meta, device_app, fo_ngon_ngu, khoa_rc, khoa_rc_cua_so,
+    luot_file, precond_android, precond_guards, preflight, rc_baseline, rc_dex_keys, run_batch, tc_select,
 )
+from .models import RcError
 
 
 def doc_meta(thu_muc: Path) -> dict:
@@ -25,7 +26,8 @@ def doc_meta(thu_muc: Path) -> dict:
 
 async def _tu_choi(client, serial: str, package: str, meta: dict, out_dir) -> str:
     """Ly do helper khong nen chay tren may nay ("" = chay duoc): may hong / khac ban app voi leader."""
-    muc = await preflight.kiem_may(client, serial, package, out_dir)
+    # Helper khong doc Firebase RC (doc baseline go key cua leader): baseline lay tu meta cua leader.
+    muc = await preflight.kiem_may(client, serial, package, out_dir, doc_firebase=False)
     loi = [f"{m['ten']}: {m['chi_tiet']}" for m in muc if m["trang_thai"] == preflight.LOI]
     if loi:
         return "máy helper chưa sẵn sàng - " + "; ".join(loi)
@@ -43,10 +45,8 @@ def _args_don_vi(meta: dict, keys: list[str], thu_muc: Path, out_dir) -> argpars
     co = meta.get("co") or {}
     return types.SimpleNamespace(
         case=",".join(keys), tc=meta.get("tc", ""), tab=meta.get("tab", ""), sdk=meta.get("sdk", ""),
-        report="", app_label="", keep=False, out_dir=str(out_dir), set=None, khung=False, khong_chuoi=False,
-        tro_giup=str(thu_muc),
-        **{c: bool(co.get(c)) for c in ("chuoi", "no_walk", "full_walk", "no_dex_check", "co_build_dev",
-                                         "no_actions")})
+        report="", app_label="", keep=False, out_dir=str(out_dir), set=None, khung=False,
+        tro_giup=str(thu_muc), **{c: bool(co.get(c)) for c in chia_luot_meta.CO_CHIA})
 
 
 async def _dung_bo_case(client, baseline, meta: dict, out_dir, log_fn):
@@ -88,12 +88,17 @@ async def chay(args: argparse.Namespace, client, serial: str, log_fn=lambda _m: 
     if not chia_luot_hang.con_song(thu_muc):
         return {"serial": serial, "bo_qua": "leader đã xong"}
     meta = doc_meta(thu_muc)
-    out_dir = Path(args.out_dir)
+    # Thu muc out cua leader: duong dan anh / media trong record phai phan giai duoc o do khi leader dung report.
+    out_dir = Path(meta.get("out_dir") or args.out_dir)
+    chia_luot_hang.xoa_dung(thu_muc, serial)       # co "nha may" cu cua lan vao truoc khong duoc giet lan nay
     ly_do = await _tu_choi(client, serial, args.package, meta, out_dir)
     if ly_do:
         return {"serial": serial, "loi": ly_do}
 
-    baseline = await rc_baseline.read(client, serial, args.package)
+    try:
+        baseline = chia_luot_meta.baseline_tu_meta(meta, serial, args.package)             or await rc_baseline.read(client, serial, args.package)
+    except RcError as exc:
+        return {"serial": serial, "loi": f"không dựng được baseline RC: {exc}"}
     ad_units._SHEET[args.package] = dict(meta.get("ad_units") or {})
     baseline, rows, runnable, tc_info = await _dung_bo_case(client, baseline, meta, out_dir, log_fn)
     may = await device_app.hang_may(client, serial)
@@ -101,7 +106,7 @@ async def chay(args: argparse.Namespace, client, serial: str, log_fn=lambda _m: 
     loc = _khong_bi_chan(runnable, android, may)
 
     path = thu_muc / f"kq-{serial}.luot.json"
-    luot_meta = {"package": args.package, "serial": serial, "tc_nguon": meta.get("tc", ""), "tab": meta.get("tab", ""),
+    luot_meta = {"package": args.package, "serial": serial, "tc_nguon": meta.get("tc_nguon") or meta.get("tc", ""), "tab": meta.get("tab", ""),
                  "sdk": meta.get("sdk", ""), "helper_cua": thu_muc.name}
     # Cac don vi da xong truoc do cua chinh may nay (helper chay lai sau khi bi xin nha) van nam trong file.
     ghi: list[dict] = []
@@ -120,13 +125,19 @@ async def chay(args: argparse.Namespace, client, serial: str, log_fn=lambda _m: 
                 break
             log_fn(f"Helper {serial}: nhận đơn vị {u['id']} ({len(u['keys'])} case)")
             try:
-                async with contextlib.AsyncExitStack() as nha:
+                nha = contextlib.AsyncExitStack()
+                try:
                     if u["giu_rc"] and baseline.firebase:
                         await nha.enter_async_context(khoa_rc_cua_so.giu_don_vi(baseline))
                     ghi = await run_batch.run_cases(
                         client, baseline, _args_don_vi(meta, u["keys"], thu_muc, out_dir), runnable, rows, tc_info,
                         log_fn, goc=ghi, bo_qua=bo_qua, luot={"path": path, "meta": luot_meta})
-                # RC da tra ROI moi danh dau xong: leader thay `xong` thi RC da sach.
+                finally:
+                    # Tra key + dong moi cua so con mo ROI moi danh dau xong: leader thay `xong` thi RC da sach.
+                    # Tra key hong khong lam don vi chay lai (key o lai so cho nguoi sau don).
+                    loi_rc = await khoa_rc_cua_so.nha_cuoi_don_vi(baseline, nha)
+                    if loi_rc:
+                        log_fn(f"Helper {serial}: {loi_rc}")
                 chia_luot_hang.hoan_thanh(thu_muc, u)
             finally:
                 u["khoa"].nha()       # loi giua chung: khong danh dau xong, khoa nha -> leader thu hoi don vi

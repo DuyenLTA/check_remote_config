@@ -43,7 +43,8 @@ async def _restore(client, baseline):
     return None
 
 
-def chay(monkeypatch, tmp_path, truoc_case=None, bo_qua=frozenset(), goc=(), case=",".join(KEYS)):
+def chay(monkeypatch, tmp_path, truoc_case=None, bo_qua=frozenset(), goc=(), case=",".join(KEYS), baseline=None,
+         args=None):
     """Chay run_cases voi run_case gia; `truoc_case(key)` cho test chen hanh vi cua helper. Tra (records, thu tu chay)."""
     da_chay: list[str] = []
 
@@ -59,7 +60,7 @@ def chay(monkeypatch, tmp_path, truoc_case=None, bo_qua=frozenset(), goc=(), cas
 
     monkeypatch.setattr(case_run, "run_case", run_case)
     luot = {"path": tmp_path / "run.luot.json", "meta": {"package": "com.ai.app"}}
-    recs = asyncio.run(run_batch.run_cases(None, FakeBaseline(), _args(case), runnable, ROWS, {"sdk": "3.5.0"},
+    recs = asyncio.run(run_batch.run_cases(None, baseline or FakeBaseline(), args or _args(case), runnable, ROWS, {"sdk": "3.5.0"},
                                            goc=goc, bo_qua=bo_qua, luot=luot))
     return recs, da_chay, luot["path"]
 
@@ -193,3 +194,66 @@ def test_helper_treo_qua_tran_thi_xin_dung_roi_bo_cuoc(moi_truong, monkeypatch, 
     assert chia_luot_hang.bi_dung(d, "H")
     giu["khoa"].nha()
     chia_luot_hang.nha_leader(d)
+
+
+def _meta_luot(tmp_path):
+    (thu_muc,) = [p for p in (tmp_path / "out" / "chia-luot").iterdir() if p.is_dir()]
+    return json.loads((thu_muc / "queue.json").read_text(encoding="utf-8"))["meta"], thu_muc
+
+
+def test_meta_mang_baseline_sach_cua_leader_va_project_rc(moi_truong, monkeypatch):
+    monkeypatch.setenv("RCR_CHIA_LUOT", "1")
+    monkeypatch.setenv("RCR_CHIA_LUOT_TOI_THIEU", "2")
+
+    class Release(FakeBaseline):
+        app_id = "1:2:android:3"
+        firebase = {"project": "proj-x", "app_id": "1:2:android:3", "package": "com.ai.app", "version": "1.0"}
+    chay(monkeypatch, moi_truong, baseline=Release())
+    meta, _ = _meta_luot(moi_truong)
+    assert meta["firebase"] == Release.firebase and meta["rc_project"] == "proj-x"
+    assert meta["rc_configs"] == {"x": "1"} and meta["rc_app_id"] == "1:2:android:3"
+    from rcr import chia_luot_meta
+    b = chia_luot_meta.baseline_tu_meta(meta, "H", "com.ai.app")
+    assert b.firebase == Release.firebase and b.configs == {"x": "1"} and b.serial == "H"
+    assert chia_luot_meta.baseline_tu_meta({**meta, "firebase": {}}, "H", "com.ai.app") is None
+
+
+def test_meta_chep_bo_tc_vao_thu_muc_luot_va_ghi_duong_dan_tuyet_doi(moi_truong, monkeypatch):
+    monkeypatch.setenv("RCR_CHIA_LUOT", "1")
+    monkeypatch.setenv("RCR_CHIA_LUOT_TOI_THIEU", "2")
+    chung = moi_truong / "tc-chung.xlsx"
+    chung.write_bytes(b"ban-luc-bat-dau")
+    args = _args()
+    args.tc = str(chung)
+    chay(monkeypatch, moi_truong, args=args)
+    meta, thu_muc = _meta_luot(moi_truong)
+    chung.write_bytes(b"lenh-khac-tai-lai-sheet")            # job khac tai lai file dung chung
+    from pathlib import Path
+    ban_chep = Path(meta["tc"])
+    assert ban_chep.is_absolute() and ban_chep.parent.parent == thu_muc.resolve()
+    assert ban_chep.read_bytes() == b"ban-luc-bat-dau" and meta["tc_nguon"] == str(chung)
+
+
+def test_meta_mang_out_dir_tuyet_doi_va_khong_chuoi(moi_truong, monkeypatch):
+    monkeypatch.setenv("RCR_CHIA_LUOT", "1")
+    monkeypatch.setenv("RCR_CHIA_LUOT_TOI_THIEU", "2")
+    args = _args()
+    args.out_dir = str(moi_truong / "out-leader")
+    args.khong_chuoi = True
+    chay(monkeypatch, moi_truong, args=args)
+    meta, _ = _meta_luot(moi_truong)
+    assert meta["out_dir"] == str((moi_truong / "out-leader").resolve())
+    assert meta["co"]["khong_chuoi"] is True and meta["co"]["chuoi"] is False
+
+
+def test_record_helper_loi_chay_khong_de_len_ket_qua_that_cua_luot_truoc(moi_truong, monkeypatch):
+    monkeypatch.setenv("RCR_CHIA_LUOT", "1")
+    monkeypatch.setenv("RCR_CHIA_LUOT_TOI_THIEU", "2")
+    cu = [{"key": "k7", "verdict": "PASS"}]
+
+    def helper_hong(key):
+        if key == "k0":
+            luot_file.ghi(khoa_rc._st.dir_chia / "kq-H.luot.json", {}, [{"key": "k7", "loi_chay": True, "may": "H"}], False)
+    recs, da_chay, _ = chay(monkeypatch, moi_truong, truoc_case=helper_hong, goc=cu, bo_qua=frozenset({"k7"}))
+    assert "k7" not in da_chay
+    assert {r["key"]: r for r in recs}["k7"] == {"key": "k7", "verdict": "PASS"}

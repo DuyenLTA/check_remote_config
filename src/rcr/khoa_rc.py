@@ -14,6 +14,7 @@ Trang thai theo tien trinh (moi may mot tien trinh) nen khong lan sang tien trin
 from __future__ import annotations
 
 import json
+import logging
 import os
 import time
 from pathlib import Path
@@ -27,6 +28,7 @@ OUT = Path(__file__).resolve().parents[2] / "out"
 HAN_KHOA_S = 3600.0        # may kia chay mot case dai van xong trong gio nay; qua han thi bao loi chu khong treo mai
 NHIP_S = 0.2
 DK = rc_firebase.DIEU_KIEN
+log = logging.getLogger(__name__)
 
 
 class _TrangThai:
@@ -37,6 +39,7 @@ class _TrangThai:
 
     def reset_cua_so(self) -> None:
         self.fd: int | None = None
+        self.project: str | None = None    # project RC cua cua so dang mo (de `tat` / `nha_het` tra key)
         self.sau = 0                       # so lan vao long nhau (cua so case + giu_don_vi)
         self.so_case = False               # cua so cua case hien tai dang mo
         self.keys: set[str] = set()        # key minh dang gan tren server
@@ -53,8 +56,15 @@ def bat(package: str, dir_chia: Path) -> None:
 
 
 def tat() -> None:
-    _st.package = _st.dir_chia = None
-    _st.reset_cua_so()
+    """Het che do chia. Con giu khoa / key (cua so ro ri, loi giua chung) thi tra key + nha khoa truoc, khong de
+    may khac cho toi het han khoa."""
+    try:
+        loi = nha_het()
+        if loi:
+            log.warning("tat chia luot: %s", loi)
+    finally:
+        _st.package = _st.dir_chia = None
+        _st.reset_cua_so()
 
 
 def dang_chia() -> bool:
@@ -81,7 +91,9 @@ def _don_so_mo_coi() -> None:
 
 
 def _nha_khoa() -> None:
-    fd, _st.fd, _st.sau = _st.fd, None, 0
+    # Nha khoa ma key chua tra duoc thi key nam lai trong so cho nguoi vao khoa sau don; ghi nho trong bo nho se
+    # khien lan dat sau go nham key cung ten cua may khac.
+    fd, _st.fd, _st.sau, _st.project, _st.keys = _st.fd, None, 0, None, set()
     if fd is not None:
         try:
             _mo_khoa_file(fd)
@@ -102,7 +114,7 @@ def _vao(project: str) -> None:
             os.close(fd)
             raise TimeoutError(f"het {HAN_KHOA_S:g}s cho khoa RC {_st.package}")
         time.sleep(NHIP_S)
-    _st.fd, _st.sau = fd, 1
+    _st.fd, _st.sau, _st.project = fd, 1, project
     try:
         _don_so_mo_coi()
     except BaseException:
@@ -112,7 +124,7 @@ def _vao(project: str) -> None:
 
 def _don(project: str) -> None:
     """Tra key cua minh (neu con) roi xoa so. Khong co key = khong co gi de don, khong dung vao so cua nguoi khac."""
-    if not _st.keys:
+    if not _st.keys or _st.fd is None:     # khong giu khoa thi khong duoc dong vao server: de key trong so
         return
     rc_firebase.tra(project, sorted(_st.keys))
     _st.keys = set()
@@ -132,6 +144,22 @@ def _ra(project: str) -> None:
             _don(project)                  # tra key that bai thi so van con de nguoi sau don
         finally:
             _nha_khoa()
+
+
+def nha_het(project: str | None = None) -> str:
+    """Cuoi don vi (hoac het luot): tra key cua minh, dong moi cua so con mo (ke ca cua so tu mo ma khong ai dong),
+    nha khoa. Khong raise: tra key hong thi key o lai so cho nguoi vao khoa sau don, tra ve thong bao loi."""
+    project = project or _st.project
+    loi = ""
+    try:
+        if project:
+            _don(project)
+    except Exception as exc:    # noqa: BLE001 - van phai nha khoa, khong thi may khac cho het han
+        loi = f"chưa trả được key RC {sorted(_st.keys)} ({exc}); để lại sổ cho lượt sau dọn"
+    finally:
+        _st.so_case = False
+        _nha_khoa()
+    return loi
 
 
 def dat_rieng(project: str, gia_tri: dict[str, str]) -> int:

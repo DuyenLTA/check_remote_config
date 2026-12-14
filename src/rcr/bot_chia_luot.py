@@ -35,14 +35,16 @@ def _tro(bot) -> dict[str, int]:
     return bot.tro_giup
 
 
-def _dem_case(thu_muc: Path) -> tuple[int, int]:
-    """(case xong, tong case): tien do theo case cho QA doc, don vi (chuoi) khong co nghia voi nguoi xem."""
+def _dem_case(thu_muc: Path) -> tuple[int, int, int]:
+    """(case xong, tong case, case dang cho): tien do va nguong moi helper tinh theo CASE, don vi (chuoi) khong co
+    nghia voi nguoi xem."""
     don_vi = chia_luot_hang._doc(thu_muc)["don_vi"]
-    return (sum(len(u["keys"]) for u in don_vi if u["trang_thai"] == "xong"), sum(len(u["keys"]) for u in don_vi))
+    dem = lambda tt: sum(len(u["keys"]) for u in don_vi if u["trang_thai"] == tt)  # noqa: E731
+    return dem("xong"), sum(len(u["keys"]) for u in don_vi), dem("cho")
 
 
 def luot_dang_chay(bot) -> list[dict]:
-    """Luot chia con song do bot chay: [{dir, package, serial, msg_id, tien_do, case_xong, case_tong}]. Doc file tro
+    """Luot chia con song do bot chay: [{dir, package, serial, msg_id, tien_do, case_xong, case_tong, case_cho}]. Doc file tro
     cua leader; bo qua luot cua may khong thuoc bot (chay tay: khong co version / loai ban de cai cho helper)."""
     ra = []
     for p in sorted(chia_luot_leader._thu_muc_goc().glob("dang-chay-*.json")):
@@ -52,12 +54,21 @@ def luot_dang_chay(bot) -> list[dict]:
             msg_id = bot.ban.get(serial)
             if msg_id is None or not chia_luot_hang.con_song(thu_muc):
                 continue
-            xong, tong = _dem_case(thu_muc)
+            xong, tong, cho = _dem_case(thu_muc)
             ra.append({"dir": thu_muc, "package": str(tro["package"]), "serial": serial, "msg_id": msg_id,
-                       "tien_do": chia_luot_hang.tien_do(thu_muc), "case_xong": xong, "case_tong": tong})
+                       "tien_do": chia_luot_hang.tien_do(thu_muc), "case_xong": xong, "case_tong": tong, "case_cho": cho})
         except (OSError, ValueError, KeyError, TypeError):
             continue          # file dang ghi do / luot vua ket thuc: nhip sau doc lai
     return ra
+
+
+def _da_thu(bot) -> set[tuple[str, str]]:
+    """(serial, thu muc luot) da moi roi: may bi tu choi (khac version, hong), bi xin nha may hay da xong thi cung
+    luot do khong moi lai. Neu khong: moi -> go app + cai lai -> helper thoat ngay -> may ranh -> moi lai, lap mai
+    va lan nao cung go app cua may do."""
+    if not hasattr(bot, "tro_da_thu"):
+        bot.tro_da_thu = set()
+    return bot.tro_da_thu
 
 
 def _so_dang_cai(bot, luot: dict) -> int:
@@ -67,25 +78,31 @@ def _so_dang_cai(bot, luot: dict) -> int:
 
 
 def _chon_luot(bot, cac_luot: list[dict]) -> dict | None:
-    """Luot nhieu case cho nhat ma sau khi tru phan cac helper dang cai van con >= TOI_THIEU case cho."""
-    tot = [x for x in cac_luot if x["tien_do"]["cho"] - TOI_THIEU * _so_dang_cai(bot, x) >= TOI_THIEU]
-    return max(tot, key=lambda x: x["tien_do"]["cho"], default=None)
+    """Luot nhieu case cho nhat ma sau khi tru phan cac helper dang cai van con >= TOI_THIEU CASE cho (dem case,
+    khong dem don vi: mot chuoi nhieu case chi la mot don vi)."""
+    tot = [x for x in cac_luot if x["case_cho"] - TOI_THIEU * _so_dang_cai(bot, x) >= TOI_THIEU]
+    return max(tot, key=lambda x: x["case_cho"], default=None)
 
 
 async def moi_tro_giup(bot, may_ranh: list[str]) -> None:
     """Goi moi nhip SAU vong `lay()`. Chi khi hang khong con job lay duoc: may ranh vao giup, khong tranh job."""
     if not may_ranh or bot.q.co_the_lay():
         return
+    da_thu = _da_thu(bot)
     for serial in may_ranh:
         if serial in _tro(bot) or serial in bot.ban or not SERIAL_RE.fullmatch(serial or ""):
             continue
         # Doc lai moi may: helper vua nhan lam doi so dang cai.
-        luot = _chon_luot(bot, await asyncio.to_thread(luot_dang_chay, bot))
+        cac_luot = await asyncio.to_thread(luot_dang_chay, bot)
+        con = {str(x["dir"]) for x in cac_luot}
+        da_thu.difference_update({p for p in da_thu if p[1] not in con})     # luot da xong: khong nho nua
+        luot = _chon_luot(bot, [x for x in cac_luot if (serial, str(x["dir"])) not in da_thu])
         job = None if luot is None else next((j for j in bot.q.jobs if j["msg_id"] == luot["msg_id"]), None)
         if job is None or not PACKAGE_RE.match(luot["package"]) or not job.get("version") or not job.get("loai_ban"):
             continue
         _tro(bot)[serial] = luot["msg_id"]
-        log.info("may %s vao giup luot %s (%s don vi cho)", serial, luot["msg_id"], luot["tien_do"]["cho"])
+        da_thu.add((serial, str(luot["dir"])))      # moi may chi duoc moi MOT lan vao moi luot (xem _da_thu)
+        log.info("may %s vao giup luot %s (%s case cho)", serial, luot["msg_id"], luot["case_cho"])
         asyncio.create_task(_chay_tro_giup(bot, job, serial, luot["dir"]))
 
 
@@ -156,9 +173,15 @@ async def cap_nhat_tien_do(bot, bay_gio: float | None = None) -> None:
         da[luot["msg_id"]] = (dong, bay_gio)      # ghi truoc: sua loi cung cho du 60s, khong dap Discord moi nhip
         try:
             tin = await bot._tin_qa(luot["msg_id"])
+            antes = (getattr(tin, "edited_at", None), tin.content)
             moi = _thay_dong(tin.content or "", dong)
-            if len(moi) <= 2000:
-                await tin.edit(content=moi)
+            # Cac cho khac sua tin goc bang ghi de ca noi dung, khong co khoa de dung chung: doc lai ngay truoc khi
+            # sua, thay tin doi giua hai lan doc (edited_at / noi dung) thi bo qua, nhip sau lam lai tu noi dung moi.
+            lai = await bot._tin_qa(luot["msg_id"])
+            if (getattr(lai, "edited_at", None), lai.content) != antes:
+                da.pop(luot["msg_id"], None)
+            elif len(moi) <= 2000:
+                await lai.edit(content=moi)
         except Exception as exc:     # noqa: BLE001 - mat mang / tin da xoa: chi thieu dong tien do
             log.warning("khong sua duoc dong tien do luot %s: %s", luot["msg_id"], exc)
 

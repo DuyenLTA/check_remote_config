@@ -164,5 +164,10 @@ def dat_dung(d: Path, serial: str) -> None:
     (Path(d) / f"dung-{serial}").write_text(str(time.time()), encoding="utf-8")
 
 
+def xoa_dung(d: Path, serial: str) -> None:
+    """Helper vua vao: co nha may cua lan vao truoc (cung may, cung luot) khong con ap dung cho lan nay."""
+    (Path(d) / f"dung-{serial}").unlink(missing_ok=True)
+
+
 def bi_dung(d: Path, serial: str) -> bool:
     return (Path(d) / f"dung-{serial}").exists()

@@ -130,7 +130,7 @@ def muc_snapshot(out_dir, package: str, serial: str) -> dict:
                 f"rcr-check --package {package} --serial {serial} --restore")
 
 
-async def _app(client, serial: str, package: str) -> list[dict]:
+async def _app(client, serial: str, package: str, doc_firebase: bool = True) -> list[dict]:
     out, _, _ = await client.shell(serial, "pm", "path", package)
     if "package:" not in out:
         return [_muc("App đã cài", LOI, f"máy chưa cài {package}", "Cài bản build debuggable của app")]
@@ -144,7 +144,10 @@ async def _app(client, serial: str, package: str) -> list[dict]:
                 app_sandbox.SU: "máy root (su)"}[mode]
         ra.append(_muc("Vào được dữ liệu app", OK, cach))
     except AdbError:          # khong debuggable / root -> ban release, doi RC qua Firebase
-        ra.append(await _rc_qua_firebase(client, serial, package))
+        if doc_firebase:
+            ra.append(await _rc_qua_firebase(client, serial, package))
+        else:                 # helper: baseline Firebase lay tu meta cua leader, doc lai se go key cua leader
+            ra.append(_muc("Vào được dữ liệu app", OK, "bản release → đổi RC qua Firebase theo baseline của leader"))
     return ra
 
 
@@ -344,9 +347,10 @@ def _ram() -> dict:
 SO_MUC_MAY = 6
 
 
-async def kiem_may(client, serial: str, package: str, out_dir) -> list[dict]:
+async def kiem_may(client, serial: str, package: str, out_dir, doc_firebase: bool = True) -> list[dict]:
     """Muc kiem may + app da cai (man hinh, DNS, proxy, tuong lua, snapshot, app). Dung chung cho preflight va may
-    helper cua luot chia: helper khong qua preflight day du nhung van phai tu choi may khoa man / proxy ket."""
+    helper cua luot chia: helper khong qua preflight day du nhung van phai tu choi may khoa man / proxy ket.
+    `doc_firebase=False` (helper): khong doc Remote Config tren server - doc baseline go sach dieu kien `testvsl`."""
     window, _, _ = await client.shell(serial, "dumpsys", "window")
     power, _, _ = await client.shell(serial, "dumpsys", "power")
     tt, ct = man_hinh(window, power)
@@ -359,7 +363,7 @@ async def kiem_may(client, serial: str, package: str, out_dir) -> list[dict]:
            muc_tuong_lua((await client.shell(serial, "cmd", "connectivity", "get-package-networking-enabled",
                                              package))[0]),
            muc_snapshot(out_dir, package, serial)]
-    return muc + await _app(client, serial, package)
+    return muc + await _app(client, serial, package, doc_firebase)
 
 
 async def chay(client, serial: str, package: str, tc: str, out_dir, sdk: str = "",
