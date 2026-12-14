@@ -29,7 +29,7 @@ Command chạy được từ thư mục bất kỳ — **đừng giả định C
 5. `~/check_remote_config`
 
 Nhiều bản clone thì cái đứng trước thắng dù cũ hơn: đặt `RC_RUNNER_REPO` trỏ vào bản đang dùng, `git log -1` bản tìm
-được trước khi chạy. Repo có **hai remote** (DuyenLTA, LuuThiAnDuyen), tên remote mỗi máy một kiểu — đọc `git remote -v`.
+được trước khi chạy. Code nằm ở repo này, publish lên Test-Chill/IAA-Tester (thư mục `bot/rc-check-bot`) bằng git subtree — đọc `git remote -v`.
 Không thấy repo thì dừng, nói rõ đã tìm ở đâu. Gọi đường dẫn tìm được là `<repo>`.
 
 `<bin>` = `<repo>/.venv/bin` (macOS/Linux) hoặc `<repo>/.venv/Scripts` (**Windows**, file `rcr-check.exe`). Luôn gọi
