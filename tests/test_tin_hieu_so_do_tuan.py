@@ -63,18 +63,20 @@ def test_cli_khong_co_file_in_bang(tmp_path, capsys):
 
 
 def test_tom_tat_tuan_trong_thi_khong_gui():
-    assert tom_tat([], [], 0, 24, 0) is None
+    assert tom_tat([], [], 0, 24, []) is None
 
 
 def test_tom_tat_doc_hieu_khong_bang_khong_chu_chua_co_du_lieu():
     nay = [_luot(1, so_case=10, cham_tay=[{"case": "A"}])]
     truoc = [_luot(1, so_case=10, cham_tay=[{"case": "A"}, {"case": "B"}, {"case": "C"}])]
-    out = tom_tat(nay, truoc, 2, 24, 1)
+    dx = [{"van_de": "Popup AdMob che nút Close nên case ad_close bị BLOCKED", "de_xuat_sua": "Né popup bằng tap ngoài khung"}]
+    out = tom_tat(nay, truoc, 2, 24, dx)
     assert "1 lượt, 10 case" in out and "phải chấm tay: 10% (tuần trước 30%)" in out
     assert "quá 24 giờ: **2**" in out and "Đồng ý" in out
+    assert "Đề xuất sửa (1)" in out and "1. Popup AdMob che nút Close" in out and "→ Sửa: Né popup" in out
     assert "|" not in out and TRONG not in out
 
 
 def test_tom_tat_chi_co_menu_qua_han_van_gui():
-    out = tom_tat([], [], 3, 24, 0)
+    out = tom_tat([], [], 3, 24, [])
     assert "chưa chạy lượt nào" in out and "**3**" in out and "không có" in out

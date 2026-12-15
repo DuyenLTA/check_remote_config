@@ -84,13 +84,19 @@ def _pt(v) -> str:
     return f"{v * 100:.0f}%"
 
 
-def tom_tat(tuan_nay: list[dict], tuan_truoc: list[dict], menu_qua_han: int, so_gio: float, so_de_xuat: int,
+def _cat(chu: str, toi_da: int = 220) -> str:
+    """Mot dong gon cho embed Discord (gioi han 4096 ky tu / embed, toi da 8 de xuat)."""
+    chu = " ".join(str(chu).split())
+    return chu if len(chu) <= toi_da else chu[: toi_da - 1] + "…"
+
+
+def tom_tat(tuan_nay: list[dict], tuan_truoc: list[dict], menu_qua_han: int, so_gio: float, de_xuat: list[dict],
             loi_claude: str = "") -> str | None:
     """Tin tong ket tuan doc hieu ngay (user 15/12/2026: bang so do cu "kho nhin, ai ma hieu no lam gi").
     Moi dong noi ro dang do cai gi + so tuyet doi. Tuan khong co luot, khong menu qua han, khong de xuat, khong loi
     -> None: bot khong gui tin."""
     a, b = so_do(tuan_nay), so_do(tuan_truoc)
-    if not a["so_luot"] and not menu_qua_han and not so_de_xuat and not loi_claude:
+    if not a["so_luot"] and not menu_qua_han and not de_xuat and not loi_claude:
         return None
     ra = ["Mỗi thứ 2 bot xem lại các lượt test tuần qua để tìm lỗi lặp lại của bot và đề xuất cách sửa."]
     if a["so_luot"]:
@@ -111,8 +117,14 @@ def tom_tat(tuan_nay: list[dict], tuan_truoc: list[dict], menu_qua_han: int, so_
         ra.append("**Tuần qua:** bot chưa chạy lượt nào.")
     if menu_qua_han:
         ra.append(f"• Menu bug chờ QA chọn quá {so_gio:g} giờ: **{menu_qua_han}**")
-    ra.append(f"**Đề xuất sửa:** {so_de_xuat} — mở thread bên dưới, bấm *Đồng ý* hoặc *Bỏ* cho từng cái."
-              if so_de_xuat else "**Đề xuất sửa:** không có.")
+    if de_xuat:
+        # Ghi ro tung de xuat ngay trong tin (user 15/12/2026: "de xuat sua 2 la cai gi, sua gi phai noi chu")
+        ra.append(f"**Đề xuất sửa ({len(de_xuat)}):**")
+        for i, d in enumerate(de_xuat, 1):
+            ra.append(f"{i}. {_cat(d.get('van_de', ''))}\n   → Sửa: {_cat(d.get('de_xuat_sua', ''))}")
+        ra.append("Bấm *Đồng ý* / *Bỏ* cho từng đề xuất trong thread bên dưới.")
+    else:
+        ra.append("**Đề xuất sửa:** không có.")
     if loi_claude:
         ra.append(f"⚠️ Bước Claude soát lỗi bị lỗi: {loi_claude}")
     return "\n".join(ra)

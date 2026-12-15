@@ -101,16 +101,24 @@ def _ket_qua_claude(bot, ngay: str, mau: list[dict], now: float) -> dict:
     return kq
 
 
-def _embed_de_xuat(d: dict, da_lam: float | None, so_lan: int) -> discord.Embed:
-    dong = [f"**Vấn đề:** {d['van_de']}", f"**Đề xuất sửa:** {d['de_xuat_sua']}",
-            f"**Loại:** {d['loai']} · **Bằng chứng:** {', '.join(d['bang_chung'])}"]
+# Ten loai de nguoi doc hieu (ma noi bo luat_cham / M01... khong co nghia voi QA - user 15/12/2026)
+TEN_LOAI = {"luat_cham": "Luật chấm PASS/FAIL", "trinh_lai": "Cách bot lái app", "nguong": "Ngưỡng thời gian / số lần",
+            "khac": "Khác"}
+
+
+def _embed_de_xuat(d: dict, da_lam: float | None, so_lan: int, stt: int = 0) -> discord.Embed:
+    dong = [f"**Vấn đề:** {d['van_de']}", f"**Sửa gì:** {d['de_xuat_sua']}",
+            f"**Phần bị ảnh hưởng:** {TEN_LOAI.get(d['loai'], d['loai'])} · **Lặp lại:** {so_lan} lần trong tuần"]
+    vi_du = [f"{v.get('ma', '')} {v.get('version', '')} {v.get('case', '')}".strip() for v in d.get("vi_du", [])[:3]]
+    if vi_du:
+        dong.append("**Gặp ở:** " + "; ".join(v for v in vi_du if v))
     if d.get("file_lien_quan"):
-        dong.append("**File:** " + ", ".join(f"`{f}`" for f in d["file_lien_quan"]))
-    for v in d.get("vi_du", [])[:3]:
-        dong.append(f"- {v.get('ma', '')} {v.get('version', '')} {v.get('case', '')}".rstrip())
+        dong.append("**File code:** " + ", ".join(f"`{f}`" for f in d["file_lien_quan"]))
     if da_lam:
-        dong.append(f"⚠️ Đã làm ngày {datetime.fromtimestamp(da_lam, MUI_GIO):%d/%m} mà vẫn lặp {so_lan} lần.")
-    return bot_tin_goc.embed(d["id"], "\n".join(dong))
+        dong.append(f"⚠️ Đã sửa ngày {datetime.fromtimestamp(da_lam, MUI_GIO):%d/%m} mà vẫn lặp {so_lan} lần.")
+    dong.append("*Đồng ý* = cho phiên Claude trên laptop sửa code theo đề xuất này · *Bỏ* = không làm.")
+    tieu_de = f"Đề xuất {stt}" if stt else "Đề xuất"
+    return bot_tin_goc.embed(f"{tieu_de} · mã {d['id']}", "\n".join(dong))
 
 
 async def _kenh_de_xuat(bot, kenh, tt_data: dict, ngay: str, mo_ta: str, so_de_xuat: int):
@@ -158,17 +166,17 @@ async def chay_tuan(bot, bay_gio: datetime | None = None) -> int:
         if da_dang or (d["dau_van_tay"] not in thay and not tt.bi_chan(du_lieu, d["dau_van_tay"], now)):
             moi.append(d)
             thay.add(d["dau_van_tay"])
-    mo_ta = tom_tat(nay, truoc, menu, so_gio, len(moi), kq.get("loi", ""))
+    mo_ta = tom_tat(nay, truoc, menu, so_gio, moi, kq.get("loi", ""))
     if mo_ta is None:                                 # tuan khong co gi de bao -> khong gui tin (user 15/12/2026)
         tt.gan(out, lan_cuoi=bay_gio.date().isoformat())
         return 0
     kenh = await bot._kenh_qa()
     dich = await _kenh_de_xuat(bot, kenh, du_lieu, ngay, mo_ta, len(moi))
-    for d in moi:
+    for stt, d in enumerate(moi, 1):                      # stt khop so thu tu trong tin tong ket
         if d["id"] in du_lieu["de_xuat"]:                 # da dang o lan chay dang do
             continue
         so_lan = sum(theo_id[i]["so_lan"] for i in d["bang_chung"] if i in theo_id)
-        msg = await dich.send(embed=_embed_de_xuat(d, tt.lan_da_lam_gan_nhat(du_lieu, d["dau_van_tay"]), so_lan),
+        msg = await dich.send(embed=_embed_de_xuat(d, tt.lan_da_lam_gan_nhat(du_lieu, d["dau_van_tay"]), so_lan, stt),
                               view=bot_nut_kinh_nghiem.view(d["id"]))
         ban_ghi = {**d, "trang_thai": "cho", "luc": bay_gio.timestamp(), "kenh_id": dich.id, "msg_id": msg.id}
         du_lieu["de_xuat"][d["id"]] = ban_ghi
