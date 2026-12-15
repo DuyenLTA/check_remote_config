@@ -31,7 +31,10 @@ def _the(html_text: str, loai: str) -> int | None:
 
 
 def doc(html_text: str) -> dict | None:
-    """-> {khop, tong, lech, ngoai_sheet, luc, canh_bao} hoac None khi trang hong / thieu so."""
+    """-> {khop, tong, lech, chua_kiem, ngoai_sheet, luc, canh_bao} hoac None khi trang hong / thieu so.
+
+    `chua_kiem`: dong build co ID nhung luot quet chua toi man (chua chung minh sai). Trang cu khong tach
+    nhom nay (dem chung vao lech) -> 0."""
     big, lech, ngoai = _BIGFRAC.search(html_text), _the(html_text, "fail"), _the(html_text, "leftover")
     if lech is None and (m := _LECH_MOI.search(html_text)):
         lech = int(m.group(1))
@@ -41,7 +44,8 @@ def doc(html_text: str) -> dict | None:
         return None
     luc = _LUC.search(html_text)
     canh = [html.unescape(re.sub(r"<[^>]+>", "", p)).strip() for p in _CALLOUT.findall(html_text)]
-    return {"khop": int(big.group(1)), "tong": int(big.group(2)), "lech": lech, "ngoai_sheet": ngoai,
+    return {"khop": int(big.group(1)), "tong": int(big.group(2)), "lech": lech,
+            "chua_kiem": _the(html_text, "unproven") or 0, "ngoai_sheet": ngoai,
             "luc": luc.group(1).strip() if luc else "", "canh_bao": " ".join(c for c in canh if c)}
 
 
@@ -94,11 +98,17 @@ def tim(package: str, tu_luc: float | None = None, ngay: date | None = None, out
     return {**tt, "trang": str(f)}
 
 
+def _so(tt: dict) -> str:
+    """"X/Y khớp · L lệch · C chưa kiểm được · N ID ngoài sheet" (bo phan chua kiem khi 0)."""
+    chua = f" · {tt['chua_kiem']} chưa kiểm được" if tt.get("chua_kiem") else ""
+    return f"{tt['khop']}/{tt['tong']} khớp · {tt['lech']} lệch{chua} · {tt['ngoai_sheet']} ID ngoài sheet"
+
+
 def dong_tin(tt: dict | None) -> str:
     """Dong tom tat cho tin Discord."""
     if not tt:
         return CHUA_CHECK
-    d = f"🔎 ID ads: {tt['khop']}/{tt['tong']} khớp · {tt['lech']} lệch · {tt['ngoai_sheet']} ID ngoài sheet"
+    d = f"🔎 ID ads: {_so(tt)}"
     if tt["lech"] > 0:
         d += f"\n⚠️ {tt['lech']} ID lệch sheet — xem tab Check ID ads trong report"
     if tt.get("canh_bao"):
@@ -116,7 +126,11 @@ def khoi_html(tt: dict | None) -> str:
     mau = "#b3261e" if tt["lech"] else "#1b7a3a"
     out = [f'<h2 style="font-size:14px;margin:0">Check ID ads</h2>',
            f'<span><b style="color:{mau}">{tt["khop"]}/{tt["tong"]}</b> khớp · <b>{tt["lech"]}</b> lệch · '
-           f'<b>{tt["ngoai_sheet"]}</b> ID ngoài sheet</span>']
+           + (f'<b>{tt["chua_kiem"]}</b> chưa kiểm được · ' if tt.get("chua_kiem") else "")
+           + f'<b>{tt["ngoai_sheet"]}</b> ID ngoài sheet</span>']
+    if tt.get("da_thay_o_luot_do"):
+        thay = tt["da_thay_o_luot_do"]
+        out.append(f'<span>{len(thay)} ID đã thấy load ở lượt đo: {e(", ".join(thay))}</span>')
     if tt.get("luc"):
         out.append(f'<span style="opacity:.7">audit lúc {e(tt["luc"])}</span>')
     if tt.get("canh_bao"):

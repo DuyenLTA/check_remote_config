@@ -25,8 +25,8 @@ import time
 from datetime import date, datetime
 from pathlib import Path
 
-from . import (audit_tom_tat, report_tab_audit, sdk_nextgen_buoc_do_tay, sdk_nextgen_cham, sdk_nextgen_gop_luot,
-               sdk_nextgen_report, sdk_nextgen_thu_log)
+from . import (audit_id_thay_o_luot_do, audit_tom_tat, report_tab_audit, sdk_nextgen_buoc_do_tay, sdk_nextgen_cham,
+               sdk_nextgen_gop_luot, sdk_nextgen_report, sdk_nextgen_thu_log)
 from .adb_client import AdbClient
 from .adb_parsers import AdbError
 from .cli_check import _stdio_utf8, pick_serial
@@ -56,10 +56,18 @@ def _audit(d: Path, data: dict) -> dict | None:
             cu = sdk_nextgen_cham.doc(d)["meta"].get("audit")
         except (OSError, ValueError, KeyError):
             cu = None
+    pkg = data["meta"].get("package") or ""
     if cu and (d / report_tab_audit.BAN_SAO).is_file():
-        return cu
-    tt = audit_tom_tat.tim(data["meta"].get("package") or "", ngay=_ngay_chay(d)) or cu or _audit_luot_cu(d, data)
-    return report_tab_audit.luu_ban_sao(tt, d)
+        return _gop_luot_do(cu, d, pkg)
+    tt = audit_tom_tat.tim(pkg, ngay=_ngay_chay(d)) or cu or _audit_luot_cu(d, data)
+    return report_tab_audit.luu_ban_sao(_gop_luot_do(tt, d, pkg), d)
+
+
+def _gop_luot_do(tt: dict | None, d: Path, pkg: str) -> dict | None:
+    """Dong "chua kiem duoc" (luot quet audit chua toi man) ma luot checklist / do tay cung ngay da thay load -> khop.
+    Idempotent (gop roi thi giu nguyen) nen --cham-lai / --cham-tay goi lai khong cong don."""
+    return audit_id_thay_o_luot_do.gop(tt, audit_tom_tat.thu_muc_out() / f"{pkg}-triage.json",
+                                       audit_id_thay_o_luot_do.log_luot(d, pkg, _ngay_chay(d)))
 
 
 def _audit_luot_cu(d: Path, data: dict) -> dict | None:
