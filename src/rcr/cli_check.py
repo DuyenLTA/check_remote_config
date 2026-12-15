@@ -28,7 +28,7 @@ from . import (
     discord_notify, chia_luot_tro_giup,
     discord_run_message, tc_select, tc_source, tc_tinh_nang_rieng,
 )
-from . import tong_hop_sdk
+from . import don_rac_out, tong_hop_sdk
 from .adb_client import AdbClient
 from .adb_parsers import AdbError
 from .models import RcError
@@ -112,6 +112,9 @@ def dung_lai_report(args: argparse.Namespace) -> dict:
     path = luot_file.duong_dan(report, args.out_dir, args.package)
     luot_file.ghi(path, {**meta, "report": report, "gop_tu": args.gop}, records, True)
     _log(f"Gộp {len(args.gop)} file → {len(records)} case. File lượt: {path}")
+    # Ban gop cu da nam tron trong ban moi -> khong giu chuoi gop1..gopN (moi ban ~13 MB anh nhung).
+    if da := don_rac_out.xoa_ban_gop_cu(args.gop, path, report):
+        _log(f"--gop: xoá bản gộp cũ, giải phóng {da / 1048576:.0f} MB")
     return {"package": args.package, "tc": tc, "cases": records, "report": report, "luot": str(path)}
 
 

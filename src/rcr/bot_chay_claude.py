@@ -23,7 +23,7 @@ import subprocess
 import time
 from pathlib import Path
 
-from . import audit_tom_tat, bot_het_han_muc, bot_tien_trinh, thoi_gian, verify_anh_huong
+from . import audit_tom_tat, bot_het_han_muc, bot_tien_trinh, don_rac_out, thoi_gian, verify_anh_huong
 from .bot_het_han_muc import HET_HAN_MUC  # noqa: F401 - bot_job_check dung qua module nay
 
 SERIAL_RE = re.compile(r"[A-Za-z0-9.:_-]+")
@@ -511,7 +511,9 @@ def nhac_luot_do(repo: Path, package: str, serial: str) -> str:
 def nhac_thu_muc_luot(d: Path) -> str:
     return (f"\nThu muc rieng cua luot nay: `{d}` (env RCR_THU_MUC_LUOT). MOI file tam / log logcat / anh do tay / "
             "script phu cua luot ghi vao day - KHONG dung /tmp/rc, out/manual hay out/scratch-<ngay> chung (luot khac "
-            "dung chung, log lan nhau).\n")
+            "dung chung, log lan nhau). KHONG luu rac: logcat loc `--pid`/`-s <tag>` thay vi dump tho ca may; KHONG "
+            "chep APK ra dia; KHONG tao venv moi (ffmpeg/PIL da co trong `.venv` cua repo: imageio_ffmpeg). Luot XONG "
+            "bot tu xoa file > 1 MB tru .luot.json/.html.\n")
 
 
 @contextlib.contextmanager
@@ -565,4 +567,8 @@ def chay(package: str, serial: str, repo: Path, timeout: int, log_dir: Path,
     if p.returncode and ra["trang_thai"] == "XONG":
         ra["trang_thai"] = "LOI"
     ra["log"] = str(log)
+    # Luot XONG: logcat dump / anh goc / APK / venv trong thu muc luot het tac dung (report da nhung anh).
+    # Luot LOI / het han muc giu nguyen de soi va chay tiep - het 7 ngay don_qua_han lo.
+    if ra["trang_thai"] == "XONG":
+        don_rac_out.don_thu_muc_luot(thu_muc)
     return ra
