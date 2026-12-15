@@ -81,32 +81,9 @@ def _khoa_build(tin: dict) -> asyncio.Lock:
     return _KHOA.setdefault((str(tin.get("ma")), str(tin.get("version"))), asyncio.Lock())
 
 
-def _gon(chu: str) -> str:
-    return " ".join(chu.strip(" -•*\t").split()).casefold()
-
-
-def chu_ngoai_scope(chu: str, tin: dict) -> str:
-    """Tin build bo cac dong trung hang muc plan tuan (`theo_plan`) - de tim chu "fix" that su noi ve sua bug."""
-    tach = str(tin.get("theo_plan") or "").replace(" · ", "\n").replace(" - ", "\n")
-    scope = {_gon(c) for c in tach.splitlines()} - {""}
-    return "\n".join(d for d in (chu or "").splitlines() if _gon(d) not in scope)
-
-
-def co_ban_truoc(bot, tin: dict) -> bool:
-    """Bot da nhan mot build khac cua cung ma app + cung X.Y.Z (so build khac) -> build nay la ban sua cua version do."""
-    xyz = build_ma_app.VER_XYZ_RE.search(str(tin.get("version") or ""))
-    return bool(xyz) and any(t.get("ma") == tin["ma"] and t.get("version") != tin["version"]
-                             and (v := build_ma_app.VER_XYZ_RE.search(str(t.get("version") or "")))
-                             and v.group(0) == xyz.group(0) for t in bot.q.tin.values())
-
-
 async def _xu_ly_build(bot, m: discord.Message, tin: dict, chu: str, kenh, out: Path) -> None:
     cu = tin_da_hoi(bot, tin)
-    # Chu "fix" nam trong dong scope plan tuan ("- Fix update app") la hang muc tinh nang, khong phai ban sua bug
-    # (user 15/12/2026: AIP805 1.5.0 build dau bi bao "Bản fix"). Chi tinh khi "fix" o ngoai scope ("fix bug round 1"),
-    # hoac version nay da co build truoc (day lai / tang so build).
-    tin["ban_fix"] = build_ma_app.la_ban_fix(chu_ngoai_scope(chu, tin)) or (
-        build_ma_app.la_ban_fix(chu) and bool(cu or co_ban_truoc(bot, tin)))
+    tin["ban_fix"] = build_ma_app.la_ban_fix(chu)
     if cu:
         # Giai doan chuyen kenh dev co the bao mot build o ca kenh chung lan kenh project.
         log.info("build da hoi roi: %s %s (%s)", tin["ma"], tin["version"], m.jump_url)

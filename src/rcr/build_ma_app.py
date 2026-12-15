@@ -30,7 +30,6 @@ import re
 import unicodedata
 
 MA_RE = re.compile(r"(?<![A-Za-z0-9])([A-Za-z]{3}\d{3})(?!\d)")
-VER_XYZ_RE = re.compile(r"\d+\.\d+\.\d+")   # phan X.Y.Z cua "1.5.0 (18)", bo so build
 VERSION_RE = re.compile(r"v?\s?(\d+(?:\.\d+)+)\s*[(\[]\s*(\d+)\s*[)\]]", re.I)
 # Ten app ngay sau ma, noi bang gach ("AIP882---AI-Video v4.3.0"); khong co gach thi khong co ten.
 TEN_RE = re.compile(r"\s*-+\s*(\S[^\n]*?)\s+v?\s?\d+(?:\.\d+)+\s*[(\[]", re.I)
@@ -39,7 +38,9 @@ SDK_RE = re.compile(r"(?:tutorial|sdk|apply)(?:[\s/_-]*(?:tutorial|sdk))*[\s/_:-
 REVERT_RE = re.compile(r"revert\s+next[\s-]?gen", re.I)
 NEXT_GEN_RE = re.compile(r"next[\s-]?gen", re.I)
 # Tin build co chu "fix" (fix bug, fix lai AIP919-79...) = ban fix -> verify bug Jira (user chot 30/11/2026).
-FIX_RE = re.compile(r"fix", re.I)       # ca "hotfix", "bugfix"
+# ca "hotfix", "bugfix", "fix lại AIP919-79"; tru "fix update (app)" - hang muc tinh nang plan tuan, khong phai sua bug
+# (user 15/12/2026: AIP805 1.5.0 / AIP927 1.3.0 build dau ghi "fix update" bi bao "Bản fix").
+FIX_RE = re.compile(r"fix(?!\s*update)", re.I)
 DAU_HIEU_BUILD_RE = re.compile(r"build|bản|\bqa\b|apk|release|debug|\d+\.\d+", re.I)
 MAU_BAO_BUILD_RE = re.compile(r"b[ảa]n\s+build\b[^\n]*?(?:đã\s+được|da\s+duoc)\s+ho[àa]n\s+thi[ệe]n", re.I)
 LINK_RE = re.compile(r"https?://\S+")

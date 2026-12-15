@@ -222,3 +222,7 @@ def test_tin_co_chu_fix_la_ban_fix():
     assert b.la_ban_fix("hotfix ads")
     assert not b.la_ban_fix("Bản build AIP922 v3.9.0 (32) đã được hoàn thiện. Please check - apply SDK 3.7.1")
     assert not b.la_ban_fix("")
+    # "fix update (app)" la hang muc tinh nang trong plan tuan, khong phai ban sua bug (AIP927 1.3.0 15/12/2026)
+    assert not b.la_ban_fix("- Tutorial SDK 3.7.1 (từ 3.5.4) + fix update + event tracking AI service")
+    assert not b.la_ban_fix("- Apply SDK 3.7.1\n- Fix update app")
+    assert b.la_ban_fix("- Fix update app\n- fix bug round 1")

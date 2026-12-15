@@ -295,20 +295,18 @@ def test_dev_bao_cung_build_hai_tin_cung_luc_chi_hoi_mot_lan(monkeypatch):
     assert len(moi) == 1
 
 
-def test_build_dau_cua_version_co_chu_fix_trong_scope_khong_phai_ban_fix(monkeypatch):
-    _, moi_link = _gia_lap(monkeypatch)
+def test_tin_build_ghi_fix_update_khong_phai_ban_fix(monkeypatch):
+    """AIP805 1.5.0 / AIP927 1.3.0 (15/12/2026): "fix update (app)" la hang muc tinh nang, khong phai ban sua bug."""
+    _gia_lap(monkeypatch)
     seen = []
 
     async def hoi_build_moi(bot_, tin, link_tin, kenh, out):
         seen.append(tin["ban_fix"])
     monkeypatch.setattr(nb, "hoi_build_moi", hoi_build_moi)
-    # plan tuan ghi "Fix update app" la hang muc tinh nang (chuoi theo_plan that: cac dong noi bang " - ")
-    monkeypatch.setattr(nb.plan_tuan, "ap_plan",
-                        lambda tin, out: {**tin, "theo_plan": "- Apply SDK 3.7.1 - Base 3.6.1 - Fix update app"})
-    chu = "Bản build **AIP805** v1.5.0 (18) đã được hoàn thiện.\n- Apply SDK 3.7.1\n- Fix update app"
+    chu = ("Bản build **AIP927** v1.3.0 (8) đã được hoàn thiện. Please check\n"
+           "- Tutorial SDK 3.7.1 (từ 3.5.4) + fix update + event tracking AI service")
     bot, _, _ = _bot({})
     asyncio.run(nb.nhan_tin_build(bot, _tin("https://discord.com/x/a", chu=chu), None))
-    # da co build 1.5.0 (17) truoc do -> (18) co chu fix la ban fix
-    bot2, _, _ = _bot({"1": {"msg_id": 1, "ma": "AIP805", "version": "1.5.0 (17)"}})
-    asyncio.run(nb.nhan_tin_build(bot2, _tin("https://discord.com/x/b", chu=chu), None))
+    asyncio.run(nb.nhan_tin_build(bot, _tin("https://discord.com/x/b", chu=chu.replace("1.3.0 (8)", "1.4.0 (9)")
+                                                          + "\n- fix bug round 1"), None))
     assert seen == [False, True]
