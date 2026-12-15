@@ -20,7 +20,9 @@ from .cau_hinh_bot import env
 from .models import RcError
 
 ENV_TAT = "RC_PLAN_SAN_BUILD"
-TRUOC = ("Chưa có build", "Fixing")   # trang thai duoc phep doi sang GIA_TRI
+# Trang thai duoc phep doi sang GIA_TRI. "" = o Trang thai chua dien (user chot 15/12/2026: AIP805 1.5.0 dev bao build ma
+# o con trong nen bot khong doi -> chua dien status van chuyen sang "sẵn build").
+TRUOC = ("Chưa có build", "Fixing", "")
 GIA_TRI = "sẵn build"      # dung chu trong dropdown cot Trang thai cua sheet plan
 
 PROMPT = (
@@ -29,7 +31,7 @@ PROMPT = (
     "1. Goi get_spreadsheet voi fields [\"sheets.properties.title\"]. Chon DUNG MOT tab ma ten, sau khi bo het dau '/' va "
     "khoang trang, bang chinh xac '{tab}'. Khong co, hoac nhieu hon mot -> dung, khong ghi.\n"
     "2. Goi get_values range '<ten tab>'!{o_ten}. O nay phai chua ma app '{ma}'. Khong chua -> dung, khong ghi.\n"
-    "3. Goi get_values range '<ten tab>'!{o_tt}. Gia tri phai la '{truoc}' (khong phan biet hoa thuong, bo qua khoang "
+    "3. Goi get_values range '<ten tab>'!{o_tt}. Gia tri phai la {truoc} (khong phan biet hoa thuong, bo qua khoang "
     "trang thua). Khac -> dung, "
     "khong ghi.\n"
     "4. Goi update_values range '<ten tab>'!{o_tt} values [[\"{gia_tri}\"]].\n"
@@ -47,8 +49,13 @@ def can_doi(truoc: str, truoc_duoc: tuple[str, ...] = TRUOC) -> bool:
     return any(gon == t.casefold() for t in truoc_duoc)
 
 
+def _mo_ta_truoc(truoc: str) -> str:
+    gon = " ".join((truoc or "").split())
+    return f"'{gon}'" if gon else "rong (o trong, chua dien gi)"
+
+
 def ghi_san_build(ma: str, version: str, ngay: dt.date, out_dir: Path, chay=subprocess.run) -> dict | None:
-    """Dong plan cua `ma` `version` dang "Chưa có build" / "Fixing" -> ghi "sẵn build". Tra {tab, dong, truoc}; o dang la
+    """Dong plan cua `ma` `version` dang "Chưa có build" / "Fixing" / o trong -> ghi "sẵn build". Tra {tab, dong, truoc}; o dang la
     trang thai khac -> None (khong ghi). Khong thay dong / Claude ghi hong -> RcError."""
     return doi_trang_thai(ma, version, ngay, out_dir, TRUOC, GIA_TRI, chay)
 
@@ -67,7 +74,7 @@ def doi_trang_thai(ma: str, version: str, ngay: dt.date, out_dir: Path, truoc_du
     if not can_doi(vt["truoc"], truoc_duoc):
         return None
     prompt = PROMPT.format(sid=m.group(1), tab=vt["tab"], o_ten=vt["o_ten"], o_tt=vt["o_tt"], ma=ma.upper(),
-                           truoc=" ".join(vt["truoc"].split()), gia_tri=gia_tri)
+                           truoc=_mo_ta_truoc(vt["truoc"]), gia_tri=gia_tri)
     try:
         p = chay(plan_tuan_ghi.lenh(), input=prompt, capture_output=True, text=True, encoding="utf-8",
                  errors="replace", timeout=plan_tuan_ghi.TIMEOUT, env=bot_chay_claude.moi_truong())

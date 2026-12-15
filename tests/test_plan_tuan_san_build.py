@@ -111,3 +111,12 @@ def test_tat_bang_env(monkeypatch):
     monkeypatch.setattr(plan_tuan_ghi, "bat", lambda: True)
     monkeypatch.setattr(plan_tuan_san_build, "env", lambda k: "0" if k == "RC_PLAN_SAN_BUILD" else "")
     assert not plan_tuan_san_build.bat()
+
+
+def test_trang_thai_chua_dien_cung_doi_sang_san_build(plan, tmp_path):
+    """AIP805 1.5.0 (15/12/2026): o Trang thai trong, dev bao build -> van ghi "sẵn build"."""
+    plan(trang_thai=None)
+    chay, goi = _claude()
+    kq = plan_tuan_san_build.ghi_san_build("AIP886", "2.9.0", dt.date(2026, 12, 9), tmp_path, chay=chay)
+    assert kq is not None and len(goi) == 1
+    assert "Gia tri phai la rong (o trong" in goi[0] and "[[\"sẵn build\"]]" in goi[0]
