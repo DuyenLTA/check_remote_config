@@ -11,8 +11,8 @@ import json
 import time
 from pathlib import Path
 
-from . import (sdk_nextgen_buoc_do_tay, sdk_nextgen_cham_build, sdk_nextgen_cham_ev_3a, sdk_nextgen_cham_ev_3b,
-               sdk_nextgen_cham_muc4, sdk_nextgen_gop_luot)
+from . import (sdk_nextgen_buoc_do_tay, sdk_nextgen_cham_build, sdk_nextgen_cham_dong_inapp, sdk_nextgen_cham_ev_3a,
+               sdk_nextgen_cham_ev_3b, sdk_nextgen_cham_muc4, sdk_nextgen_gop_luot, sdk_nextgen_loai_ad_inapp_tu_sheet)
 from .models import RcError
 from .sdk_nextgen_cham_build import MARK_TAG
 from .sdk_nextgen_events import _TT, chan_khi_offline, crash, doc_events, loc, tach_moc
@@ -29,8 +29,15 @@ def _doc(d: Path, ten: str) -> str | None:
     return f.read_text("utf-8", "replace") if f.exists() else None
 
 
-def cham_thu_muc(d: Path) -> dict:
-    """-> {meta, ket_qua: [...]} tu `bang-chung.json` + cac file log-*.txt trong `d`."""
+_TAI_SHEET = object()
+
+
+def cham_thu_muc(d: Path, loai_inapp=_TAI_SHEET) -> dict:
+    """-> {meta, ket_qua: [...]} tu `bang-chung.json` + cac file log-*.txt trong `d`.
+
+    `loai_inapp`: {loai: [(vi tri, ID)]} muc in-app sheet thong so KT; khong truyen -> tai ban moi nhat
+    (None = khong doc duoc). Dung cho cac dong luong tutorial khong toi (banner / rewarded o Home).
+    """
     d = Path(d)
     bc_file = d / "bang-chung.json"
     if not bc_file.exists():
@@ -63,6 +70,11 @@ def cham_thu_muc(d: Path) -> dict:
     if "4" in bc["muc"]:
         ket += sdk_nextgen_cham_muc4.tat_ca(bc, ev, {"fo": fo, "khoi_dong": bc["log_khoi_dong"], "offline_mat": off_mat or "",
                                                      "offline_sau": off_sau, "cham": _doc(d, "log-cham.txt")}, pkg)
+    if any(r["ma"] in sdk_nextgen_cham_dong_inapp.DONG and r["ket"] == KHONG_AP_DUNG for r in ket):
+        if loai_inapp is _TAI_SHEET:
+            # Tai ve thu muc cha (out/) nhu cac cho khac tai sheet nay, khong rai file xlsx vao thu muc luot.
+            loai_inapp = sdk_nextgen_loai_ad_inapp_tu_sheet.tai(pkg, d.parent)
+        ket = sdk_nextgen_cham_dong_inapp.sua(ket, loai_inapp, sdk_nextgen_cham_dong_inapp.doc_log_luot(d), pkg)
     if bc.get("fo_bo_qua"):
         ket = bo_qua_fo(ket, bc["fo_bo_qua"])
     if bc.get("fo_loi"):

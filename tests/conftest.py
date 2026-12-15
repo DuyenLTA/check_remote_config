@@ -20,6 +20,19 @@ def _khong_ghi_plan_tuan_that(monkeypatch):
     monkeypatch.delenv("RC_PLAN_TUAN_SHEET", raising=False)
 
 
+@pytest.fixture(autouse=True)
+def _khong_tai_sheet_thong_so_kt(monkeypatch):
+    """cham_thu_muc tai sheet thong so KT de biet loai ad in-app: test khong duoc goi mang -> coi nhu tai hong.
+    Test can sheet thi tu monkeypatch `_tai_file` tra file xlsx tu tao."""
+    from rcr import sdk_nextgen_loai_ad_inapp_tu_sheet
+    from rcr.models import RcError
+
+    def _hong(_out_dir):
+        raise RcError("test khong tai sheet that")
+
+    monkeypatch.setattr(sdk_nextgen_loai_ad_inapp_tu_sheet, "_tai_file", _hong)
+
+
 PKG = "com.ai.videogenerator.photocreator.aiart"
 SERIAL = "29301FDH2006K7"
 APP_ID = "1:310944273102:android:c1649cae37e57475f4b69f"
