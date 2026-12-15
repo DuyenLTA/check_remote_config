@@ -274,3 +274,41 @@ def test_build_ngoai_plan_qa_gui_o_qa_auto_van_hoi(monkeypatch):
     m.channel = SimpleNamespace(id=1, name="qa-auto")
     asyncio.run(nb.nhan_tin_build(bot, m, None))
     assert moi == ["https://discord.com/x/qa"]
+
+
+def test_dev_bao_cung_build_hai_tin_cung_luc_chi_hoi_mot_lan(monkeypatch):
+    """AIP805 1.5.0 (18) 15/12/2026: 2 tin bao build cach nhau < 1 giay -> bot hoi + bao "Bản fix" 2 lan."""
+    _gia_lap(monkeypatch)
+    bot, _, _ = _bot({})
+    moi = []
+
+    async def hoi_build_moi(bot_, tin, link_tin, kenh, out):
+        await asyncio.sleep(0.01)                      # nhuong luot cho tin thu hai chen vao
+        moi.append(tin)
+        bot_.q.nho_tin({**tin, "msg_id": sf(24 * 60 + 2), "link_tin": link_tin})
+    monkeypatch.setattr(nb, "hoi_build_moi", hoi_build_moi)
+
+    async def hai_tin():
+        await asyncio.gather(nb.nhan_tin_build(bot, _tin("https://discord.com/x/a", webhook=4), None),
+                             nb.nhan_tin_build(bot, _tin("https://discord.com/x/b", webhook=4), None))
+    asyncio.run(hai_tin())
+    assert len(moi) == 1
+
+
+def test_build_dau_cua_version_co_chu_fix_trong_scope_khong_phai_ban_fix(monkeypatch):
+    _, moi_link = _gia_lap(monkeypatch)
+    seen = []
+
+    async def hoi_build_moi(bot_, tin, link_tin, kenh, out):
+        seen.append(tin["ban_fix"])
+    monkeypatch.setattr(nb, "hoi_build_moi", hoi_build_moi)
+    # plan tuan ghi "Fix update app" la hang muc tinh nang (chuoi theo_plan that: cac dong noi bang " - ")
+    monkeypatch.setattr(nb.plan_tuan, "ap_plan",
+                        lambda tin, out: {**tin, "theo_plan": "- Apply SDK 3.7.1 - Base 3.6.1 - Fix update app"})
+    chu = "Bản build **AIP805** v1.5.0 (18) đã được hoàn thiện.\n- Apply SDK 3.7.1\n- Fix update app"
+    bot, _, _ = _bot({})
+    asyncio.run(nb.nhan_tin_build(bot, _tin("https://discord.com/x/a", chu=chu), None))
+    # da co build 1.5.0 (17) truoc do -> (18) co chu fix la ban fix
+    bot2, _, _ = _bot({"1": {"msg_id": 1, "ma": "AIP805", "version": "1.5.0 (17)"}})
+    asyncio.run(nb.nhan_tin_build(bot2, _tin("https://discord.com/x/b", chu=chu), None))
+    assert seen == [False, True]

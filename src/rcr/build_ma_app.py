@@ -30,6 +30,7 @@ import re
 import unicodedata
 
 MA_RE = re.compile(r"(?<![A-Za-z0-9])([A-Za-z]{3}\d{3})(?!\d)")
+VER_XYZ_RE = re.compile(r"\d+\.\d+\.\d+")   # phan X.Y.Z cua "1.5.0 (18)", bo so build
 VERSION_RE = re.compile(r"v?\s?(\d+(?:\.\d+)+)\s*[(\[]\s*(\d+)\s*[)\]]", re.I)
 # Ten app ngay sau ma, noi bang gach ("AIP882---AI-Video v4.3.0"); khong co gach thi khong co ten.
 TEN_RE = re.compile(r"\s*-+\s*(\S[^\n]*?)\s+v?\s?\d+(?:\.\d+)+\s*[(\[]", re.I)
