@@ -87,10 +87,12 @@ async def cai_va_chay(bot, job: dict, qa, serial: str, ten: str, repo: Path, out
     # Checklist Next-Gen khong doi RC, nhung bo tinh nang chay sau no thi co -> van can testvsl.
     chi_checklist = next_gen and not them_tn
     tao = ""
-    if bot_kiem_testvsl.doi_rc_firebase(job, chi_checklist):
-        # QA bam Check / go /check -> tu tao condition theo version tin build (user chot 20/11/2026).
+    if bot_kiem_testvsl.can_tao(job):
+        # QA bam Check / go /check -> tu tao condition theo version tin build (user chot 20/11/2026), ca checklist
+        # Next-Gen: ad bi RC tat (banner) thi checklist bat key qua testvsl moi do duoc (user 15/12/2026).
         tao = await bot_kiem_testvsl.tu_tao(serial, job["package"], job["version"], str(job.get("ma") or ""))
         tao = f"\n{tao}" if tao else ""
+    if bot_kiem_testvsl.doi_rc_firebase(job, chi_checklist):
         loi = await bot_kiem_testvsl.loi_testvsl(serial, job["package"])
         if loi:                          # van thieu / sai testvsl (condition nguoi khac): nhac QA, khong chay
             await bot_forum.dat_nhan(bot, job, bot_forum.CAN_XEM)

@@ -232,3 +232,10 @@ def test_condition_co_tu_truoc_lich_su_lay_nguoi_dat_bieu_thuc_hien_tai(fb):
     t3["conditions"][0]["expression"] = "app.version.contains(['1.6.0'])"
     fb.them(t3, KHAC)                                 # nguoi khac doi bieu thuc -> cua ho
     assert tv.nguoi_tao("p") == KHAC
+
+
+def test_ban_release_tu_tao_testvsl_ca_khi_chi_checklist_next_gen():
+    from rcr import bot_kiem_testvsl as k
+    assert k.can_tao({"loai_ban": "release"})             # checklist Next-Gen thuan van tao (bat banner qua testvsl)
+    assert not k.can_tao({"loai_ban": "debug"})
+    assert not k.doi_rc_firebase({"loai_ban": "release"}, True)   # nhung checklist thieu testvsl van khong chan luot

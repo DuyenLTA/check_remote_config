@@ -24,6 +24,13 @@ def doi_rc_firebase(job: dict, checklist: bool) -> bool:
     return job.get("loai_ban") == "release" and not checklist
 
 
+def can_tao(job: dict) -> bool:
+    """Ban release thi luot Check luon tu tao `testvsl`, KE CA checklist Next-Gen thuan: do checklist ma ad bi RC tat
+    (banner: splash_banner_change=true mac dinh) thi phai bat key qua testvsl moi do duoc (AIP931 1.3.0 15/12/2026:
+    checklist bo qua buoc tao -> 8 dong banner / native chi ghi "chua do duoc")."""
+    return job.get("loai_ban") == "release"
+
+
 log = logging.getLogger("rcr-bot")
 
 
