@@ -71,6 +71,7 @@ def tim_dong(path, ma: str, version: str, ngay: dt.date) -> dict:
         if ws is None:
             raise RcError("plan chưa có tab của tuần này")
         hd, khop, co_hd = None, [], False
+        xyz = (re.findall(r"\d+\.\d+\.\d+", version or "") or [""])[0]
         for hang in ws.iter_rows():
             gt = [str(c.value).strip() if c.value is not None else "" for c in hang]
             chuan = [" ".join(g.split()).casefold() for g in gt]
@@ -89,7 +90,9 @@ def tim_dong(path, ma: str, version: str, ngay: dt.date) -> dict:
             if not any(m.group(1).upper() == ma.upper() for m in build_ma_app.MA_RE.finditer(ten)):
                 continue
             ver_dong = re.findall(r"\d+\.\d+\.\d+", gt[hd["app version"]]) if "app version" in hd else []
-            if version and ver_dong and version not in ver_dong:
+            # Plan ghi "1.3.0", tin build ghi "1.3.0 (8)": so phan X.Y.Z (truoc 15/12/2026 so ca chuoi -> dev bao build
+            # khong bao gio tim thay dong, "sẵn build" khong lan nao ghi duoc).
+            if xyz and ver_dong and xyz not in ver_dong:
                 continue
             khop.append((hang[0].row, gt, hd))
         if not co_hd:

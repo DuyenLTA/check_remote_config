@@ -120,3 +120,11 @@ def test_trang_thai_chua_dien_cung_doi_sang_san_build(plan, tmp_path):
     kq = plan_tuan_san_build.ghi_san_build("AIP886", "2.9.0", dt.date(2026, 12, 9), tmp_path, chay=chay)
     assert kq is not None and len(goi) == 1
     assert "Gia tri phai la rong (o trong" in goi[0] and "[[\"sẵn build\"]]" in goi[0]
+
+
+def test_version_kem_so_build_van_tim_thay_dong(plan, tmp_path):
+    """Tin build ghi "2.9.0 (25)", plan ghi "2.9.0": truoc 15/12/2026 so ca chuoi nen khong bao gio tim thay dong."""
+    plan()
+    chay, goi = _claude()
+    kq = plan_tuan_san_build.ghi_san_build("AIP886", "2.9.0 (25)", dt.date(2026, 12, 9), tmp_path, chay=chay)
+    assert kq["dong"] == 2 and len(goi) == 1
