@@ -119,7 +119,7 @@ PROMPT = (
 
 
 def lenh(them_tool: tuple[str, ...] = (), max_turns: str = MAX_TURNS) -> list[str]:
-    """`them_tool` / `max_turns`: dong bo order -> plan can them insert_dimension va nhieu luot hon (plan_order_ghi)."""
+    """`them_tool` / `max_turns`: dong bo order -> plan can them update_spreadsheet (chen dong + chep dinh dang) va nhieu luot hon (plan_order_ghi)."""
     exe = shutil.which("claude") or "claude"
     return [exe, "-p", "--output-format", "json", "--settings", '{"disableAllHooks": true}', "--max-turns", max_turns,
             "--allowedTools", *TOOLS, *them_tool]

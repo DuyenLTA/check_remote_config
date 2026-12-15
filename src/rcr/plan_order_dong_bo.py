@@ -19,6 +19,9 @@ from .plan_order_doc import gon, so_chuan
 LOAI, OS = "VSL - Android", "Android"
 
 
+SO_COT_PLAN = 13     # A..M: STT -> "Vấn đề phát sinh"; dong moi chep dinh dang ca hang nay tu dong ngay tren
+
+
 def _cot_a1(i: int) -> str:
     from openpyxl.utils import get_column_letter
     return get_column_letter(i + 1)
@@ -55,7 +58,7 @@ def _dong_moi(o: dict, hang: int, cot: dict) -> dict:
             doan[-1].append(i)
         else:
             doan.append([i])
-    return {"ma": o["ma"], "version": o["version"], "hang": hang,
+    return {"ma": o["ma"], "version": o["version"], "hang": hang, "o": {i: gt[i] for i in chi_so},
             "ghi": [{"khoang": f"{_cot_a1(d[0])}{hang}:{_cot_a1(d[-1])}{hang}", "values": [[gt[i] for i in d]]} for d in doan]}
 
 
@@ -117,7 +120,8 @@ def ke_hoach(out_dir, ngay: dt.date | None = None, chay=subprocess.run) -> dict:
     if plan["tab"] is None:
         return {**base, "lydo": plan["lydo"]}
     return {**base, "tab": plan["tab"], **tinh(order, plan), "dong_tieu_de": plan["dong_tieu_de"],
-            "cuoi_muc": plan["cuoi_muc"], "cot_ten": plan["cot"]["ten"]}
+            "cuoi_muc": plan["cuoi_muc"], "cot_ten": plan["cot"]["ten"], "cot_ver": plan["cot"]["ver"],
+            "so_cot": max(SO_COT_PLAN, max(plan["cot"].values()) + 1)}
 
 
 def dong_bo(out_dir: Path, ngay: dt.date | None = None, chay=subprocess.run) -> dict:

@@ -198,10 +198,13 @@ def test_dong_bo_goi_claude_voi_prompt_co_kiem_tra(monkeypatch, tmp_path):
         stdout=json.dumps({"result": 'xong\nKET_QUA: {"ok": true, "tab": "14/12-18/12/2026"}'}), returncode=0))
     kh = dbo.dong_bo(tmp_path, THU_BA, chay)
     lenh = " ".join(chay.call_args.args[0])
-    assert plan_order_ghi.INSERT in lenh and "get_values" in lenh and "update_values" in lenh
+    assert plan_order_ghi.BATCH in lenh and "get_values" in lenh and "update_values" in lenh
     prompt = chay.call_args.kwargs["input"]
     assert "KHONG ghi gi" in prompt and "phai chua ma app 'AIP900'" in prompt and "phai chua ma app 'AIP777'" in prompt
-    assert "'Tên dự án'" in prompt and "insert_dimension" in prompt and "startIndex 6" in prompt and "endIndex 7" in prompt
+    assert "'Tên dự án'" in prompt and '"insertDimension"' in prompt and '"startIndex": 6, "endIndex": 7' in prompt
+    # dong them giong dong tren (chep dinh dang) va o version la chu thuan, khong bi doan thanh ngay (user 15/12/2026)
+    assert '"pasteType": "PASTE_FORMAT"' in prompt and '"numberFormat": {"type": "TEXT"}' in prompt
+    assert "valueInputOption RAW" in prompt and "USER_ENTERED" not in prompt
     assert '"- SDK 3.7.2\\nchi tiết thêm"' in prompt and "'<ten tab>'!F5" in prompt and "Report" in prompt
     assert plan_order_ghi.tao_prompt(kh) == prompt                         # tat dinh
 
@@ -301,3 +304,16 @@ def test_order_rieng_tu_claude_cung_loi_thi_bao_loi(monkeypatch, tmp_path):
     monkeypatch.setattr(dbo.tc_source, "tai_ve", tai_loi)
     with pytest.raises(RcError, match="không đọc được sheet order"):
         dbo.ke_hoach(tmp_path, THU_BA, MagicMock(return_value=SimpleNamespace(stdout="", returncode=1)))
+
+
+def test_dong_moi_ghi_version_dang_chu_va_chep_dinh_dang_dong_tren():
+    from rcr import plan_order_ghi as g
+    kh = {"so_cot": 13, "cot_ver": 4, "them": {"sau_dong": 28, "dong": [
+        {"hang": 29, "o": {1: "VSL - Android", 2: "Android", 3: "AIP882", 4: "4.7.2", 5: "- Apply SDK 3.7.2", 6: 11}}]}}
+    req = g._yeu_cau_chen(kh)
+    assert req[0]["insertDimension"]["range"]["startIndex"] == 28 and req[0]["insertDimension"]["range"]["endIndex"] == 29
+    cp = req[1]["copyPaste"]
+    assert cp["source"]["startRowIndex"] == 27 and cp["destination"]["startRowIndex"] == 28 and cp["source"]["endColumnIndex"] == 13
+    o = {r["updateCells"]["start"]["columnIndex"]: r["updateCells"]["rows"][0]["values"][0]["userEnteredValue"]
+         for r in req if "updateCells" in r}
+    assert o[4] == {"stringValue": "4.7.2"} and o[6] == {"numberValue": 11}

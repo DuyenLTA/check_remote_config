@@ -14,12 +14,42 @@ import subprocess
 from . import plan_tuan_ghi
 from .models import RcError
 
-INSERT = plan_tuan_ghi.G + "insert_dimension"
+# Mot lenh batchUpdate: chen dong + chep dinh dang dong tren + ghi gia tri dang chu (user 15/12/2026: dong them phai
+# giong het dong tren - border...; o version hien "4.7.2000" vi dong trong cuoi muc co dinh dang ngay -> ghi chu thuan).
+BATCH = plan_tuan_ghi.G + "update_spreadsheet"
+SHEET = "<SHEET_ID>"
 MAX_TURNS = "40"          # moi dong sua / them la vai lan goi tool; sheet that thuong < 10 dong
 
 
 def _j(v) -> str:
     return json.dumps(v, ensure_ascii=False)
+
+
+def _o(v) -> dict:
+    """Gia tri o dang chu thuan (stringValue) - so nguyen (uu tien) giu dang so nhu cac dong cu."""
+    return {"userEnteredValue": {"numberValue": v} if isinstance(v, int) else {"stringValue": str(v)}}
+
+
+def _yeu_cau_chen(kh: dict) -> list[dict]:
+    """batchUpdate chen dong moi: insertDimension -> chep DINH DANG ca hang ngay tren (border, font, mau, wrap) ->
+    o version ep TEXT -> ghi gia tri bang stringValue (khong de Sheets doan thanh ngay / so)."""
+    them, n_cot = kh["them"], kh["so_cot"]
+    tren, n = them["sau_dong"] - 1, len(them["dong"])          # chi so 0 cua dong tren / so dong chen
+    vung = {"sheetId": SHEET, "startRowIndex": tren + 1, "endRowIndex": tren + 1 + n}
+    req = [{"insertDimension": {"range": {"sheetId": SHEET, "dimension": "ROWS", "startIndex": tren + 1,
+                                          "endIndex": tren + 1 + n}, "inheritFromBefore": True}},
+           {"copyPaste": {"source": {"sheetId": SHEET, "startRowIndex": tren, "endRowIndex": tren + 1,
+                                     "startColumnIndex": 0, "endColumnIndex": n_cot},
+                          "destination": {**vung, "startColumnIndex": 0, "endColumnIndex": n_cot},
+                          "pasteType": "PASTE_FORMAT"}},
+           {"repeatCell": {"range": {**vung, "startColumnIndex": kh["cot_ver"], "endColumnIndex": kh["cot_ver"] + 1},
+                           "cell": {"userEnteredFormat": {"numberFormat": {"type": "TEXT"}}},
+                           "fields": "userEnteredFormat.numberFormat"}}]
+    for d in them["dong"]:
+        for i, v in sorted(d["o"].items()):
+            req.append({"updateCells": {"start": {"sheetId": SHEET, "rowIndex": d["hang"] - 1, "columnIndex": i},
+                                        "rows": [{"values": [_o(v)]}], "fields": "userEnteredValue"}})
+    return req
 
 
 def tao_prompt(kh: dict) -> str:
@@ -39,16 +69,13 @@ def tao_prompt(kh: dict) -> str:
         kiem.append(f"- Dong {them['sau_dong']}: o {cl(kh['cot_ten'] + 1)}{them['sau_dong']} phai chua ma app '{them['ma_sau']}'"
                     " (day la dong Android cuoi cung truoc cho chen)." if them["ma_sau"] else
                     f"- Dong {them['sau_dong']} la dong cuoi cung cua phan plan (cho chen)." )
-    buoc = ["BUOC 4. Ghi tung o sua bang update_values (valueInputOption USER_ENTERED), moi o mot lenh, DUNG gia tri sau:"]
+    buoc = ["BUOC 4. Ghi tung o sua bang update_values (valueInputOption RAW), moi o mot lenh, DUNG gia tri sau:"]
     buoc += [f"  range '<ten tab>'!{g['o']} values [[{_j(g['moi'])}]]" for s in kh["sua"] for g in s["ghi"]] or ["  (khong co o nao can sua)"]
     if them:
         n = len(them["dong"])
-        buoc += [f"BUOC 5. Goi insert_dimension chen {n} dong trong vao tab '<ten tab>' (dimension ROWS, startIndex {them['sau_dong']}, "
-                 f"endIndex {them['sau_dong'] + n}; chi so tinh tu 0 nen day la chen ngay SAU dong {them['sau_dong']}), "
-                 "inheritFromBefore true. Khong chen o cho khac.",
-                 f"BUOC 6. Ghi dong moi (update_values, valueInputOption USER_ENTERED) vao dung cac khoang sau, khong o nao khac:"]
-        buoc += [f"  range '<ten tab>'!{g['khoang']} values {_j(g['values'])}   (dong {d['hang']}: {d['ma']} {d['version']})"
-                 for d in them["dong"] for g in d["ghi"]]
+        buoc += [f"BUOC 5. Goi update_spreadsheet MOT lan voi requests duoi day (JSON), chi thay moi \"{SHEET}\" bang "
+                 "sheetId (so nguyen) cua tab da chon o buoc 1, KHONG doi gi khac:",
+                 "  " + _j(_yeu_cau_chen(kh))]
     return (
         "Luot nay do bot QA goi, KHONG co nguoi. Chi duoc ghi DUNG cac o / dong liet ke duoi day cua Google Sheet plan tuan; "
         "khong xoa dong, khong sua o nao khac, khong doi dinh dang, khong dung vao phan 'Report' ben duoi.\n"
@@ -70,7 +97,7 @@ def ghi(kh: dict, chay=subprocess.run) -> None:
     from . import bot_chay_claude, bot_hoi_dap
 
     try:
-        p = chay(plan_tuan_ghi.lenh((INSERT,), MAX_TURNS), input=tao_prompt(kh), capture_output=True, text=True,
+        p = chay(plan_tuan_ghi.lenh((BATCH,), MAX_TURNS), input=tao_prompt(kh), capture_output=True, text=True,
                  encoding="utf-8", errors="replace", timeout=plan_tuan_ghi.TIMEOUT * 2, env=bot_chay_claude.moi_truong())
     except (OSError, subprocess.TimeoutExpired) as exc:
         raise RcError(f"không chạy được Claude để đồng bộ plan: {exc}") from None
