@@ -65,6 +65,9 @@ def tim_dong(path, ma: str, version: str, ngay: dt.date) -> dict:
     import openpyxl
     from openpyxl.utils import get_column_letter as cot
 
+    # Tin build ghi "1.3.0 (8)" con o App version cua plan chi ghi "1.3.0": so theo X.Y.Z, bo so build.
+    v = re.search(r"\d+\.\d+\.\d+", version or "")
+    version = v.group(0) if v else ""
     wb = openpyxl.load_workbook(path, data_only=True)
     try:
         ws = _tab_tuan(wb, ngay)

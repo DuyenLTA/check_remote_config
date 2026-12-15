@@ -56,6 +56,14 @@ def test_hai_dong_cung_ma_thi_phan_biet_bang_version(plan):
         g.tim_dong(plan, "AIP919", "2.2.0", NGAY)
 
 
+def test_version_kem_so_build_van_khop_dong_plan(plan):
+    """Tin build bao "1.3.0 (8)": truoc day so nguyen chuoi voi "1.3.0" cua plan -> bao nham "không thấy dòng"."""
+    assert g.tim_dong(plan, "AIP933", "2.4.0 (8)", NGAY)["dong"] == 7
+    assert g.tim_dong(plan, "AIP919", "v2.1.0(14)", NGAY)["dong"] == 5
+    with pytest.raises(RcError, match="không thấy dòng AIP919 2.2.0"):
+        g.tim_dong(plan, "AIP919", "2.2.0 (3)", NGAY)
+
+
 def test_bang_report_duoi_plan_khong_tinh_la_dong_plan(tmp_path):
     """Tab that 30/11-04/12/2026: duoi bang plan co bang "Report" (Tên dự án / Thứ 2..., khong co cot Trạng thái);
     dong AIP933 o do ghi "test v2.3.0 doing" vao cot E -> truoc day khop 3 dong, bot nho QA sua tay."""
