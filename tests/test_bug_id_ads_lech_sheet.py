@@ -21,16 +21,22 @@ def _dong(section, label):
 def test_gom_theo_muc_mot_bug_moi_muc_va_mot_bug_id_thua(tmp_path):
     _audit(tmp_path, {
         "không có trong build": [_dong("3. ID ads inapp", "banner_home"), _dong("3. ID ads inapp", "inter_home"),
-                                 _dong("3. ID ads inapp", "native_chat"), _dong("2. ID ads FO", "show_101_spl_a_banner")],
-        "có trong build, chưa thấy app dùng": [_dong("4. ID ads resume", "501_aoa")],   # chua chung minh -> khong bug
+                                 _dong("2. ID ads FO", "show_101_spl_a_banner")],
+        # in-app co ma khong dung -> thua; FO / resume co ma chua load -> khong bug (load high -> thuong)
+        "có trong build, chưa thấy app dùng": [_dong("3. ID ads inapp", "native_chat"), _dong("4. ID ads resume", "501_aoa"),
+                                               _dong("2. ID ads FO", "show_102_spl_n_inter_high")],
     })
     bugs = b.nhap_bug(PKG, "1.0.0 (1)", b.doc(PKG, out=tmp_path))
     tieu_de = [x["tieu_de"] for x in bugs]
     assert len(bugs) == 3
-    assert any("Thiếu toàn bộ ID ads inapp" in t and "(3/3)" in t for t in tieu_de)
+    thua = next(x for x in bugs if "ID ads inapp" in x["tieu_de"])
+    assert thua["tieu_de"].startswith("Thừa toàn bộ ID ads inapp") and "(3/3)" in thua["tieu_de"]
+    assert "Không có trong APK: banner_home, inter_home" in thua["thuc_te"]
+    assert "Có trong APK nhưng app không load: native_chat" in thua["thuc_te"]
     assert any("Thiếu 1 ID ads FO" in t and "(1/40)" in t for t in tieu_de)
     assert any(t.startswith("2 ID ads trong build không có trong sheet") for t in tieu_de)
     assert not any("resume" in t for t in tieu_de)
+    assert not any("spl_n_inter_high" in x["thuc_te"] for x in bugs)
     assert [x["case"] for x in bugs] == ["ID-ADS-01", "ID-ADS-02", "ID-ADS-03"]
 
 
