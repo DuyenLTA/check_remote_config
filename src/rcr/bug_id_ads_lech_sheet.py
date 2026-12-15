@@ -8,9 +8,11 @@ Doc ket qua audit ID ads (android-ad-audit) bang code, khong qua Claude:
   - `<package>-artifact.html` muc `#leftover`: ID build co ma sheet khong ghi (checklist la chuan, build thua la sai).
 Gom theo MUC cua sheet (user 15/12/2026: "khong phai moi dong lech thanh bug, gom theo muc"): moi muc x loai lech
 ra 1 nhap bug, ID thua gom 1 bug. QA van tick chon trong menu truoc khi log Jira.
-Muc ads IN-APP (user 15/12/2026): ID sheet ghi ma app khong dung (khong co trong APK, hoac co nhung khong load) la
-THUA, khong phai thieu - gom 1 bug "Thua ID ads inapp". Luong FO thi ID co ma chua load la binh thuong (load theo
-thu tu high -> thuong, tang sau chi dung khi tang truoc fail) -> khong thanh bug.
+Muc ads IN-APP (user 15/12/2026):
+  - Khong ID in-app nao cua sheet co trong build = ban nay khong lam ads in-app -> khong bug (AIP931 1.3.0).
+  - Ban da co in-app: sheet ghi ad nao app phai co ad do -> thieu ID la bug "Thieu"; build co ID ma app khong load
+    la bug "Thua".
+Luong FO / resume: ID co ma chua load la binh thuong (load theo thu tu high -> thuong) -> khong thanh bug.
 """
 
 from __future__ import annotations
@@ -59,8 +61,10 @@ def doc(package: str, tu_luc: float | None = None, out: Path | None = None) -> d
             nhom = {}
         for loai in (*LOAI_LECH, CO_MA_KHONG_DUNG):
             for d in nhom.get(loai) or []:
-                # "co ma chua dung" chi tinh o muc in-app (thua); FO con tuy thu tu load high -> thuong
-                if isinstance(d, dict) and d.get("label") and (loai != CO_MA_KHONG_DUNG or la_inapp(d.get("section"))):
+                # "co ma chua dung" chi tinh o muc in-app (thua); FO/resume con tuy thu tu load high -> thuong
+                if not isinstance(d, dict) or not d.get("label"):
+                    continue
+                if loai != CO_MA_KHONG_DUNG or la_inapp(d.get("section")):
                     ra["lech"].append({"loai": loai, **{k: str(d.get(k) or "") for k in ("section", "label", "value", "note")}})
     try:
         m = _LEFTOVER.search(trang.read_text("utf-8", errors="replace"))
@@ -83,23 +87,23 @@ def nhap_bug(package: str, version: str, d: dict) -> list[dict]:
     nhom: dict[tuple[str, str], list[dict]] = {}
     for x in d.get("lech") or []:
         muc = x["section"] or "khác"
-        nhom.setdefault((muc, "thừa" if la_inapp(muc) else x["loai"]), []).append(x)
+        nhom.setdefault((muc, "thừa" if x["loai"] == CO_MA_KHONG_DUNG else x["loai"]), []).append(x)
     ra = []
     for (muc, loai), ds in nhom.items():
         tong = (d.get("tong_muc") or {}).get(muc)
+        if la_inapp(muc) and loai == "không có trong build" and tong and len(ds) >= tong:
+            # Khong ID in-app nao cua sheet co trong build = ban nay khong lam ads in-app -> app khong co la dung
+            # (AIP931 1.3.0). Ban da co in-app (con ID nao do co trong build) thi sheet ghi ad nao app phai co ad do.
+            continue
         ten_muc = re.sub(r"^\d+\.\s*", "", muc)
         bao_nhieu = "toàn bộ" if tong and len(ds) >= tong else f"{len(ds)}"
         dem = f" ({len(ds)}/{tong})" if tong else ""
         if loai == "thừa":
-            khong_co = sorted({x["label"] for x in ds if x["loai"] != CO_MA_KHONG_DUNG})
-            co_ma = sorted({x["label"] for x in ds if x["loai"] == CO_MA_KHONG_DUNG})
             ra.append({"case": f"{CASE}-{len(ra) + 1:02d}", "muc_do": "Medium",
-                       "tieu_de": f"Thừa {bao_nhieu} {ten_muc}: sheet ghi nhưng app không dùng{dem}",
+                       "tieu_de": f"Thừa {bao_nhieu} {ten_muc}: build có ID nhưng app không dùng{dem}",
                        "precondition": pre, "buoc": buoc + " → đi các màn in-app sheet ghi",
-                       "expected": f"Vị trí ads mục «{muc}» sheet ghi thì app phải dùng; không dùng thì bỏ khỏi sheet / build",
-                       "thuc_te": "\n".join(t for t in (
-                           ("Không có trong APK: " + ", ".join(khong_co)) if khong_co else "",
-                           ("Có trong APK nhưng app không load: " + ", ".join(co_ma)) if co_ma else "") if t)})
+                       "expected": f"ID ads mục «{muc}» có trong build thì app phải dùng; không dùng thì bỏ khỏi build",
+                       "thuc_te": "Có trong APK nhưng app không load: " + ", ".join(sorted({x["label"] for x in ds}))})
             continue
         ra.append({"case": f"{CASE}-{len(ra) + 1:02d}", "muc_do": "High",
                    "tieu_de": f"{TEN_LOAI.get(loai, 'Lệch')} {bao_nhieu} {ten_muc} so với sheet thông số KT{dem}",
