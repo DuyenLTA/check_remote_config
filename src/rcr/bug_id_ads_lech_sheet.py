@@ -46,7 +46,7 @@ def _file_moi(f: Path, tu_luc: float | None) -> bool:
         return False
 
 
-def doc(package: str, tu_luc: float | None = None, out: Path | None = None) -> dict:
+def doc(package: str, tu_luc: float | None = None, out: Path | None = None, da_thay: set[str] | None = None) -> dict:
     """-> {"lech": [{loai, section, label, value, note}], "thua": [ID...]} cua audit package (rong khi chua co /
     cu hon `tu_luc`)."""
     trang = audit_tom_tat.trang_audit(package, out)
@@ -63,6 +63,10 @@ def doc(package: str, tu_luc: float | None = None, out: Path | None = None) -> d
             for d in nhom.get(loai) or []:
                 # "co ma chua dung" chi tinh o muc in-app (thua); FO/resume con tuy thu tu load high -> thuong
                 if not isinstance(d, dict) or not d.get("label"):
+                    continue
+                # `da_thay`: ID luot checklist / do tay cung ngay da load (audit_id_thay_o_luot_do) - luot quet chua
+                # toi man nhung app co dung that (rewarded man Chat AIP931 15/12/2026) -> khong phai thua.
+                if loai == CO_MA_KHONG_DUNG and str(d.get("value") or "") in (da_thay or set()):
                     continue
                 if loai != CO_MA_KHONG_DUNG or la_inapp(d.get("section")):
                     ra["lech"].append({"loai": loai, **{k: str(d.get(k) or "") for k in ("section", "label", "value", "note")}})

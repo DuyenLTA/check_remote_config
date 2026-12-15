@@ -62,3 +62,10 @@ def test_gop_khong_trung_va_thay_ban_cu():
     moi = [{"case": "ID-ADS-01", "tieu_de": "mới"}]
     assert b.gop(cu, moi, 25) == [{"case": "EV-01"}, {"case": "ID-ADS-01", "tieu_de": "mới"}]
     assert len(b.gop([{"case": str(i)} for i in range(25)], moi, 25)) == 25
+
+
+def test_id_inapp_da_load_o_luot_do_thi_khong_thua(tmp_path):
+    _audit(tmp_path, {"có trong build, chưa thấy app dùng": [_dong("3. ID ads inapp", "native_chat")]})
+    da_thay = {"ca-app-pub-1/native_chat"}
+    assert not any("inapp" in x["tieu_de"] for x in b.nhap_bug(PKG, "1.0.0", b.doc(PKG, out=tmp_path, da_thay=da_thay)))
+    assert any("Thừa" in x["tieu_de"] for x in b.nhap_bug(PKG, "1.0.0", b.doc(PKG, out=tmp_path)))

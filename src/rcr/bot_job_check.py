@@ -10,13 +10,14 @@ from __future__ import annotations
 import asyncio
 import logging
 import time
+from datetime import date
 from pathlib import Path
 
 import discord
 
 from . import (audit_tom_tat, bot_chay_claude, bot_cong_viec, bot_dung_luot, bot_forum, bot_hop_thu_bug,
                bot_kiem_testvsl, build_ma_app, plan_tuan, usage_log)
-from . import bot_bug_tu_file_luot, bug_id_ads_lech_sheet
+from . import audit_id_thay_o_luot_do, bot_bug_tu_file_luot, bug_id_ads_lech_sheet
 from . import bot_khoa_tin_goc, tin_hieu_luot
 from . import bot_tin_goc as tin_goc
 from .bot_giao_dien import XAM, XANH, nut
@@ -139,8 +140,12 @@ async def bao_ket_qua(bot, job: dict, qa, out: Path) -> None:
             bot.q.cap_nhat(job, kq=cuu)        # sua tai cho: cac buoc sau (da_bao, da_bao_bug) ghi vao dung job
         if job.get("loai_job") != "sub":
             # ID ads lech sheet thong so KT cung la bug (user chot 15/12/2026): doc audit bang code, them vao menu.
+            # ID luot nay da load (log thu muc luot + do tay cung ngay) thi khong tinh "co ma khong dung".
+            f_rp = bot_cong_viec.file_report(job["kq"], out)
+            da_thay = audit_id_thay_o_luot_do.id_trong_log(audit_id_thay_o_luot_do.log_luot(
+                f_rp.parent if f_rp else Path(out) / "_", job["package"], date.fromtimestamp(job.get("bat_dau") or time.time())))
             them = bug_id_ads_lech_sheet.nhap_bug(job["package"], job.get("version") or "", bug_id_ads_lech_sheet.doc(
-                job["package"], tu_luc=job.get("bat_dau") or 0))
+                job["package"], tu_luc=job.get("bat_dau") or 0, da_thay=da_thay))
             if them:
                 bugs = bug_id_ads_lech_sheet.gop(job["kq"].get("bugs") or [], them, bot_chay_claude.MAX_BUG)
                 bot.q.cap_nhat(job, kq={**job["kq"], "bugs": bugs})
