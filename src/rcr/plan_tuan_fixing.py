@@ -4,8 +4,8 @@ User chot 10/12/2026: "sau khi bao dev check bug thi vao sheet plan doi trang th
 Ap dung cho ca 2 cho bot gui tin "Nho dev check bug": log bug Jira xong va verify con bug FAIL; VA tin QA tu nhan
 o kenh project tag dev nho check bug ("@DungNT2-Assistant check bug AIP886-44" - user them 10/12/2026). Tin QA
 thuong khong ghi version -> tim dong duy nhat cua ma app trong tab tuan (giong tin "test pass").
-Trang thai nao cung doi sang "Fixing" (user chot 15/12/2026: QA hay quen doi sang "Testing" truoc khi test);
-o da la "Fixing" thi bo qua, khong ghi thua.
+Trang thai nao cung doi sang "Fixing" (user chot 15/12/2026: QA hay quen doi sang "Testing" truoc khi test),
+TRU "Released" (test pass roi thi giu Released) va o da la "Fixing" (khong ghi thua).
 Cach ghi dung chung `plan_tuan_san_build.doi_trang_thai` (code tim o, `claude -p` ghi DUNG 1 o).
 Tat rieng bang RC_PLAN_FIXING=0 (tat chung RC_PLAN_TUAN_GHI=0). Loi chi log, khong lam hong luong bao dev.
 """
@@ -25,7 +25,8 @@ from .cau_hinh_bot import env
 
 log = logging.getLogger("rcr-bot")
 ENV_TAT = "RC_PLAN_FIXING"
-TRUOC = None   # moi trang thai (tru "Fixing" san) deu doi
+TRUOC = None   # moi trang thai deu doi, tru BO_QUA va "Fixing" san
+BO_QUA = ("Released",)
 GIA_TRI = "Fixing"
 CHECK_BUG_RE = re.compile(r"\b(?:check|xem|fix|sửa|sua)\s+(?:giúp\s+|giup\s+|hộ\s+|ho\s+)?bugs?\b", re.I)
 TAG_RE = re.compile(r"<@!?\d+>")
@@ -59,8 +60,9 @@ def bat() -> bool:
 
 
 def ghi_fixing(ma: str, version: str, ngay: dt.date, out_dir: Path, chay=subprocess.run) -> dict | None:
-    """Dong plan chua la "Fixing" -> ghi "Fixing". Tra {tab, dong, truoc}; da "Fixing" -> None; loi -> RcError."""
-    return plan_tuan_san_build.doi_trang_thai(ma, version, ngay, out_dir, TRUOC, GIA_TRI, chay)
+    """Dong plan chua la "Fixing"/"Released" -> ghi "Fixing". Tra {tab, dong, truoc}; da Fixing/Released -> None;
+    loi -> RcError."""
+    return plan_tuan_san_build.doi_trang_thai(ma, version, ngay, out_dir, TRUOC, GIA_TRI, chay, BO_QUA)
 
 
 def cau_bao(ma: str, version: str, kq: dict) -> str:

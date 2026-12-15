@@ -44,11 +44,12 @@ def bat() -> bool:
     return plan_tuan_ghi.bat() and env(ENV_TAT) != "0"
 
 
-def can_doi(truoc: str, truoc_duoc: tuple[str, ...] | None = TRUOC, gia_tri: str = GIA_TRI) -> bool:
-    """`truoc_duoc` None = trang thai nao cung doi, tru khi o da dung `gia_tri` (khoi ghi thua)."""
+def can_doi(truoc: str, truoc_duoc: tuple[str, ...] | None = TRUOC, gia_tri: str = GIA_TRI,
+            bo_qua: tuple[str, ...] = ()) -> bool:
+    """`truoc_duoc` None = trang thai nao cung doi, tru khi o da dung `gia_tri` (khoi ghi thua) hoac nam trong `bo_qua`."""
     gon = " ".join((truoc or "").split()).casefold()
     if truoc_duoc is None:
-        return gon != gia_tri.casefold()
+        return gon not in {gia_tri.casefold(), *(t.casefold() for t in bo_qua)}
     return any(gon == t.casefold() for t in truoc_duoc)
 
 
@@ -64,7 +65,7 @@ def ghi_san_build(ma: str, version: str, ngay: dt.date, out_dir: Path, chay=subp
 
 
 def doi_trang_thai(ma: str, version: str, ngay: dt.date, out_dir: Path, truoc_duoc: tuple[str, ...] | None, gia_tri: str,
-                   chay=subprocess.run) -> dict | None:
+                   chay=subprocess.run, bo_qua: tuple[str, ...] = ()) -> dict | None:
     """O Trang thai cua dong plan `ma` `version` dang la mot trong `truoc_duoc` -> ghi `gia_tri`. Dung chung cho
     "sẵn build" (dev bao build) va "Fixing" (bao dev check bug - plan_tuan_fixing)."""
     from . import bot_chay_claude, bot_hoi_dap
@@ -74,7 +75,7 @@ def doi_trang_thai(ma: str, version: str, ngay: dt.date, out_dir: Path, truoc_du
     if not m:
         raise RcError(f"chưa cấu hình {plan_tuan.ENV}")
     vt = plan_tuan_ghi.tim_dong(plan_tuan.tai(link, out_dir), ma, version, ngay)
-    if not can_doi(vt["truoc"], truoc_duoc, gia_tri):
+    if not can_doi(vt["truoc"], truoc_duoc, gia_tri, bo_qua):
         return None
     prompt = PROMPT.format(sid=m.group(1), tab=vt["tab"], o_ten=vt["o_ten"], o_tt=vt["o_tt"], ma=ma.upper(),
                            truoc=_mo_ta_truoc(vt["truoc"]), gia_tri=gia_tri)
