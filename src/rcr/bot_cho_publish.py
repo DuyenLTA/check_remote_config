@@ -61,14 +61,16 @@ def _ghi(out_dir: Path, ds: list[dict]) -> None:
     os.replace(tam, p)
 
 
-def them(out_dir: Path, file: Path, kenh_id: int, msg_id: int, ten: str = "") -> str:
-    """Ghi mot report cho publish. Cung tin + cung file thi khong them lan hai (bao ket qua goi lai duoc)."""
+def them(out_dir: Path, file: Path, kenh_id: int, msg_id: int, ten: str = "", nguoi_id: int | None = None) -> str:
+    """Ghi mot report cho publish. Cung tin + cung file thi khong them lan hai (bao ket qua goi lai duoc).
+    `nguoi_id`: nguoi goi /publish-report, duoc tag khi co link (de ho biet ma mo, khong phai tu soi lai tin)."""
     ds = doc(out_dir)
     for m in ds:
         if m["msg_id"] == int(msg_id) and m["file"] == str(file):
             return m["id"]
     m = {"id": uuid.uuid4().hex[:8], "file": str(Path(file).resolve()), "ten": ten, "kenh_id": int(kenh_id),
-         "msg_id": int(msg_id), "luc": time.time(), "url": "", "da_sua": False, "da_canh_bao": False}
+         "msg_id": int(msg_id), "luc": time.time(), "url": "", "da_sua": False, "da_canh_bao": False,
+         "nguoi_id": int(nguoi_id) if nguoi_id else None}
     _ghi(out_dir, [*ds, m])
     return m["id"]
 
@@ -94,7 +96,7 @@ def thay_link(chu: str, url: str) -> str:
     return (chu or "").replace(CHO, f"Report: {url}")
 
 
-async def _sua_tin(bot, m: dict) -> None:
+async def _sua_tin(bot, m: dict):
     import discord   # chi can khi chay bot, de CLI `rcr-publish` khong phu thuoc discord.py
 
     kenh = bot.get_channel(m["kenh_id"]) or await bot.fetch_channel(m["kenh_id"])
@@ -105,6 +107,23 @@ async def _sua_tin(bot, m: dict) -> None:
             e = discord.Embed(title=e.title, description=thay_link(e.description, m["url"]), color=e.color)
         embeds.append(e)
     await tin.edit(content=thay_link(tin.content, m["url"]), embeds=embeds)
+    return tin
+
+
+def cau_bao_xong(m: dict) -> str:
+    """Tin tra loi ngay duoi tin goc khi report co link: sua tin khong gui thong bao nen phai bao rieng."""
+    ai = f"<@{m['nguoi_id']}> " if m.get("nguoi_id") else ""
+    return f"{ai}✅ Report `{m.get('ten') or Path(m['file']).name}` đã publish: {m['url']}"
+
+
+async def _bao_xong(tin, m: dict) -> None:
+    import discord
+
+    try:
+        await tin.reply(cau_bao_xong(m), mention_author=False,
+                        allowed_mentions=discord.AllowedMentions(users=True, roles=False, everyone=False))
+    except Exception as exc:                  # noqa: BLE001 - link da nam trong tin goc, bao hong khong sao
+        log.warning("khong bao duoc report da publish %s: %s", m["msg_id"], exc)
 
 
 def mo_lai_phien_publish() -> bool:
@@ -158,8 +177,9 @@ async def mot_vong(bot, out_dir: Path, bao_kenh, mo_lai=mo_lai_phien_publish, go
     for m in ds:
         if m["url"] and not m["da_sua"]:
             try:
-                await _sua_tin(bot, m)
+                tin = await _sua_tin(bot, m)
                 m["da_sua"] = doi = True
+                await _bao_xong(tin, m)
             except Exception as exc:          # noqa: BLE001 - tin bi xoa / mat mang: thu lai vong sau
                 log.warning("chua sua duoc tin %s: %s", m["msg_id"], exc)
         elif not m["url"] and not m["da_canh_bao"] and time.time() - m["luc"] > CANH_BAO_SAU:

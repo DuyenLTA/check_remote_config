@@ -101,14 +101,14 @@ async def lenh_publish(bot, it: discord.Interaction, link_tin: str) -> None:
     for a in html:
         f = d / f"{msg_id}_{a.filename}"
         await a.save(f)
-        bot_cho_publish.them(bot.out, f, kenh_id, msg_id, a.filename)
+        bot_cho_publish.them(bot.out, f, kenh_id, msg_id, a.filename, nguoi_id=it.user.id)
         da.append(a.filename)
     try:
         await tin.edit(content=them_dong_cho(tin.content))
     except discord.HTTPException as exc:
         log.warning("khong them dong cho vao tin %s: %s", msg_id, exc)
     loi = await asyncio.to_thread(danh_thuc_phien)
-    chu = f"Đã xếp hàng publish {', '.join(f'`{x}`' for x in da)}. Link sẽ thay vào tin gốc khi xong (thường vài phút)."
+    chu = f"Đã xếp hàng publish {', '.join(f'`{x}`' for x in da)}. Link sẽ thay vào tin gốc khi xong (thường vài phút), bot tag bạn ngay dưới tin gốc."
     if loi:
         chu += f"\n⚠️ {loi}."
     await it.followup.send(chu, ephemeral=True)

@@ -46,6 +46,9 @@ class _Tin:
     async def edit(self, content=None, embeds=None):
         self.sua = {"content": content, "embeds": embeds}
 
+    async def reply(self, chu, **_k):
+        self.tra_loi = [*getattr(self, "tra_loi", []), chu]
+
 
 class _Kenh:
     def __init__(self, tin):
@@ -90,6 +93,26 @@ def test_vong_thay_link_vao_tin_va_canh_bao_mot_lan(tmp_path, monkeypatch):
     assert cp.CHO not in tin.sua["embeds"][0].description
     assert len(bao) == 1 and "cu.html" in bao[0]                         # canh bao dung mot lan
     assert all(m["da_sua"] for m in cp.doc(tmp_path) if m["url"])
+
+
+def test_co_link_thi_tra_loi_tin_goc_va_tag_nguoi_goi(tmp_path, monkeypatch):
+    """Sua tin khong gui thong bao -> nguoi goi /publish-report khong biet da xong; bot tra loi ngay duoi tin va tag."""
+    discord = pytest.importorskip("discord")
+    monkeypatch.setattr(discord, "Embed", _Embed)
+    monkeypatch.setattr(cp, "_mo_lai_luc", 0.0)
+    f = tmp_path / "r.html"
+    f.write_text("x", encoding="utf-8")
+    tin = _Tin(f"AIP931\n{cp.CHO}", [])
+    a = cp.them(tmp_path, f, 1, 2, "report.html", nguoi_id=555)
+    cp.xong(tmp_path, a, "https://claude.ai/artifact/abc")
+
+    async def gui(_chu):
+        pass
+
+    asyncio.run(cp.mot_vong(_Bot(tin), tmp_path, gui, mo_lai=lambda: False))
+    asyncio.run(cp.mot_vong(_Bot(tin), tmp_path, gui, mo_lai=lambda: False))
+    assert tin.tra_loi == ["<@555> ✅ Report `report.html` đã publish: https://claude.ai/artifact/abc"]   # mot lan
+    assert cp.cau_bao_xong({"ten": "r.html", "file": "/x/r.html", "url": "u"}) == "✅ Report `r.html` đã publish: u"
 
 
 def test_cli_ds_va_xong(tmp_path, capsys):
