@@ -23,17 +23,19 @@ def plan(tmp_path, monkeypatch):
     return dat
 
 
-@pytest.mark.parametrize("tt", ["Testing", "testing "])
-def test_testing_thi_ghi_fixing_dung_o(plan, tmp_path, tt):
+@pytest.mark.parametrize("tt", ["Testing", "testing ", "Chưa có build", "sẵn build", "Released", ""])
+def test_moi_trang_thai_deu_ghi_fixing_dung_o(plan, tmp_path, tt):
     plan(trang_thai=tt)
     chay, goi = _claude()
     kq = plan_tuan_fixing.ghi_fixing("AIP886", "2.9.0", dt.date(2026, 12, 9), tmp_path, chay=chay)
     assert kq["dong"] == 2 and kq["truoc"].strip() == tt.strip() and len(goi) == 1
-    assert "'<ten tab>'!I2 values [[\"Fixing\"]]" in goi[0] and f"Gia tri phai la '{tt.strip()}'" in goi[0]
+    assert "'<ten tab>'!I2 values [[\"Fixing\"]]" in goi[0]
+    if tt.strip():
+        assert f"Gia tri phai la '{tt.strip()}'" in goi[0]
 
 
-@pytest.mark.parametrize("tt", ["Chưa có build", "sẵn build", "Fixing", "Released"])
-def test_trang_thai_khac_testing_thi_khong_dung_vao(plan, tmp_path, tt):
+@pytest.mark.parametrize("tt", ["Fixing", "fixing "])
+def test_da_fixing_thi_khong_ghi_thua(plan, tmp_path, tt):
     plan(trang_thai=tt)
     chay, goi = _claude()
     assert plan_tuan_fixing.ghi_fixing("AIP886", "2.9.0", dt.date(2026, 12, 9), tmp_path, chay=chay) is None
