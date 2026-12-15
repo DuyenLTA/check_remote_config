@@ -142,6 +142,37 @@ class _DnsClient:
         return ("THONG" if "ping" in " ".join(args) else ""), "", 0
 
 
+class _WifiRotCham:
+    """Ping van THONG vai lan ngay sau `svc wifi disable` (wifi chua kip rot)."""
+
+    def __init__(self, so_lan_con_thong: int):
+        self.con = so_lan_con_thong
+        self.ping = 0
+
+    async def shell(self, serial, *args):
+        if "ping" in " ".join(args):
+            self.ping += 1
+            if self.con > 0:
+                self.con -= 1
+                return "THONG", "", 0
+            return "TAC", "", 0
+        return "", "", 0
+
+
+def test_tat_mang_cho_wifi_rot_chu_khong_tin_ping_ngay_sau_svc(monkeypatch):
+    ngu = asyncio.sleep
+    monkeypatch.setattr(net_ctl.asyncio, "sleep", lambda s: ngu(0))
+    c = _WifiRotCham(1)
+    assert asyncio.run(net_ctl.tat(c, "S1")) == {"mang": "tat", "thong": False}
+    assert c.ping == 2
+
+
+def test_tat_mang_van_bao_thong_khi_co_duong_mang_khac_that(monkeypatch):
+    monkeypatch.setattr(net_ctl, "CHO_TAT", 0.05)
+    c = _WifiRotCham(10**6)
+    assert asyncio.run(net_ctl.tat(c, "S1"))["thong"] is True
+
+
 def test_chan_ad_bang_private_dns_roi_tra_ve_dung_cai_dat_cu(monkeypatch):
     ngu = asyncio.sleep
     monkeypatch.setattr(net_ctl.asyncio, "sleep", lambda s: ngu(0))

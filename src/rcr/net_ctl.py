@@ -5,7 +5,8 @@ VI SAO PHAI CO: buoc "Mo app khong mang" khop LAUNCH_RE va thanh NoOp - ve
 ca case chi de hoi "mat mang co lam SDK request len unit da tat khong".
 
 Tat bang `svc wifi disable` + `svc data disable`, KHONG bang airplane mode:
-`cmd connectivity airplane-mode` doi root tren may test. adb di qua USB nen
+`cmd connectivity airplane-mode` doi root tren mot so may test (Pixel 4 Android 12
+thi chay duoc khong root, 15/12/2026). adb di qua USB nen
 tat mang khong lam mat duong dieu khien.
 
 Bat lai thi PHAI CHO den khi mang that su thong (do 2026-09-28 tren 29301FDH:
@@ -41,6 +42,7 @@ TRUOC_KHI_MO_RE = re.compile(r"tr[ưu][ớo]c\s*khi\s*(?:m[ởo]|kh[ởo]i\s*[đ
 
 PING = "ping -c1 -W2 8.8.8.8 >/dev/null 2>&1 && echo THONG || echo TAC"
 CHO_MANG = 25.0
+CHO_TAT = 10.0  # wifi rot sau svc ~1 giay; qua 10 giay van thong la co duong khac that
 NHIP = 2.0
 
 
@@ -85,7 +87,14 @@ async def tat(client, serial: str) -> dict:
     guard(serial)
     for lenh in (("svc", "wifi", "disable"), ("svc", "data", "disable")):
         await client.shell(serial, *lenh)
+    # `svc wifi disable` tra ve TRUOC khi wifi rot: ping ngay sau do van di duoc
+    # (do 15/12/2026 tren Pixel 4 99261FFAZ0077C: ping lien sau svc = THONG, 1 giay
+    # sau = TAC). Ping mot lan la bao "van co mang" gia -> cho den khi tac.
+    het = asyncio.get_event_loop().time() + CHO_TAT
     con = await thong(client, serial)
+    while con and asyncio.get_event_loop().time() < het:
+        await asyncio.sleep(1.0)
+        con = await thong(client, serial)
     if con:
         # Ngat roi ma van ra duoc mang -> con duong khac (usb tether, ethernet).
         # Noi ra, dung im: ca case dua tren gia dinh may dang mat mang.
