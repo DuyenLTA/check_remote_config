@@ -493,6 +493,13 @@ nhận link Google Drive nữa.
   **Tự dọn theo plan tuần** mỗi giờ (`bot_don_forum_theo_plan`): tab tuần mới nhất đã bắt đầu, dòng app có cột
   "Trạng thái" = `Released` → xoá bài bot tạo của app đó có version **không mới hơn** version đã release (bài version
   mới hơn và bài đang dùng giữ lại). Plan chưa cấu hình / tải hỏng thì không xoá gì.
+- `/update-plan` — chỉ QA được duyệt (`bot_update_plan`, `plan_order_*`). Chép các dòng **Android** của sheet ORDER dev
+  ("VisionLab Product Inhouse D0", đổi bằng `RC_PLAN_ORDER_SHEET`) vào tab tuần hiện tại của plan tuần (`RC_PLAN_TUAN_SHEET`):
+  khớp theo (mã app, X.Y.Z); dòng «Ưu tiên Test» = 0 không chép; chỉ ghi Loại dự án / OS / Tên dự án / App version / Detail /
+  Ưu tiên (không đụng STT, PIC, Trạng thái, cột release, dòng iOS / Web, phần Report); dòng thiếu chèn sau dòng Android cuối;
+  dòng plan có mà order không có chỉ liệt kê, không xoá. Bot chính tự chạy mỗi giờ, có thay đổi mới báo 1 dòng ở qa-auto.
+  Ghi qua `claude -p` như plan khi test pass; tắt bằng `RC_PLAN_TUAN_GHI=0`. Xem trước không ghi:
+  `rcr-update-plan --dry-run` (in thao tác dự kiến, không gọi Claude).
 - `/testvsl <mã app> <version> [tạo|xoá]` — chỉ QA được duyệt (`bot_testvsl`, `rc_firebase_testvsl`). **Tạo**: điều
   kiện `testvsl` = `app.id == '<app id>' && app.version.contains(['<versionName>'])`, đứng thứ 1 (app id tìm theo
   package, không cần máy). Version theo tin build; tin build **khác version plan tuần** thì condition chứa **cả version

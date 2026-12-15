@@ -118,9 +118,11 @@ PROMPT = (
 )
 
 
-def lenh() -> list[str]:
+def lenh(them_tool: tuple[str, ...] = (), max_turns: str = MAX_TURNS) -> list[str]:
+    """`them_tool` / `max_turns`: dong bo order -> plan can them insert_dimension va nhieu luot hon (plan_order_ghi)."""
     exe = shutil.which("claude") or "claude"
-    return [exe, "-p", "--output-format", "json", "--settings", '{"disableAllHooks": true}', "--max-turns", MAX_TURNS, "--allowedTools", *TOOLS]
+    return [exe, "-p", "--output-format", "json", "--settings", '{"disableAllHooks": true}', "--max-turns", max_turns,
+            "--allowedTools", *TOOLS, *them_tool]
 
 
 def ghi_test_pass(ma: str, version: str, ngay: dt.date, out_dir: Path, chay=subprocess.run) -> dict:
