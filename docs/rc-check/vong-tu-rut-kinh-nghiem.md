@@ -11,7 +11,7 @@ bằng nút, phiên Claude trên laptop áp dụng thành code + test. Bot chỉ
 
 ## Lịch tuần
 - Thứ Hai 08:00 (giờ máy bot chính); bot tắt đúng giờ thì chạy bù đến hết Thứ Tư. Mỗi tuần đúng một lần.
-- Tin "🧠 Rút kinh nghiệm tuần" ở qa-auto: số đo tuần này so tuần trước + số menu bug mở quá hạn, kèm thread chứa từng đề xuất.
+- Tin "🧠 Rút kinh nghiệm tuần" ở qa-auto viết thành câu dễ đọc: số lượt / case, bug QA bấm "không phải bug", case phải chấm tay, lỗi tool, giây mỗi case (kèm số tuần trước), menu bug chờ quá hạn, số đề xuất; thread chứa từng đề xuất. Chỉ tag chủ bot khi có đề xuất. Tuần không có lượt, đề xuất, menu quá hạn thì không gửi tin.
 - Mẫu chỉ được giữ khi lặp ở >= 2 lượt khác nhau. Claude chỉ nhận mẫu đã gom, không nhận ghi chú của chủ bot.
 - Cùng vấn đề: đang chờ thì không đăng lại; "Bỏ" chặn 4 tuần; "Đồng ý" chặn 2 tuần; đã làm mà còn lặp thì đăng lại kèm cảnh báo.
 

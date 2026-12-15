@@ -1,7 +1,7 @@
 import json
 
 from rcr import cli_kinh_nghiem
-from rcr.tin_hieu_so_do_tuan import TRONG, bang, chia_tuan, so_do
+from rcr.tin_hieu_so_do_tuan import TRONG, bang, chia_tuan, so_do, tom_tat
 
 NGAY = 86400
 
@@ -60,3 +60,21 @@ def test_cli_json_hop_le(tmp_path, capsys):
 def test_cli_khong_co_file_in_bang(tmp_path, capsys):
     assert cli_kinh_nghiem.main(["gom", "--out-dir", str(tmp_path)]) == 0
     assert TRONG in capsys.readouterr().out
+
+
+def test_tom_tat_tuan_trong_thi_khong_gui():
+    assert tom_tat([], [], 0, 24, 0) is None
+
+
+def test_tom_tat_doc_hieu_khong_bang_khong_chu_chua_co_du_lieu():
+    nay = [_luot(1, so_case=10, cham_tay=[{"case": "A"}])]
+    truoc = [_luot(1, so_case=10, cham_tay=[{"case": "A"}, {"case": "B"}, {"case": "C"}])]
+    out = tom_tat(nay, truoc, 2, 24, 1)
+    assert "1 lượt, 10 case" in out and "phải chấm tay: 10% (tuần trước 30%)" in out
+    assert "quá 24 giờ: **2**" in out and "Đồng ý" in out
+    assert "|" not in out and TRONG not in out
+
+
+def test_tom_tat_chi_co_menu_qua_han_van_gui():
+    out = tom_tat([], [], 3, 24, 0)
+    assert "chưa chạy lượt nào" in out and "**3**" in out and "không có" in out

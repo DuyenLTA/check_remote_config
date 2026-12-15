@@ -73,3 +73,46 @@ def bang(tuan_nay: list[dict], tuan_truoc: list[dict], menu_chua_duyet: int | No
         ra.append(f"Menu bug chưa duyệt | {menu_chua_duyet} | — | —")
     ra.append(f"({a['so_luot']} lượt / {a['so_case']} case tuần này, {b['so_luot']} lượt / {b['so_case']} case tuần trước)")
     return "\n".join(ra)
+
+
+def _so_sanh(a, b, dang) -> str:
+    """' (tuần trước 12%)' - chi khi ca hai tuan deu co so; khong co thi bo, khong in "chua co du lieu"."""
+    return f" (tuần trước {dang(b)})" if a is not None and b is not None else ""
+
+
+def _pt(v) -> str:
+    return f"{v * 100:.0f}%"
+
+
+def tom_tat(tuan_nay: list[dict], tuan_truoc: list[dict], menu_qua_han: int, so_gio: float, so_de_xuat: int,
+            loi_claude: str = "") -> str | None:
+    """Tin tong ket tuan doc hieu ngay (user 15/12/2026: bang so do cu "kho nhin, ai ma hieu no lam gi").
+    Moi dong noi ro dang do cai gi + so tuyet doi. Tuan khong co luot, khong menu qua han, khong de xuat, khong loi
+    -> None: bot khong gui tin."""
+    a, b = so_do(tuan_nay), so_do(tuan_truoc)
+    if not a["so_luot"] and not menu_qua_han and not so_de_xuat and not loi_claude:
+        return None
+    ra = ["Mỗi thứ 2 bot xem lại các lượt test tuần qua để tìm lỗi lặp lại của bot và đề xuất cách sửa."]
+    if a["so_luot"]:
+        ra.append(f"**Tuần qua:** {a['so_luot']} lượt, {a['so_case']} case.")
+        if a["bug_de_xuat"]:
+            ra.append(f"• Bug bot đề xuất mà QA bấm *không phải bug*: {a['bug_gia']}/{a['bug_de_xuat']} "
+                      f"({_pt(a['ti_le_bug_gia'])}){_so_sanh(a['ti_le_bug_gia'], b['ti_le_bug_gia'], _pt)}")
+        if a["ti_le_cham_tay"] is not None:
+            ra.append(f"• Case bot không tự chấm được, phải chấm tay: {_pt(a['ti_le_cham_tay'])}"
+                      f"{_so_sanh(a['ti_le_cham_tay'], b['ti_le_cham_tay'], _pt)}")
+        if a["loi_tool_moi_luot"]:
+            ra.append(f"• Tool lỗi giữa lượt: trung bình {a['loi_tool_moi_luot']:.1f} lần mỗi lượt"
+                      f"{_so_sanh(a['loi_tool_moi_luot'], b['loi_tool_moi_luot'], lambda v: f'{v:.1f}')}")
+        if a["giay_tb_moi_case"] is not None:
+            ra.append(f"• Thời gian chạy: trung bình {a['giay_tb_moi_case']:.0f} giây mỗi case"
+                      f"{_so_sanh(a['giay_tb_moi_case'], b['giay_tb_moi_case'], lambda v: f'{v:.0f} giây')}")
+    else:
+        ra.append("**Tuần qua:** bot chưa chạy lượt nào.")
+    if menu_qua_han:
+        ra.append(f"• Menu bug chờ QA chọn quá {so_gio:g} giờ: **{menu_qua_han}**")
+    ra.append(f"**Đề xuất sửa:** {so_de_xuat} — mở thread bên dưới, bấm *Đồng ý* hoặc *Bỏ* cho từng cái."
+              if so_de_xuat else "**Đề xuất sửa:** không có.")
+    if loi_claude:
+        ra.append(f"⚠️ Bước Claude soát lỗi bị lỗi: {loi_claude}")
+    return "\n".join(ra)

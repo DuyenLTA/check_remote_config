@@ -69,12 +69,13 @@ def _de(i="KN1", dau="d1"):
             "file_lien_quan": [], "dau_van_tay": dau}
 
 
-def test_khong_mau_khong_goi_claude_van_dang_so_do(tmp_path, monkeypatch):
+def test_tuan_trong_khong_goi_claude_khong_gui_tin(tmp_path, monkeypatch):
     goi = []
     monkeypatch.setattr(w.kinh_nghiem_claude, "soat", lambda *a, **k: goi.append(1))
     k = Kenh()
     assert asyncio.run(w.chay_tuan(_bot(tmp_path, k), T2_8H)) == 0
-    assert goi == [] and len(k.tin) == 1 and tt.doc(tmp_path)["lan_cuoi"] == "2026-12-21"
+    # tuan khong co luot / de xuat / menu qua han -> khong gui tin (user 15/12/2026), van danh dau da chay
+    assert goi == [] and k.tin == [] and tt.doc(tmp_path)["lan_cuoi"] == "2026-12-21"
 
 
 def test_claude_loi_van_dang_so_do(tmp_path, monkeypatch):

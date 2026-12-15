@@ -18,7 +18,7 @@ import discord
 
 from . import bot_nhac_menu_bug, bot_nut_kinh_nghiem, bot_tin_goc, kinh_nghiem_claude, kinh_nghiem_trang_thai as tt
 from .cau_hinh_bot import env
-from .tin_hieu_so_do_tuan import NGAY_GIAY, bang, chia_tuan
+from .tin_hieu_so_do_tuan import NGAY_GIAY, chia_tuan, tom_tat
 from .tin_hieu_tong_hop import doc_co_hong, gom_mau
 
 log = logging.getLogger("rcr-bot")
@@ -113,17 +113,17 @@ def _embed_de_xuat(d: dict, da_lam: float | None, so_lan: int) -> discord.Embed:
     return bot_tin_goc.embed(d["id"], "\n".join(dong))
 
 
-async def _kenh_de_xuat(bot, kenh, tt_data: dict, ngay: str, so_do_bang: str, loi: str, so_de_xuat: int, menu: int,
-                        so_gio: float):
+async def _kenh_de_xuat(bot, kenh, tt_data: dict, ngay: str, mo_ta: str, so_de_xuat: int):
     """Tin tong ket (1 lan / tuan) + thread. Da dang roi (lan thu lai) thi lay lai thread cu."""
     cu = tt_data["tom_tat"]
     if cu.get("ngay") == ngay and cu.get("thread_id"):
         return bot.get_channel(cu["thread_id"]) or await bot.fetch_channel(cu["thread_id"])
-    chu = " ".join(f"<@{u}>" for u in sorted(bot.duyet))
-    mo_ta = f"```\n{so_do_bang}\n```\nMenu bug mở > {so_gio:g}h chưa duyệt: **{menu}** · Đề xuất mới: **{so_de_xuat}**"
-    if loi:
-        mo_ta += f"\n⚠️ Phần Claude soát lỗi: {loi}"
-    msg = await kenh.send(f"🧠 {chu} Rút kinh nghiệm tuần".strip(), embed=bot_tin_goc.embed("Số đo tuần", mo_ta),
+    # Chi tag chu bot khi co de xuat can bam. Tieu de giu chu "Rút kinh nghiệm tuần": phien laptop tim tin theo chu do.
+    chu = " ".join(f"<@{u}>" for u in sorted(bot.duyet)) if so_de_xuat else ""
+    moc = date.fromisoformat(ngay)
+    tuan = f"{moc - timedelta(days=7):%d/%m}–{moc - timedelta(days=1):%d/%m}"
+    msg = await kenh.send(f"🧠 {chu} Rút kinh nghiệm tuần".strip(),
+                          embed=bot_tin_goc.embed(f"Bot rc-check tự rút kinh nghiệm tuần {tuan}", mo_ta),
                           allowed_mentions=discord.AllowedMentions(users=True))
     kenh_dich = kenh
     if so_de_xuat:
@@ -158,9 +158,12 @@ async def chay_tuan(bot, bay_gio: datetime | None = None) -> int:
         if da_dang or (d["dau_van_tay"] not in thay and not tt.bi_chan(du_lieu, d["dau_van_tay"], now)):
             moi.append(d)
             thay.add(d["dau_van_tay"])
+    mo_ta = tom_tat(nay, truoc, menu, so_gio, len(moi), kq.get("loi", ""))
+    if mo_ta is None:                                 # tuan khong co gi de bao -> khong gui tin (user 15/12/2026)
+        tt.gan(out, lan_cuoi=bay_gio.date().isoformat())
+        return 0
     kenh = await bot._kenh_qa()
-    dich = await _kenh_de_xuat(bot, kenh, du_lieu, ngay, bang(nay, truoc, menu), kq.get("loi", ""), len(moi), menu,
-                               so_gio)
+    dich = await _kenh_de_xuat(bot, kenh, du_lieu, ngay, mo_ta, len(moi))
     for d in moi:
         if d["id"] in du_lieu["de_xuat"]:                 # da dang o lan chay dang do
             continue
