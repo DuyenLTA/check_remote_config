@@ -30,25 +30,40 @@ def _o(v) -> dict:
     return {"userEnteredValue": {"numberValue": v} if isinstance(v, int) else {"stringValue": str(v)}}
 
 
-def _yeu_cau_chen(kh: dict) -> list[dict]:
-    """batchUpdate chen dong moi: insertDimension -> chep DINH DANG ca hang ngay tren (border, font, mau, wrap) ->
-    o version ep TEXT -> ghi gia tri bang stringValue (khong de Sheets doan thanh ngay / so)."""
-    them, n_cot = kh["them"], kh["so_cot"]
-    tren, n = them["sau_dong"] - 1, len(them["dong"])          # chi so 0 cua dong tren / so dong chen
+def _o_a1(o: str) -> tuple[int, int]:
+    """'F12' -> (chi so dong 0, chi so cot 0)."""
+    from openpyxl.utils.cell import coordinate_from_string, column_index_from_string
+    cot, dong = coordinate_from_string(o)
+    return dong - 1, column_index_from_string(cot) - 1
+
+
+def _ghi_o(hang0: int, cot0: int, v) -> dict:
+    return {"updateCells": {"start": {"sheetId": SHEET, "rowIndex": hang0, "columnIndex": cot0},
+                            "rows": [{"values": [_o(v)]}], "fields": "userEnteredValue"}}
+
+
+def _yeu_cau(kh: dict) -> list[dict]:
+    """MOT batchUpdate cho ca lan dong bo. Tool update_values khong chon duoc cach ghi (mac dinh nhu nguoi go: "4.7.2"
+    thanh ngay, "- Apply..." co the thanh cong thuc) -> moi o ghi bang updateCells stringValue.
+    1) sua o dong cu (cac dong nay nam TREN cho chen nen chi so khong doi);
+    2) chen dong moi sau dong Android cuoi -> chep DINH DANG ca hang ngay tren (border, font, mau, wrap) -> o version
+       ep TEXT -> ghi gia tri (user 15/12/2026: dong them phai giong het dong tren, version la chu thuan)."""
+    req = [_ghi_o(*_o_a1(g["o"]), g["moi"]) for s in kh["sua"] for g in s["ghi"]]
+    them = kh["them"]
+    if not them:
+        return req
+    n_cot, tren, n = kh["so_cot"], them["sau_dong"] - 1, len(them["dong"])   # chi so 0 cua dong tren / so dong chen
     vung = {"sheetId": SHEET, "startRowIndex": tren + 1, "endRowIndex": tren + 1 + n}
-    req = [{"insertDimension": {"range": {"sheetId": SHEET, "dimension": "ROWS", "startIndex": tren + 1,
-                                          "endIndex": tren + 1 + n}, "inheritFromBefore": True}},
-           {"copyPaste": {"source": {"sheetId": SHEET, "startRowIndex": tren, "endRowIndex": tren + 1,
-                                     "startColumnIndex": 0, "endColumnIndex": n_cot},
-                          "destination": {**vung, "startColumnIndex": 0, "endColumnIndex": n_cot},
-                          "pasteType": "PASTE_FORMAT"}},
-           {"repeatCell": {"range": {**vung, "startColumnIndex": kh["cot_ver"], "endColumnIndex": kh["cot_ver"] + 1},
-                           "cell": {"userEnteredFormat": {"numberFormat": {"type": "TEXT"}}},
-                           "fields": "userEnteredFormat.numberFormat"}}]
-    for d in them["dong"]:
-        for i, v in sorted(d["o"].items()):
-            req.append({"updateCells": {"start": {"sheetId": SHEET, "rowIndex": d["hang"] - 1, "columnIndex": i},
-                                        "rows": [{"values": [_o(v)]}], "fields": "userEnteredValue"}})
+    req += [{"insertDimension": {"range": {"sheetId": SHEET, "dimension": "ROWS", "startIndex": tren + 1,
+                                           "endIndex": tren + 1 + n}, "inheritFromBefore": True}},
+            {"copyPaste": {"source": {"sheetId": SHEET, "startRowIndex": tren, "endRowIndex": tren + 1,
+                                      "startColumnIndex": 0, "endColumnIndex": n_cot},
+                           "destination": {**vung, "startColumnIndex": 0, "endColumnIndex": n_cot},
+                           "pasteType": "PASTE_FORMAT"}},
+            {"repeatCell": {"range": {**vung, "startColumnIndex": kh["cot_ver"], "endColumnIndex": kh["cot_ver"] + 1},
+                            "cell": {"userEnteredFormat": {"numberFormat": {"type": "TEXT"}}},
+                            "fields": "userEnteredFormat.numberFormat"}}]
+    req += [_ghi_o(d["hang"] - 1, i, v) for d in them["dong"] for i, v in sorted(d["o"].items())]
     return req
 
 
@@ -69,13 +84,9 @@ def tao_prompt(kh: dict) -> str:
         kiem.append(f"- Dong {them['sau_dong']}: o {cl(kh['cot_ten'] + 1)}{them['sau_dong']} phai chua ma app '{them['ma_sau']}'"
                     " (day la dong Android cuoi cung truoc cho chen)." if them["ma_sau"] else
                     f"- Dong {them['sau_dong']} la dong cuoi cung cua phan plan (cho chen)." )
-    buoc = ["BUOC 4. Ghi tung o sua bang update_values (valueInputOption RAW), moi o mot lenh, DUNG gia tri sau:"]
-    buoc += [f"  range '<ten tab>'!{g['o']} values [[{_j(g['moi'])}]]" for s in kh["sua"] for g in s["ghi"]] or ["  (khong co o nao can sua)"]
-    if them:
-        n = len(them["dong"])
-        buoc += [f"BUOC 5. Goi update_spreadsheet MOT lan voi requests duoi day (JSON), chi thay moi \"{SHEET}\" bang "
-                 "sheetId (so nguyen) cua tab da chon o buoc 1, KHONG doi gi khac:",
-                 "  " + _j(_yeu_cau_chen(kh))]
+    buoc = [f"BUOC 4. Goi update_spreadsheet MOT lan voi requests duoi day (JSON), chi thay moi \"{SHEET}\" bang "
+            "sheetId (so nguyen) cua tab da chon o buoc 1, KHONG doi gi khac (khong dung update_values):",
+            "  " + _j(_yeu_cau(kh))]
     return (
         "Luot nay do bot QA goi, KHONG co nguoi. Chi duoc ghi DUNG cac o / dong liet ke duoi day cua Google Sheet plan tuan; "
         "khong xoa dong, khong sua o nao khac, khong doi dinh dang, khong dung vao phan 'Report' ben duoi.\n"
