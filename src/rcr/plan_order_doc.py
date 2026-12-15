@@ -56,15 +56,18 @@ def khoang_cua_tab(ten: str, ngay: dt.date) -> tuple[dt.date, dt.date] | None:
                 dau, cuoi = dt.date(nam - 1 if m1 > m2 else nam, m1, d1), dt.date(nam, m2, d2)
             except ValueError:
                 continue
-            if dau <= cuoi and (cuoi - dau).days <= 13 and dau <= ngay <= plan_tuan.het_tuan(cuoi):
-                if tot is None or dau > tot[0]:
+            # Tab tuan nam gon trong 1 tuan ISO; ten khong co nam nen tab nam cu ("15/12 - 21/12" cua 2025 la thu 3 -> thu 2
+            # nam nay) bi loai o day, tab thu 2 -> thu 6 chon uu tien o `chon_tab`.
+            if (dau <= cuoi and dau.isocalendar()[:2] == cuoi.isocalendar()[:2]
+                    and dau <= ngay <= plan_tuan.het_tuan(cuoi)):
+                if tot is None or (dau.weekday() == 0, dau) > (tot[0].weekday() == 0, tot[0]):
                     tot = (dau, cuoi)
     return tot
 
 
 def chon_tab(ten_cac_tab: list[str], ngay: dt.date) -> str | None:
-    """Tab tuan chua `ngay`; nhieu tab trung thi lay tab bat dau muon nhat."""
-    co = [(k[0], t) for t in ten_cac_tab if (k := khoang_cua_tab(t, ngay))]
+    """Tab tuan chua `ngay`; nhieu tab trung (ten khong co nam) thi uu tien tab bat dau thu 2, roi tab bat dau muon nhat."""
+    co = [((k[0].weekday() == 0, k[0]), t) for t in ten_cac_tab if (k := khoang_cua_tab(t, ngay))]
     return max(co)[1] if co else None
 
 

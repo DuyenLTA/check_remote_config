@@ -92,6 +92,12 @@ def test_chon_tab_order_nhieu_tab_lay_dung_tuan():
     assert od.chon_tab(["Plan H1/2026", "7/12 - 11/12", "14/12 - 18/12"], THU_BA) == "14/12 - 18/12"
 
 
+def test_chon_tab_order_bo_tab_nam_cu_trung_ten():
+    # "15/12 - 21/12" la tab nam 2025 (thu 2 -> CN); nam nay la thu 3 -> thu 2 sau, khong duoc lay thay tab 14/12 - 18/12
+    assert od.chon_tab(["15/12 - 21/12", "14/12 - 18/12"], THU_BA) == "14/12 - 18/12"
+    assert od.chon_tab(["15/12 - 19/12", "14/12 - 18/12"], THU_BA) == "14/12 - 18/12"     # cung tuan ISO nhung bat dau thu 3
+
+
 def test_link_order_mac_dinh_va_ghi_de():
     assert od.ID_MAC_DINH in od.link_order("")
     assert od.link_order("abc" * 8) == "https://docs.google.com/spreadsheets/d/" + "abc" * 8
@@ -251,3 +257,47 @@ def test_lenh_chi_qa_duoc_duyet():
     it = SimpleNamespace(user=SimpleNamespace(id=2), response=SimpleNamespace(send_message=AsyncMock()))
     asyncio.run(bot_update_plan.lenh_update_plan(SimpleNamespace(_duoc_duyet=lambda u: False), it))
     assert "Chỉ QA" in it.response.send_message.await_args.args[0]
+
+
+# --- sheet order rieng tu: doc qua Claude (chi tool doc) -----------------------------------
+def _stream(*ket_qua) -> str:
+    dong = [json.dumps({"type": "assistant", "message": {"content": [{"type": "text", "text": "x"}]}}), "khong phai json"]
+    for k in ket_qua:
+        dong.append(json.dumps({"type": "user", "message": {"content": [
+            {"type": "tool_result", "tool_use_id": "1", "content": json.dumps(k, ensure_ascii=False)}]}}))
+    return "\n".join(dong)
+
+
+def test_order_rieng_tu_doc_qua_claude_chi_tool_doc(monkeypatch, tmp_path):
+    from rcr import plan_order_doc_qua_claude as q
+
+    luoi = [[c for c in r] for r in ORDER_TUAN]
+    cac = iter([_stream({"content": {"sheets": [{"properties": {"title": "Plan H1/2026"}},
+                                                 {"properties": {"title": "14/12 - 18/12"}}]}}),
+                _stream({"range": "x", "values": luoi})])
+    goi = []
+
+    def chay(cmd, **k):
+        goi.append((cmd, k["input"]))
+        return SimpleNamespace(stdout=next(cac), returncode=0)
+
+    def tai_loi(link, out):
+        raise RcError("HTTP Error 401: Unauthorized")
+    monkeypatch.setenv("RC_PLAN_TUAN_SHEET", "https://docs.google.com/spreadsheets/d/" + "p" * 25)
+    monkeypatch.setattr(dbo.tc_source, "tai_ve", tai_loi)
+    monkeypatch.setattr(dbo.plan_tuan, "tai", lambda link, out: _plan(tmp_path))
+    kh = dbo.ke_hoach(tmp_path, THU_BA, chay)
+    assert kh["co_viec"] and kh["tab_order"] == "1412 - 1812"
+    assert len(goi) == 2 and all("update_values" not in " ".join(c) and "insert_dimension" not in " ".join(c) for c, _ in goi)
+    assert "CHI DOC" in goi[0][1] and "'14/12 - 18/12'!A1:Z400" in goi[1][1]
+    assert q.ket_qua_tool("khong phai json\n") == []
+
+
+def test_order_rieng_tu_claude_cung_loi_thi_bao_loi(monkeypatch, tmp_path):
+    monkeypatch.setenv("RC_PLAN_TUAN_SHEET", "https://docs.google.com/spreadsheets/d/" + "p" * 25)
+
+    def tai_loi(link, out):
+        raise RcError("HTTP Error 401: Unauthorized")
+    monkeypatch.setattr(dbo.tc_source, "tai_ve", tai_loi)
+    with pytest.raises(RcError, match="không đọc được sheet order"):
+        dbo.ke_hoach(tmp_path, THU_BA, MagicMock(return_value=SimpleNamespace(stdout="", returncode=1)))

@@ -11,7 +11,7 @@ import datetime as dt
 import subprocess
 from pathlib import Path
 
-from . import plan_order_doc, plan_order_ghi, plan_order_plan_doc, plan_tuan, plan_tuan_ghi, tc_source
+from . import plan_order_doc, plan_order_doc_qua_claude, plan_order_ghi, plan_order_plan_doc, plan_tuan, plan_tuan_ghi, tc_source
 from .cau_hinh_bot import env
 from .models import RcError
 from .plan_order_doc import gon, so_chuan
@@ -91,7 +91,7 @@ def tinh(order: dict, plan: dict) -> dict:
     return {"sua": sua, "them": them_kh, "chi_plan": chi_plan, "co_viec": bool(sua or them_kh)}
 
 
-def ke_hoach(out_dir, ngay: dt.date | None = None) -> dict:
+def ke_hoach(out_dir, ngay: dt.date | None = None, chay=subprocess.run) -> dict:
     """Tai ORDER + PLAN (xlsx), tinh thao tac. Khong goi Claude, khong ghi gi. Thieu tab o mot trong hai sheet ->
     `lydo` + khong co viec. Tra them `sheet_id` (plan) de ghi, `tab` (plan), `tab_order`."""
     link = env(plan_tuan.ENV)
@@ -99,10 +99,15 @@ def ke_hoach(out_dir, ngay: dt.date | None = None) -> dict:
     if not m:
         raise RcError(f"chưa cấu hình {plan_tuan.ENV}")
     ngay = ngay or dt.date.today()
+    link_o = plan_order_doc.link_order(env(plan_order_doc.ENV))
     try:
-        order_xlsx = tc_source.tai_ve(plan_order_doc.link_order(env(plan_order_doc.ENV)), out_dir)
+        order_xlsx = tc_source.tai_ve(link_o, out_dir)
     except RcError as exc:
-        raise RcError(f"không tải được sheet order: {exc}") from None
+        # Sheet order rieng tu (401): doc qua Claude (chi tool doc) thay vi tai xlsx an danh.
+        try:
+            order_xlsx = plan_order_doc_qua_claude.doc_qua_claude(tc_source.SHEET_RE.search(link_o).group(1), ngay, out_dir, chay)
+        except (RcError, AttributeError) as exc2:
+            raise RcError(f"không đọc được sheet order: {exc}; qua Claude: {exc2}") from None
     order = plan_order_doc.doc_order(order_xlsx, ngay)
     base = {"sheet_id": m.group(1), "tab_order": order["tab"], "tab": None, "sua": [], "them": None, "chi_plan": [],
             "co_viec": False, "lydo": order["lydo"], "bo_qua_0": order["bo_qua_0"], "so_dong_order": len(order["dong"])}
@@ -119,7 +124,7 @@ def dong_bo(out_dir: Path, ngay: dt.date | None = None, chay=subprocess.run) -> 
     """Dong bo that: ke hoach + (neu co viec) Claude ghi. Cong tat RC_PLAN_TUAN_GHI=0 / thieu plan -> RcError."""
     if not plan_tuan_ghi.bat():
         raise RcError(f"đồng bộ plan đang tắt ({plan_tuan_ghi.ENV_TAT}=0 hoặc chưa cấu hình {plan_tuan.ENV})")
-    kh = ke_hoach(out_dir, ngay)
+    kh = ke_hoach(out_dir, ngay, chay)
     if kh["co_viec"]:
         plan_order_ghi.ghi(kh, chay)
     return kh

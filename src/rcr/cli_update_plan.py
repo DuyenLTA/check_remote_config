@@ -1,6 +1,7 @@
 """rcr-update-plan [--dry-run] [--ngay YYYY-MM-DD] [--out-dir out]: dong bo order (dev) -> plan tuan (QA).
 
---dry-run: tai ca hai sheet, in cac thao tac se lam (van ban + JSON), KHONG goi Claude, KHONG ghi gi.
+--dry-run: doc ca hai sheet, in cac thao tac se lam (van ban + JSON), KHONG ghi gi. Chi goi Claude (tool DOC) khi sheet
+order rieng tu khong tai duoc xlsx an danh.
 Khong co --dry-run: dong bo that (can RC_PLAN_TUAN_SHEET, RC_PLAN_TUAN_GHI != 0, may dang nhap Claude co Google Sheets).
 """
 
