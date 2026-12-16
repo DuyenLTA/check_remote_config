@@ -7,7 +7,7 @@ Lệnh **dùng tay**. Workflow `/rc-check` và bot không tự publish nữa (us
 token) — report mỗi lượt là file HTML, bot đính kèm vào tin gốc. User cần link artifact thì gọi lệnh này.
 
 **Tham số `hang-cho`** (bot gõ vào phiên tmux `rcr-publish` khi QA gõ `/publish-report` trên Discord, 02/12/2026):
-`<bin>/rcr-publish ds` → mỗi mục `{id, file, ten}`: làm bước 2 với `file`, publish mới (`icon` = `report`, không dò
+`<bin>/rcr-publish ds` → mỗi mục `{id, file, ten}`: làm bước 2 và 4 với `file`, publish mới (`icon` = `report`, không dò
 link cũ, không chạy `rcr-artifact`), rồi `<bin>/rcr-publish xong <id> <link>` — bot tự thay link vào tin gốc. Danh
 sách rỗng → trả lời "Không có report chờ." rồi dừng. Một mục lỗi thì bỏ qua, làm tiếp mục khác.
 
@@ -24,7 +24,10 @@ sách rỗng → trả lời "Không có report chờ." rồi dừng. Một mụ
    **Publish file gốc** (giữ ảnh), không sửa nội dung report.
 3. Link cũ: có `--url` thì dùng; không có thì `<bin>/rcr-artifact --package <package>` xem app đã có link chưa. Có link
    → publish vào đúng link đó (giữ link người ta đã chia sẻ); chưa có → publish mới, `icon` = `report`.
-4. Publish bằng tool Artifact, rồi ghi link: `<bin>/rcr-artifact --package <package> --url <link>` (lệnh tự báo Discord
+4. Tách tab Check ID ads: `<bin>/rcr-publish tach <file> <scratchpad>/pub-<id hoặc package>` — in ra `index.html`
+   (+ `audit.html` khi report có tab audit). Trình xem artifact không chạy `<iframe srcdoc>` (tab hiện lại chính report,
+   lồng hai lần), nên trang audit phải là file riêng. **Publish bằng `publish_files`** đúng các file lệnh in ra
+   (`as` = `index.html`, `audit.html`; republish link cũ thì `mode` = `replace`), rồi ghi link: `<bin>/rcr-artifact --package <package> --url <link>` (lệnh tự báo Discord
    "Report đã publish"). **Không tự mở trang**, chỉ đưa link trong câu trả lời.
 
 Không làm việc gì khác: không chạy lượt check, không sửa code.

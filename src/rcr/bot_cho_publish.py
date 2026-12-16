@@ -211,7 +211,7 @@ async def vong_lap(bot, out_dir: Path) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    """CLI cho phien Claude Code publish: `rcr-publish ds` | `rcr-publish xong <id> <url>`."""
+    """CLI cho phien Claude Code publish: `rcr-publish ds` | `xong <id> <url>` | `tach <file> <thu_muc>`."""
     out_mac_dinh = Path(__file__).resolve().parents[2] / "out"   # = discord_bot.OUT, khong import ca bot
 
     ap = argparse.ArgumentParser(prog="rcr-publish", description="Hang cho publish report thanh artifact")
@@ -220,12 +220,20 @@ def main(argv: list[str] | None = None) -> int:
     x = sub.add_parser("xong", help="ghi link artifact cho mot report")
     x.add_argument("id")
     x.add_argument("url")
+    t = sub.add_parser("tach", help="tach tab Check ID ads thanh audit.html, in cac file can publish")
+    t.add_argument("file")
+    t.add_argument("thu_muc")
     ap.add_argument("--out-dir", default=str(out_mac_dinh))
     a = ap.parse_args(argv)
     out = Path(a.out_dir)
     if a.lenh == "ds":
         print(json.dumps([{"id": m["id"], "file": m["file"], "ten": m.get("ten", "")} for m in chua_publish(out)],
                          ensure_ascii=False))
+        return 0
+    if a.lenh == "tach":
+        from . import report_tach_tab_audit
+        for f in report_tach_tab_audit.tach(Path(a.file), Path(a.thu_muc)):
+            print(f)
         return 0
     try:
         m = xong(out, a.id, a.url)
