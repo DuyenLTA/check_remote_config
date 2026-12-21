@@ -130,3 +130,31 @@ def test_version_kem_so_build_van_tim_thay_dong(plan, tmp_path):
     chay, goi = _claude()
     kq = plan_tuan_san_build.ghi_san_build("AIP886", "2.9.0 (25)", dt.date(2026, 12, 9), tmp_path, chay=chay)
     assert kq["dong"] == 2 and len(goi) == 1
+
+
+def test_tieu_de_ten_du_an_task_van_tim_thay_dong(tmp_path, monkeypatch):
+    """Tab 2112-25122026: o tieu de ghi "Tên dự án/task" (khong chi "Tên dự án") -> truoc day moi build deu bao
+    "không có dòng tiêu đề" va khong dong nao duoc doi sang "sẵn build". Bang Report phia duoi cung co tieu de
+    "Tên dự án" va khong duoc tinh la dong plan."""
+    import openpyxl
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "2112-25122026"
+    ws.append(["Plan"])
+    ws.append(["STT", "Loại dự án", "OS", "Tên dự án/task", "App version ", "Detail ", "Ưu tiên", "PIC", "Trạng thái",
+               "Dev done", "Lịch Release", "Release thực tế"])
+    ws.append([1, "VSL - Android", "Android", "AIP892", "2.5.0", "- Apply SDK 3.7.2", 12, "Rong", "Chưa có build"])
+    ws.append([2, "VSL - Android", "Android", "AIP933", "2.5.0", "- Apply SDK 3.7.2", 17, "Mơ", "Chưa có build"])
+    ws.append(["Report"])
+    ws.append(["STT", "Loại dự án", "OS", "Tên dự án", "Dự án", "Vấn đề phát sinh"])
+    ws.append([1, "VSL - Android", "Android", "AIP892", "test v2.5.0 doing"])
+    p = tmp_path / "plan.xlsx"
+    wb.save(p)
+    monkeypatch.setattr(plan_tuan_san_build, "env", lambda k: LINK if k == plan_tuan.ENV else "")
+    monkeypatch.setattr(plan_tuan, "tai", lambda link, out: p)
+    chay, goi = _claude()
+    kq = plan_tuan_san_build.ghi_san_build("AIP892", "2.5.0 (22)", dt.date(2026, 12, 21), tmp_path, chay=chay)
+    assert kq["dong"] == 3 and kq["truoc"] == "Chưa có build" and len(goi) == 1
+    assert "'<ten tab>'!I3 values [[\"sẵn build\"]]" in goi[0]
+    kq = plan_tuan_san_build.ghi_san_build("AIP933", "2.5.0 (17)", dt.date(2026, 12, 21), tmp_path, chay=chay)
+    assert kq["dong"] == 4
