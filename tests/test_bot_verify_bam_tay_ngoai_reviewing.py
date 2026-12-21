@@ -33,7 +33,7 @@ def test_bam_tay_lay_ca_bug_backlog_bo_bug_done(tmp_path, monkeypatch):
     bot, kenh = _bot(tmp_path), _Kenh()
     tom = asyncio.run(bj.xep(bot, BUILD, kenh, bam_tay=True))
     j = bot.q.jobs[0]
-    assert [(u["key"], u["status"]) for u in j["verify"]] == [("AIP920-14", "Backlog")]
+    assert [(u["key"], u["status"]) for u in j["verify"]] == [("AIP920-14", "Backlog"), ("AIP920-15", "Backlog")]
     assert "ngoài Resolved / Reviewing: AIP920-14" in tom and "đang Backlog" in kenh.sent[0]
 
 
@@ -72,10 +72,10 @@ def test_backlog_pass_thi_done_fail_thi_chi_comment_giu_trang_thai(tmp_path, mon
     assert "❌ Vẫn lỗi" in noi and "Nhờ dev" not in (msg.embed("Tin cho dev") or "")
 
 
-def test_backlog_bi_keo_trong_luc_chay_thi_bo(tmp_path, monkeypatch):
+def test_backlog_bi_keo_trong_luc_chay_thi_chi_comment_khong_chuyen(tmp_path, monkeypatch):
     kq = {"trang_thai": "XONG", "cases": [{"case": "3.6.1#2", "verdict": "PASS"}]}
     goi, msg = _chay(tmp_path, monkeypatch, kq, {**TT, "AIP920-14": {"ten": "In Progress", "xong": False}})
-    assert all(g[1] != "AIP920-14" for g in goi)
+    assert [g[0] for g in goi if g[1] == "AIP920-14"] == ["comment"]
 
 
 def test_luot_dung_giu_dung_trang_thai_backlog(tmp_path, monkeypatch):

@@ -548,10 +548,10 @@ không cần bấm Check): cài build, chạy lại đúng các case trong marke
 Từ Reviewing, workflow bug không có transition tên "To Do"/"Done": bot chọn theo tên **hoặc** trạng thái đích —
 FAIL → `Reject Issue` (Reopened, nằm ở cột To Do), PASS → `Close Issue` (Closed, cột Done). Mất kết nối Jira
 (VPN rớt) → tự thử lại 4 lần; vẫn lỗi thì giữ Reviewing, bấm **Verify lại** — đã có comment của bot thì không comment trùng.
-Mỗi lượt chạy **một nhóm case**: mã bộ TC (`<tab>#<số>`) chạy bằng `--case`; mã dòng checklist Next-Gen
+Mỗi lượt chạy **hết các nhóm case** (TC, checklist, sub, IAA, ID ads), mỗi nhóm một lần gọi Claude: mã bộ TC (`<tab>#<số>`) chạy bằng `--case`; mã dòng checklist Next-Gen
 (`EV-07`, `HT-03`, `KT-02`, `MED-02`, `1.7`…) chạy checklist `rcr-sdk-check` rồi đo tay riêng các mã đó nếu `DO_TAY`
-(timeout 70 phút), `KHOP → PASS`, `SAI → FAIL`, còn lại giữ Reviewing. Lẫn hai nhóm → chạy nhóm đông hơn, nhóm kia
-bấm **Verify lại** sau. Thiếu marker, khác loại bản (debug/release) hoặc khác package → bỏ qua, báo "cần verify tay".
+(timeout 70 phút), `KHOP → PASS`, `SAI → FAIL`, còn lại giữ Reviewing. Một nhóm dừng / hết giờ thì chỉ bug nhóm đó giữ nguyên, nhóm khác vẫn kết luận.
+Bug bị dev / QA đổi trạng thái trong lúc chạy: không chuyển trạng thái; PASS thì vẫn comment kết quả. Thiếu marker, khác loại bản (debug/release) hoặc khác package → bỏ qua, báo "cần verify tay".
 Dev kéo Reviewing sau khi báo build → QA bấm **Verify lại** ở tin build / tin kết quả. Thiếu token → tính năng
 tắt, luồng Check giữ nguyên.
 QA **bấm tay** Verify (tin build / tin kết quả / `/check-bug`) → lấy cả bug bot log chưa Done ngoài Reviewing

@@ -21,7 +21,7 @@ from . import (bot_chay_claude, bot_cong_viec, bot_dung_luot, bot_forum, bot_jir
 from . import bot_jira_rest as jira
 from . import bot_tin_goc as tin_goc
 from . import bot_verify_jira as v
-from . import bot_hop_thu_bug, plan_tuan_fixing, tin_hieu_luot, verify_anh_huong, verify_bug_id_ads
+from . import bot_hop_thu_bug, bot_verify_chia_nhom_case, plan_tuan_fixing, tin_hieu_luot, verify_anh_huong, verify_bug_id_ads
 
 log = logging.getLogger("rcr-bot")
 TRUONG_BUILD = ("ma", "ten", "version", "package", "loai_ban", "link_tin")
@@ -133,6 +133,8 @@ def _build_moi_hon(bot, job: dict) -> str:
 
 
 def _ly_do_giu(kq: dict, u: dict) -> str:
+    if u["case"] in (kq.get("loi_nhom") or {}):
+        return kq["loi_nhom"][u["case"]]
     if kq.get("trang_thai") != "XONG":
         return f"lượt {kq.get('trang_thai')}: {kq.get('tom_tat', '')}"
     vd = next((c.get("verdict") for c in kq.get("cases") or [] if c.get("case") == u["case"]), "")
@@ -150,6 +152,18 @@ async def _con_nguyen_trang_thai(bot, verify: list[dict]) -> set[str]:
     return con
 
 
+async def _comment_doi_giua(bot, job: dict, kq: dict, ten: str, u: dict) -> tuple[str, dict, str]:
+    chu = v.noi_dung_comment(u, "PASS", job, kq, ten, doi_giua=True)
+    try:
+        if not await asyncio.to_thread(jira.da_comment, bot.jira_url, bot.jira_token, u["key"],
+                                       chu.split("\n", 1)[0]):
+            await asyncio.to_thread(jira.comment, bot.jira_url, bot.jira_token, u["key"], chu)
+    except Exception as exc:                   # noqa: BLE001 - mot issue loi khong chan issue sau
+        log.warning("verify %s: %s", u["key"], exc)
+        return ("bo", u, f"đã đổi trạng thái trong lúc chạy — PASS nhưng comment Jira lỗi: {exc}")
+    return ("passcm", u, "đã đổi trạng thái trong lúc chạy — đã comment kết quả, không chuyển trạng thái")
+
+
 async def _doi_trang_thai(bot, job: dict, kq: dict, ten: str) -> list[tuple[str, dict, str]]:
     try:
         con = await _con_nguyen_trang_thai(bot, job["verify"])
@@ -158,7 +172,10 @@ async def _doi_trang_thai(bot, job: dict, kq: dict, ten: str) -> list[tuple[str,
     dong = []
     for u in job["verify"]:
         if u["key"] not in con:
-            dong.append(("bo", u, "đã đổi trạng thái trong lúc chạy"))
+            # Dev / QA keo bug trong luc chay: khong chuyen trang thai de khoi de thao tac cua nguoi; PASS thi van
+            # comment ket qua cho dev thay (AIP872-143 21/12/2026: PASS ro ma bi bo, user chot).
+            dong.append(await _comment_doi_giua(bot, job, kq, ten, u) if v.ket_luan(kq, u) == "PASS"
+                        else ("bo", u, "đã đổi trạng thái trong lúc chạy"))
             continue
         kl = v.ket_luan(kq, u)
         if kl is None:
@@ -208,10 +225,8 @@ async def _cai_va_chay(bot, job: dict, vm, serial: str, ten: str, repo: Path, ou
         await vm.edit(content=f"{dau}\n⛔ Cài không được: {cai['loi']}",
                       view=nut(vm.id, ("check", "Thử lại")))
         return False
-    cases = sorted({u["case"] for u in job["verify"]})
-    loai = v.loai_case(cases[0])                     # phan_loai chi cho qua mot nhom moi luot
-    ck, sub, id_ads = loai == "checklist", loai == "sub", loai == "id_ads"
-    if not sub and not id_ads and bot_kiem_testvsl.doi_rc_firebase(job, ck):    # sub khong doi Remote Config
+    nhom = bot_verify_chia_nhom_case.chia(job["verify"])
+    if any(_doi_rc(job, lo) for lo, _ in nhom):
         loi = await bot_kiem_testvsl.loi_testvsl(serial, job["package"])
         if loi:                              # chua co / sai testvsl: nhac QA tao, khong chay, khong dung Jira / Firebase
             await vm.edit(content=tin_goc.noi(f"{dau}\n📲 Đã cài.",
@@ -219,6 +234,28 @@ async def _cai_va_chay(bot, job: dict, vm, serial: str, ten: str, repo: Path, ou
                           view=nut(vm.id, ("verify", "Verify lại"),
                                    *([("taotestvsl", "Tạo testvsl")] if bot_kiem_testvsl.thieu_condition(loi) else [])))
             return False
+    # Moi nhom mot lan goi Claude, chay het trong luot (user chot 21/12/2026). Nhom xong luu ngay vao job: bot khoi
+    # dong lai giua luot thi khong chay lai nhom da xong.
+    da = dict(job.get("kq_nhom") or {})
+    for i, (lo, us) in enumerate(nhom, 1):
+        if lo in da:
+            continue
+        thu_tu = f"[nhóm {i}/{len(nhom)} · {bot_verify_chia_nhom_case.TEN[lo]}] " if len(nhom) > 1 else ""
+        da[lo] = await _chay_nhom(job, vm, f"{dau}\n📲 Đã cài. {thu_tu}", serial, repo, out, lo, us)
+        bot.q.cap_nhat(job, kq_nhom=da)
+    kq = bot_verify_chia_nhom_case.gop([(lo, us, da[lo]) for lo, us in nhom])
+    bot.q.cap_nhat(job, kq=kq, ten_may=ten)
+    return True
+
+
+def _doi_rc(job: dict, lo: str) -> bool:
+    """Nhom nay doi RC tren Firebase qua testvsl (sub / check ID ads khong doi Remote Config)."""
+    return lo not in ("sub", "id_ads") and bot_kiem_testvsl.doi_rc_firebase(job, lo == "checklist")
+
+
+async def _chay_nhom(job: dict, vm, dau: str, serial: str, repo: Path, out: Path, lo: str, us: list[dict]) -> dict:
+    ck, sub, id_ads = lo == "checklist", lo == "sub", lo == "id_ads"
+    cases = sorted({u["case"] for u in us})
     het_gio = (bot_chay_claude.TIMEOUT_VERIFY_SUB if sub else
                bot_chay_claude.TIMEOUT_VERIFY_CHECKLIST if ck else bot_chay_claude.TIMEOUT_VERIFY)
     if not sub and not id_ads:                        # sub / check ID ads khong doi Remote Config
@@ -226,15 +263,14 @@ async def _cai_va_chay(bot, job: dict, vm, serial: str, ten: str, repo: Path, ou
     viec = (f"Đang check lại ID ads với sheet thông số KT cho {len(cases)} bug…" if id_ads else
             f"Đang chạy lại {len(cases)} {'dòng checklist' if ck else 'case'} "
             f"+ đánh giá và chạy lại vùng ảnh hưởng của bản fix…")
-    await vm.edit(content=f"{dau}\n📲 Đã cài. {viec}")
+    await vm.edit(content=f"{dau}{viec}")
     bat_dau = time.time()
     kq = await asyncio.to_thread(bot_chay_claude.chay, job["package"], serial, repo, het_gio, out, cases,
-                                 verify_bugs=job["verify"])
+                                 verify_bugs=us)
     if id_ads and kq.get("trang_thai") == "XONG":
         # Verdict do code dat tu trang audit moi, khong theo loi model (ID ads lech sheet la bug, user chot 15/12/2026)
-        kq = verify_bug_id_ads.gan_ket(kq, job["verify"], job["package"], bat_dau)
-    bot.q.cap_nhat(job, kq=kq, ten_may=ten)
-    return True
+        kq = verify_bug_id_ads.gan_ket(kq, us, job["package"], bat_dau)
+    return kq
 
 
 async def _bao_ket_qua(bot, job: dict, vm, out: Path) -> None:
@@ -245,15 +281,20 @@ async def _bao_ket_qua(bot, job: dict, vm, out: Path) -> None:
         dong += [("bo", u, u.get("ly_do", "")) for u in job.get("bo_qua", [])]
         bot.q.cap_nhat(job, dong=[list(d) for d in dong])
     dong = [tuple(d) for d in job["dong"]]
-    f = bot_cong_viec.file_report(kq, out)
+    # Luot nhieu nhom: moi nhom mot report -> dinh kem het.
+    files = [x for x in (bot_cong_viec.file_report({"link": lk}, out) for lk in kq.get("links") or [kq.get("link")])
+             if x]
+    f = files[0] if files else None
     noi_dung = {"content": tin_goc.noi(v.tin_ket_qua(job, dong), f"Máy: {ten}"),
                 "view": nut(vm.id, ("verify", "Verify bug Jira"))}
     if not job.get("da_bao"):
         # Tom tat + file report nam ngay tren tin goc cua luot verify (khong tra loi tin moi - bot_tin_goc).
         # Report HTML dinh kem tin goc; workflow khong tu publish artifact (user chot 01/12/2026).
-        link = f"\n📄 Report: file `{f.name}` đính kèm" if f else (f"\nReport: {kq['link']}" if kq.get("link") else "")
+        ten_file = ", ".join(f"`{x.name}`" for x in files)
+        link = f"\n📄 Report: file {ten_file} đính kèm" if files else (
+            f"\nReport: {kq['link']}" if kq.get("link") else "")
         noi_dung |= {"embeds": [tin_goc.embed(tin_goc.KET_QUA, f"{v.tin_tom_tat_verify(job, kq)}{link}")],
-                     "attachments": [discord.File(str(f), f.name)] if f else []}
+                     "attachments": [discord.File(str(x), x.name) for x in files]}
     await vm.edit(**noi_dung)
     bot.q.cap_nhat(job, da_bao=True)
     await tin_hieu_luot.ghi_xong_luot(bot, job, out, verify=True)   # sau da_bao: loi file khong chan ping / menu bug

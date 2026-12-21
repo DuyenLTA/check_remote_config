@@ -75,8 +75,8 @@ def ung_vien(tin: dict, ma: str) -> list[dict]:
 
 
 def phan_loai(uv: list[dict], loai_ban_moi: str, package: str = "") -> tuple[list[dict], list[tuple[dict, str]]]:
-    """(chay duoc, [(bo qua, ly do)]). Mot luot chay MOT nhom case (TC, checklist hoac sub): moi nhom mot prompt.
-    Lan nhom (hiem) -> chay nhom dong nhat (hoa thi theo thu tu tc, checklist, sub), nhom kia bo, bam Verify lai sau."""
+    """(chay duoc, [(bo qua, ly do)]). Lan nhom (TC / checklist / sub / IAA / ID ads) van chay het trong mot luot,
+    moi nhom mot lan goi Claude (bot_verify_chia_nhom_case, user chot 21/12/2026)."""
     chay, bo = [], []
     for u in uv:
         if not u["case"]:
@@ -91,13 +91,6 @@ def phan_loai(uv: list[dict], loai_ban_moi: str, package: str = "") -> tuple[lis
             bo.append((u, f"bug từ bản {u['loai_ban_goc']}, build mới là bản {loai_ban_moi} — cần verify tay"))
         else:
             chay.append(u)
-    nhom = {lo: [u for u in chay if loai_case(u["case"]) == lo] for lo in ("tc", "checklist", "sub", "iaa", "id_ads")}
-    co = [lo for lo in nhom if nhom[lo]]
-    if len(co) > 1:
-        giu = max(co, key=lambda lo: len(nhom[lo]))      # max giu nhom dau khi bang nhau -> tc truoc
-        chay = nhom[giu]
-        bo += [(u, "lượt này chạy nhóm case khác (TC / checklist / sub / IAA / ID ads) — bấm Verify bug Jira sau")
-               for lo in co if lo != giu for u in nhom[lo]]
     return chay, bo
 
 
@@ -118,22 +111,24 @@ def _thuc_te(kq: dict, u: dict) -> str:
     return next((c.get("thuc_te", "") for c in kq.get("cases") or [] if c.get("case") == u["case"]), "")
 
 
-def noi_dung_comment(u: dict, kl: str, job: dict, kq: dict, may: str, giu: str = "") -> str:
-    """`giu`: ten trang thai bug dang o (ngoai Reviewing) khi FAIL -> chi comment, khong chuyen."""
+def noi_dung_comment(u: dict, kl: str, job: dict, kq: dict, may: str, giu: str = "", doi_giua: bool = False) -> str:
+    """`giu`: ten trang thai bug dang o (ngoai Reviewing) khi FAIL -> chi comment, khong chuyen.
+    `doi_giua`: bug bi doi trang thai trong luc bot chay -> chi comment ket qua, khong chuyen."""
     dong = [f"[Bot auto verify] {kl} trên build {_cat(job.get('version'), 40)} ({job.get('loai_ban', '')}), "
             f"máy {_cat(may, 60)}, case {u['case']}.",
             f"Expected: {_cat(u['bug'].get('expected'))}",
             f"Thực tế: {_cat(_thuc_te(kq, u))}"]
     if str(kq.get("link") or "").startswith("https://"):   # duong dan file tren may dev khong mo duoc
         dong.append(f"Report: {_cat(kq['link'], 500)}")
-    dong.append("→ Done" if kl == "PASS" else f"→ Vẫn lỗi, giữ {giu}" if giu else "→ Bug reopen (To Do)")
+    dong.append("→ Bug đã đổi trạng thái trong lúc bot chạy, bot không chuyển trạng thái" if doi_giua
+                else "→ Done" if kl == "PASS" else f"→ Vẫn lỗi, giữ {giu}" if giu else "→ Bug reopen (To Do)")
     return "\n".join(dong)
 
 
 def tin_ket_qua(job: dict, dong: list[tuple[str, dict, str]]) -> str:
     """dong: [(loai, uv, ghi chu)] voi loai in done|todo|giu|bo -> tin qa-auto <= MAX_TIN ky tu."""
     icon = {"done": "✅ Done", "todo": "🔁 To Do", "giu": "⚠️ Giữ Reviewing", "bo": "⏭ Bỏ qua", "cho": "⏳ Chờ chạy",
-            "vanloi": "❌ Vẫn lỗi"}
+            "vanloi": "❌ Vẫn lỗi", "passcm": "✅ PASS (chỉ comment)"}
     ra = [f"🔁 **Verify bug Jira** — **{job.get('ma', '')}** `{_cat(job.get('version'), 40)}`"]
     for loai, u, ghi_chu in dong:
         them = f" — {_cat(ghi_chu, 160)}" if ghi_chu else ""
@@ -161,6 +156,8 @@ def tin_tom_tat_verify(job: dict, kq: dict) -> str:
         ra.append(ah)
     if kq.get("trang_thai") != "XONG":
         ra.append(f"Lượt dừng: {_cat(kq.get('tom_tat'), 300)}")
+    for ly in dict.fromkeys((kq.get("loi_nhom") or {}).values()):   # nhom dung trong luot nhieu nhom
+        ra.append(f"Dừng {_cat(ly, 300)}")
     chu = "\n".join(ra) or _cat(kq.get("tom_tat"), 300)
     return chu if len(chu) <= MAX_TIN else chu[: MAX_TIN - 1] + "…"
 

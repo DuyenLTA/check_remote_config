@@ -41,7 +41,7 @@ def test_phan_loai():
     assert "release" in bo[1][1] and "package" in bo[3][1]
 
 
-def test_checklist_chay_duoc_va_chi_mot_nhom_moi_luot():
+def test_checklist_chay_duoc_va_lan_nhom_van_chay_het():
     for ma in ("EV-07", "HT-03", "KT-02", "MED-02", "HV-01", "RG-01", "CMP-02", "1.7"):
         assert v.loai_case(ma) == "checklist", ma
     for xau in ("ev-07", "EV-07\n", "EV07", "HT-03; rm", "1.7.2", "", "EV-1234"):
@@ -49,9 +49,7 @@ def test_checklist_chay_duoc_va_chi_mot_nhom_moi_luot():
     assert v.loai_case("daily checkin#4") == "tc" and v.loai_case("SDK350-OB3X-013") == "tc"
     ck = lambda k, c: {"key": k, "case": c, "loai_ban_goc": "debug"}
     chay, bo = v.phan_loai([ck("A-1", "EV-07"), ck("A-2", "HT-03"), ck("A-3", "a#1")], "debug")
-    assert [u["key"] for u in chay] == ["A-1", "A-2"] and [u["key"] for u, _ in bo] == ["A-3"]
-    chay, bo = v.phan_loai([ck("A-1", "EV-07"), ck("A-3", "a#1")], "debug")     # hoa -> TC
-    assert [u["key"] for u in chay] == ["A-3"] and "Verify bug Jira" in bo[0][1]
+    assert [u["key"] for u in chay] == ["A-1", "A-2", "A-3"] and bo == []
     # Bug tu ban debug verify duoc tren ban release (doi RC qua Firebase testvsl, 31/10/2026); nguoc lai thi khong.
     chay, bo = v.phan_loai([ck("A-1", "EV-07")], "release")
     assert [u["key"] for u in chay] == ["A-1"] and bo == []
@@ -135,3 +133,23 @@ def test_case_iaa_chay_lai_duoc_bang_nhom_rieng():
     assert "--tc iaa --case \"IAA-01-01\"" in prompt and "rcr-iaa chay" in prompt
     kq = {"trang_thai": "XONG", "cases": [{"case": "IAA-01-01", "verdict": "FAIL"}]}
     assert v.ket_luan(kq, u) == "FAIL"
+
+
+def test_chia_va_gop_ket_qua_nhieu_nhom():
+    from rcr import bot_verify_chia_nhom_case as n
+    us = [{"key": "A-1", "case": "IAA-09-01"}, {"key": "A-2", "case": "HT-01"}, {"key": "A-3", "case": "a#1"}]
+    nhom = n.chia(us)
+    assert [(lo, [u["key"] for u in g]) for lo, g in nhom] == [("tc", ["A-3"]), ("checklist", ["A-2"]),
+                                                                ("iaa", ["A-1"])]
+    kq = n.gop([("tc", [us[2]], {"trang_thai": "XONG", "link": "a.html", "phut": 5,
+                                  "cases": [{"case": "a#1", "verdict": "PASS"}]}),
+                ("checklist", [us[1]], {"trang_thai": "XONG", "link": "b.html", "phut": 7,
+                                        "cases": [{"case": "HT-01", "verdict": "SAI"}]}),
+                ("iaa", [us[0]], {"trang_thai": "DUNG", "tom_tat": "can nguoi",
+                                  "cases": [{"case": "IAA-09-01", "verdict": "PASS"}]})])
+    assert kq["trang_thai"] == "XONG" and kq["links"] == ["a.html", "b.html"] and kq["phut"] == 12
+    assert v.ket_luan(kq, us[2]) == "PASS" and v.ket_luan(kq, us[1]) == "FAIL"
+    assert v.ket_luan(kq, us[0]) is None and "DUNG" in kq["loi_nhom"]["IAA-09-01"]
+    assert "Dừng nhóm IAA" in v.tin_tom_tat_verify({"verify": us}, kq)
+    one = {"trang_thai": "XONG", "cases": []}
+    assert n.gop([("tc", [us[2]], one)]) is one

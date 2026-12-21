@@ -160,13 +160,13 @@ def test_prompt_sub_va_verify_sub():
         raise AssertionError(xau)
 
 
-def test_loai_case_sub_va_tach_nhom_khi_lan():
+def test_loai_case_sub_va_lan_nhom_van_chay_het():
     from rcr import bot_verify_jira as v
     assert v.loai_case("sub#63") == "sub" and v.loai_case("3.6.1#SDK361-RG01-04") == "tc"
     uv = [{"key": f"A-{i}", "case": c, "loai_ban_goc": "release"} for i, c in
           enumerate(["sub#1", "sub#63", "3.6.1#SDK361-RG01-04"])]
     chay, bo = v.phan_loai(uv, "release")
-    assert [u["case"] for u in chay] == ["sub#1", "sub#63"] and bo[0][0]["case"] == "3.6.1#SDK361-RG01-04"
+    assert [u["case"] for u in chay] == ["sub#1", "sub#63", "3.6.1#SDK361-RG01-04"] and bo == []
 
 
 def test_luot_sub_cua_bot_khong_kiem_testvsl_va_goi_sub_check(tmp_path, monkeypatch):

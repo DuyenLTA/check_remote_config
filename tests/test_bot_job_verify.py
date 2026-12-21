@@ -98,9 +98,10 @@ def test_xep_mot_job_cho_cac_bug_reviewing(tmp_path, monkeypatch):
     asyncio.run(bj.xep(bot, BUILD, kenh))
     assert len(bot.q.jobs) == 1
     j = bot.q.jobs[0]
-    assert j["loai_job"] == "verify" and j["msg_id"] == 501 and [u["key"] for u in j["verify"]] == ["AIP920-13", "AIP920-14"]
-    assert [u["key"] for u in j["bo_qua"]] == ["AIP920-15"]
-    assert "AIP920-13" in kenh.sent[0] and "nhóm case khác" in kenh.sent[0]
+    # Lan TC + checklist van xep chung mot luot, khong bo nhom nao (user chot 21/12/2026).
+    assert j["loai_job"] == "verify" and j["msg_id"] == 501
+    assert [u["key"] for u in j["verify"]] == ["AIP920-13", "AIP920-14", "AIP920-15"] and j["bo_qua"] == []
+    assert "AIP920-15" in kenh.sent[0] and "nhóm case khác" not in kenh.sent[0]
     assert "đã trong hàng đợi" in asyncio.run(bj.xep(bot, BUILD, _Kenh()))   # bam Verify lai lan nua
 
 
@@ -123,7 +124,7 @@ def test_pass_thi_comment_roi_done_fail_thi_to_do(tmp_path, monkeypatch):
         {"case": "3.6.1#1", "verdict": "PASS", "thuc_te": "inter hien"},
         {"case": "3.6.1#2", "verdict": "FAIL", "thuc_te": "van loi"}]}
     goi, da_chay, msg = _chay(tmp_path, monkeypatch, kq, {"AIP920-13", "AIP920-14"})
-    assert da_chay == [["3.6.1#1", "3.6.1#2"]]
+    assert da_chay == [["3.6.1#1", "3.6.1#2"], ["HT-03"]]        # moi nhom mot lan goi Claude
     assert [(g[0], g[1]) + ((g[2],) if g[0] == "chuyen" else ()) for g in goi] == [
         ("comment", "AIP920-13"), ("chuyen", "AIP920-13", jira.DICH_PASS),
         ("comment", "AIP920-14"), ("chuyen", "AIP920-14", jira.DICH_FAIL)]
@@ -132,7 +133,7 @@ def test_pass_thi_comment_roi_done_fail_thi_to_do(tmp_path, monkeypatch):
     assert "Nhờ dev check bug" in dev and "AIP920-14" in dev   # bao dev ca bug van FAIL
     assert "reopen" not in dev.lower()
     cuoi = [k for k in msg.edits if "content" in k][-1]["content"]   # lan sua cuoi co content (sau do chi them embed dev)
-    assert "✅ Done" in cuoi and "🔁 To Do" in cuoi and "⏭ Bỏ qua" in cuoi
+    assert "✅ Done" in cuoi and "🔁 To Do" in cuoi and "⏭ Bỏ qua" in cuoi   # HT-03 roi Reviewing, khong PASS
 
 
 def test_luot_dung_thi_khong_doi_trang_thai(tmp_path, monkeypatch):
@@ -144,7 +145,9 @@ def test_luot_dung_thi_khong_doi_trang_thai(tmp_path, monkeypatch):
 def test_issue_doi_trang_thai_luc_chay_va_jira_loi_mot_issue(tmp_path, monkeypatch):
     kq = {"trang_thai": "XONG", "cases": [{"case": "3.6.1#1", "verdict": "PASS"}, {"case": "3.6.1#2", "verdict": "PASS"}]}
     goi, _, msg = _chay(tmp_path, monkeypatch, kq, {"AIP920-14"})
-    assert [g[1] for g in goi] == ["AIP920-14", "AIP920-14"]           # AIP920-13 da roi Reviewing -> bo
+    # AIP920-13 roi Reviewing trong luc chay ma PASS -> chi comment ket qua, khong chuyen trang thai
+    assert [(g[0], g[1]) for g in goi] == [("comment", "AIP920-13"), ("comment", "AIP920-14"), ("chuyen", "AIP920-14")]
+    assert "không chuyển trạng thái" in goi[0][2] and "PASS (chỉ comment)" in msg.edits[-1]["content"]
     kq2 = dict(kq)
     goi, _, msg = _chay(tmp_path / "b", monkeypatch, kq2, {"AIP920-13", "AIP920-14"}, loi_chuyen={"AIP920-13"})
     assert ("chuyen", "AIP920-14", jira.DICH_PASS) in goi and "Jira lỗi" in msg.edits[-1]["content"]
@@ -184,3 +187,48 @@ def test_build_moi_chi_dang_tin_cho_qa_bam_chay_verify(tmp_path, monkeypatch):
     job = bot.q.tin_cua(501)
     assert job and job["loai_job"] == "verify" and [u["key"] for u in job["verify"]] == ["AIP920-13", "AIP920-14"]
     assert bot.q.them(job) == 1          # QA bam Chay verify -> moi vao hang doi
+
+
+def test_issue_doi_trang_thai_luc_chay_ma_fail_thi_bo(tmp_path, monkeypatch):
+    kq = {"trang_thai": "XONG", "cases": [{"case": "3.6.1#1", "verdict": "FAIL"}, {"case": "3.6.1#2", "verdict": "PASS"}]}
+    goi, _, msg = _chay(tmp_path, monkeypatch, kq, {"AIP920-14"})
+    assert [(g[0], g[1]) for g in goi] == [("comment", "AIP920-14"), ("chuyen", "AIP920-14")]
+    assert "đã đổi trạng thái trong lúc chạy" in msg.edits[-1]["content"]
+
+
+def test_nhieu_nhom_mot_nhom_dung_thi_chi_giu_bug_nhom_do(tmp_path, monkeypatch):
+    goi = _jira(monkeypatch, {"AIP920-13", "AIP920-14", "AIP920-15"})
+    bot = _bot(tmp_path)
+    asyncio.run(bj.xep(bot, BUILD, _Kenh()))
+    job = bot.q.jobs[0]
+    monkeypatch.setattr(bj.bot_cong_viec, "cai", lambda *a: {"ok": True})
+    da_chay = []
+
+    def chay(*a, **k):
+        da_chay.append(a[-1])
+        if a[-1] == ["HT-03"]:
+            return {"trang_thai": "HET_GIO", "tom_tat": "quá 60 phút"}
+        return {"trang_thai": "XONG", "link": "https://claude.ai/artifact/r", "cases": [
+            {"case": "3.6.1#1", "verdict": "PASS"}, {"case": "3.6.1#2", "verdict": "PASS"}]}
+    monkeypatch.setattr(bj.bot_chay_claude, "chay", chay)
+    monkeypatch.setattr(bj.bot_cong_viec, "file_report", lambda kq, out: None)
+    asyncio.run(bj.chay(bot, job, "S1", "Pixel", Path("."), tmp_path))
+    assert da_chay == [["3.6.1#1", "3.6.1#2"], ["HT-03"]]
+    assert [(g[0], g[1]) for g in goi if g[0] == "chuyen"] == [("chuyen", "AIP920-13"), ("chuyen", "AIP920-14")]
+    noi = bot.msg.edits[-1]["content"]
+    assert "AIP920-15" in noi and "HET_GIO" in noi
+
+
+def test_bot_khoi_dong_lai_khong_chay_lai_nhom_da_xong(tmp_path, monkeypatch):
+    _jira(monkeypatch, {"AIP920-13", "AIP920-14", "AIP920-15"})
+    bot = _bot(tmp_path)
+    asyncio.run(bj.xep(bot, BUILD, _Kenh()))
+    job = bot.q.jobs[0]
+    bot.q.cap_nhat(job, kq_nhom={"tc": {"trang_thai": "XONG", "cases": [{"case": "3.6.1#1", "verdict": "PASS"}]}})
+    monkeypatch.setattr(bj.bot_cong_viec, "cai", lambda *a: {"ok": True})
+    da_chay = []
+    monkeypatch.setattr(bj.bot_chay_claude, "chay",
+                        lambda *a, **k: da_chay.append(a[-1]) or {"trang_thai": "XONG", "cases": []})
+    monkeypatch.setattr(bj.bot_cong_viec, "file_report", lambda kq, out: None)
+    asyncio.run(bj.chay(bot, job, "S1", "Pixel", Path("."), tmp_path))
+    assert da_chay == [["HT-03"]]
