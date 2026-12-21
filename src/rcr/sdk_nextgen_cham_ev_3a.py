@@ -26,13 +26,22 @@ def ev01(ev) -> dict:
     if not loads:
         return kq("EV-01", "track_ad_request", DO_TAY, "Không thấy lượt load quảng cáo nào trong log")
     # Ghep 1-1: moi lan load (ca reload) phai co request RIENG; khong muon request cua lan truoc.
-    _, thieu, _ = ghep_mot_mot(loads, loc(ev, "track_ad_request"), lambda l, r: unit(r) == unit(l) != ""
+    # Unit rong ghep voi unit rong (cung dinh dang): app xin ad voi ID rong thi request + load deu rong (AIP872
+    # 2.1.0, 15/12/2026: native Question HttpError 400) - do la loi "ID rong", khong phai "thieu request".
+    reqs = loc(ev, "track_ad_request")
+    _, thieu, _ = ghep_mot_mot(loads, reqs, lambda l, r: unit(r) == unit(l) and (unit(l) != "" or fmt(r) == fmt(l))
                                and l["ts"] - CUA_SO_REQUEST_LOAD <= r["ts"] <= l["ts"] + 0.5)
     # App open luong moi thieu event nay la loi co san (checklist), chi ghi nhan.
     loi = [l for l in thieu if fmt(l) != "app_open"]
-    co = sorted({fmt(e) for e in loc(ev, "track_ad_request")})
+    co = sorted({fmt(e) for e in reqs})
     chua = [f for f in NAM_LOAI if f not in co]
     pham_vi = f"loại có trong luồng: {', '.join(co)}" + (f"; không có: {', '.join(chua)} (ngoài luồng tutorial)" if chua else "")
+    # Expected: adunitid trung ad unit Dev cau hinh cho man -> request voi adunitid rong la Sai.
+    rong = [r for r in reqs if unit(r) == "" and fmt(r) != "app_open"]
+    if rong:
+        them = f"; thêm {len(loi)}/{len(loads)} lượt load không có track_ad_request riêng" if loi else ""
+        return kq("EV-01", "track_ad_request", SAI, f"{len(rong)}/{len(reqs)} track_ad_request có adunitid rỗng "
+                  f"(xin quảng cáo với ID rỗng){them} ({pham_vi})", [dong(r) for r in rong + loi])
     if loi:
         return kq("EV-01", "track_ad_request", SAI, f"{len(loi)}/{len(loads)} lượt load không có track_ad_request riêng cùng unit ({pham_vi})",
                   [dong(l) for l in loi])

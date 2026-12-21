@@ -118,6 +118,15 @@ def test_reload_khong_co_request_rieng_la_sai():
     assert A.ev01(_evs(ds))["ket"] == "SAI"
 
 
+def test_request_id_rong_la_sai_vi_id_rong_khong_phai_thieu_request():
+    """AIP872 2.1.0: native Question xin voi adunitid rong -> ad_load failed ad_unit_id rong (HttpError 400)."""
+    ds = _chuoi() + [_ev("track_ad_request", 20, "", "native"),
+                     _ev("ad_load", 20.1, "", "native", load_status="failed", error_code="2")]
+    ds = [d.replace("ca-app-pub-1/,", ",").replace("ca-app-pub-1/}", "}") for d in ds]
+    r = A.ev01(_evs(ds))
+    assert r["ket"] == "SAI" and "adunitid rỗng" in r["ly_do"] and "không có track_ad_request riêng" not in r["ly_do"]
+
+
 def test_banner_ad_show_ghi_sai_unit_so_voi_paid_la_sai():
     ds = _chuoi(fmt="banner")
     ds[3] = ds[3].replace("ca-app-pub-1/111", "ca-app-pub-1/999")
