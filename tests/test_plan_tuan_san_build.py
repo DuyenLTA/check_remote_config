@@ -57,17 +57,19 @@ def test_chua_co_build_thi_ghi_san_build_dung_o(plan, tmp_path):
     assert "Release" not in goi[0].split("4.")[1].split("\n")[0]     # chi ghi 1 o Trang thai
 
 
-@pytest.mark.parametrize("tt", ["Fixing", "fixing ", "Chưa có build"])
-def test_fixing_cung_doi_sang_san_build(plan, tmp_path, tt):
+@pytest.mark.parametrize("tt", ["Fixing", "fixing ", "Chưa có build", "Testing", "Released", ""])
+def test_trang_thai_nao_cung_doi_sang_san_build(plan, tmp_path, tt):
     plan(trang_thai=tt)
     chay, goi = _claude()
     kq = plan_tuan_san_build.ghi_san_build("AIP886", "2.9.0", dt.date(2026, 12, 9), tmp_path, chay=chay)
     assert kq["truoc"].strip() == tt.strip() and len(goi) == 1
-    assert f"Gia tri phai la '{tt.strip()}'" in goi[0] and "[[\"sẵn build\"]]" in goi[0]
+    assert "[[\"sẵn build\"]]" in goi[0]
+    if tt.strip():
+        assert f"Gia tri phai la '{tt.strip()}'" in goi[0]
 
 
-@pytest.mark.parametrize("tt", ["Testing", "sẵn build", "Released"])
-def test_trang_thai_khac_thi_khong_dung_vao(plan, tmp_path, tt):
+@pytest.mark.parametrize("tt", ["sẵn build", "Sẵn Build "])
+def test_da_san_build_thi_khong_ghi_thua(plan, tmp_path, tt):
     plan(trang_thai=tt)
     chay, goi = _claude()
     assert plan_tuan_san_build.ghi_san_build("AIP886", "2.9.0", dt.date(2026, 12, 9), tmp_path, chay=chay) is None

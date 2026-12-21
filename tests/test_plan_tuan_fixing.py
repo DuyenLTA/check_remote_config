@@ -23,7 +23,7 @@ def plan(tmp_path, monkeypatch):
     return dat
 
 
-@pytest.mark.parametrize("tt", ["Testing", "testing ", "Chưa có build", "sẵn build", ""])
+@pytest.mark.parametrize("tt", ["Testing", "testing ", "Chưa có build", "sẵn build", "", "Released"])
 def test_moi_trang_thai_deu_ghi_fixing_dung_o(plan, tmp_path, tt):
     plan(trang_thai=tt)
     chay, goi = _claude()
@@ -34,8 +34,8 @@ def test_moi_trang_thai_deu_ghi_fixing_dung_o(plan, tmp_path, tt):
         assert f"Gia tri phai la '{tt.strip()}'" in goi[0]
 
 
-@pytest.mark.parametrize("tt", ["Fixing", "fixing ", "Released", "released "])
-def test_da_fixing_hoac_released_thi_giu_nguyen(plan, tmp_path, tt):
+@pytest.mark.parametrize("tt", ["Fixing", "fixing "])
+def test_da_fixing_thi_khong_ghi_thua(plan, tmp_path, tt):
     plan(trang_thai=tt)
     chay, goi = _claude()
     assert plan_tuan_fixing.ghi_fixing("AIP886", "2.9.0", dt.date(2026, 12, 9), tmp_path, chay=chay) is None

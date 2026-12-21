@@ -1,9 +1,10 @@
-"""Dev bao build dung dong plan tuan -> cot "Trạng thái" cua dong do: "Chưa có build" / "Fixing" -> "sẵn build".
+"""Dev bao build dung dong plan tuan -> cot "Trạng thái" cua dong do -> "sẵn build", trang thai truoc la gi cung doi.
 
 User chot 09/12/2026: "con nao dev bao build dung yeu cau trong sheet thi chuyen tu chua co build sang san build".
 "Dung yeu cau" = plan tuan co dong cua dung ma app + version build (`plan_tuan.ap_plan` khong ghi `plan_thieu`).
 User them 09/12/2026: dong dang "Fixing" (dev sua bug, gui build moi) cung chuyen sang "sẵn build".
-Chi doi khi o dang la "Chưa có build" / "Fixing" - Testing / Released / da "sẵn build"... thi khong dung vao.
+User chot 21/12/2026: "nhung con nao co build thi doi het sang san build, khong can biet truoc do la o trong hay chua co
+build" -> moi trang thai deu doi; chi bo qua o da la "sẵn build" (khong ghi thua).
 Cach ghi giong `plan_tuan_ghi` (QA bao test pass -> Released): code tim o, `claude -p` chi co 3 tool Google Sheets
 doi chieu ma app + gia tri cu roi ghi DUNG 1 o. Tat rieng bang RC_PLAN_SAN_BUILD=0 (tat chung RC_PLAN_TUAN_GHI=0).
 """
@@ -20,9 +21,8 @@ from .cau_hinh_bot import env
 from .models import RcError
 
 ENV_TAT = "RC_PLAN_SAN_BUILD"
-# Trang thai duoc phep doi sang GIA_TRI. "" = o Trang thai chua dien (user chot 15/12/2026: AIP805 1.5.0 dev bao build ma
-# o con trong nen bot khong doi -> chua dien status van chuyen sang "sẵn build").
-TRUOC = ("Chưa có build", "Fixing", "")
+# None = trang thai nao cung doi sang GIA_TRI (user chot 21/12/2026), tru o da dung GIA_TRI.
+TRUOC = None
 GIA_TRI = "sẵn build"      # dung chu trong dropdown cot Trang thai cua sheet plan
 
 PROMPT = (
@@ -59,8 +59,8 @@ def _mo_ta_truoc(truoc: str) -> str:
 
 
 def ghi_san_build(ma: str, version: str, ngay: dt.date, out_dir: Path, chay=subprocess.run) -> dict | None:
-    """Dong plan cua `ma` `version` dang "Chưa có build" / "Fixing" / o trong -> ghi "sẵn build". Tra {tab, dong, truoc}; o dang la
-    trang thai khac -> None (khong ghi). Khong thay dong / Claude ghi hong -> RcError."""
+    """Dong plan cua `ma` `version` -> ghi "sẵn build" (trang thai truoc la gi cung doi). Tra {tab, dong, truoc}; o da la
+    "sẵn build" -> None (khong ghi). Khong thay dong / Claude ghi hong -> RcError."""
     return doi_trang_thai(ma, version, ngay, out_dir, TRUOC, GIA_TRI, chay)
 
 

@@ -234,7 +234,7 @@ async def review_bug(bot, it: discord.Interaction, hanh_dong: str, c: dict, repo
         dong = f"✅ Đã log {so} bug, đã báo dev ở {kenh_dev.mention} — {it.user.mention}"
     else:
         dong = bot_cong_viec.tin_jira(kq, len(chon))
-    # Da bao dev check bug -> plan tuan "Testing" thanh "Fixing" (user chot 10/12/2026)
+    # Da bao dev check bug -> plan tuan thanh "Fixing", trang thai truoc la gi cung doi (user chot 10/12, 21/12/2026)
     fixing = await plan_tuan_fixing.danh_dau(c, None, out) if tin_dev else None
     if fixing:
         dong += "\n" + fixing

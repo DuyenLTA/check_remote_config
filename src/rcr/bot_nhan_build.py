@@ -41,7 +41,7 @@ async def nhan_tin_build(bot, m: discord.Message, out: Path) -> None:
     # (user chot 30/10/2026 - tin bao rls AIP805 bi nhan nham la build). QA gui lai build thi gui o qa-auto.
     # Tin do bao "test pass" thi nhac xoa condition testvsl o qa-auto (user chot 20/11/2026, `bot_testvsl`).
     if m.channel.id != bot.kenh_qa and not m.webhook_id and bot._la_qa(m.author):
-        # QA tu tag dev nho check bug -> plan tuan "Testing" thanh "Fixing" (user chot 10/12/2026)
+        # QA tu tag dev nho check bug -> plan tuan thanh "Fixing", trang thai truoc la gi cung doi (user chot 10/12, 21/12/2026)
         if not await plan_tuan_fixing.nhan_tin_qa(bot, m, ma_kenh, noi_dung(m), out):
             await bot_testvsl.nhan_tin_pass(bot, m, ma_kenh, out)
         return
@@ -103,8 +103,8 @@ async def _xu_ly_build(bot, m: discord.Message, tin: dict, chu: str, kenh, out: 
 
 
 async def danh_dau_san_build(bot, tin: dict, kenh, out: Path) -> None:
-    """Build khop dong plan tuan (dung ma + version) -> o Trang thai "Chưa có build" thanh "sẵn build" (user chot
-    09/12/2026). Ghi duoc thi them 1 dong vao tin goc cua build; loi chi log, khong lam hong luong nhan build."""
+    """Build khop dong plan tuan (dung ma + version) -> o Trang thai thanh "sẵn build", trang thai truoc la gi
+    cung doi (user chot 09/12, 21/12/2026). Ghi duoc thi them 1 dong vao tin goc cua build; loi chi log, khong lam hong luong nhan build."""
     if not plan_tuan_san_build.bat():
         return
     import datetime as dt
