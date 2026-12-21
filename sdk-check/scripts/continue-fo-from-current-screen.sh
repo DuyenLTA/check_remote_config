@@ -7,7 +7,7 @@ D=$(cd "$(dirname "$0")" && pwd)
 M=${1:-marks-continue.txt}; STOP=$2
 top() { adb shell dumpsys activity activities | grep -m1 -E "topResumedActivity|mResumedActivity" | grep -oE '/[a-zA-Z.0-9_$]+' | tail -1; }
 mark() { echo "$1 $(date +%T.%N | cut -c1-12)" >> "$M"; echo "$1 $(date +%T)"; }
-lang_step=0; skip_n=0
+lang_step=0; skip_n=0; ob_n=0
 for step in $(seq 1 60); do
   sleep 2
   a=$(top)
@@ -27,7 +27,7 @@ for step in $(seq 1 60); do
       # AdMob native validator popup (test devices) covers the button centre; tapping its Dismiss opens the
       # validator page on OPPO (AIP882 29/10/2026) -> never touch the popup, tap the button's right edge
       if bash "$D/tap-by-id.sh" 'btnTimeoutSkip|btnSkip' >/dev/null; then :
-      else bash "$D/tap-by-id.sh" 'btnNextOnboarding|Next' right >/dev/null; fi ;;
+      else ob_n=$((ob_n+1)); bash "$D/tap-by-id.sh" 'btnNextOnboarding|Next' $([ $((ob_n%2)) = 0 ] && echo edge || echo right) >/dev/null; fi ;;  # alternate right/edge: popup width differs per device
     *Question*)
       # AdMob native validator popup (test devices) covers the button centre; tapping its Dismiss opens the
       # validator page on OPPO (AIP882 29/10/2026) -> never touch the popup, tap the button's right edge
