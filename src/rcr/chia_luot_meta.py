@@ -13,7 +13,7 @@ from . import ad_units
 from .models import RcBaseline
 from .rc_firebase_app import WRITE_MODE
 
-CO_CHIA = ("chuoi", "khong_chuoi", "no_walk", "full_walk", "no_dex_check", "co_build_dev", "no_actions")
+CO_CHIA = ("chuoi", "khong_chuoi", "no_walk", "full_walk", "no_dex_check", "co_build_dev", "no_actions", "dien_rong")
 
 
 def chep_bo_tc(tc: str, thu_muc: Path) -> str:

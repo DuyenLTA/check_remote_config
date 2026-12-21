@@ -135,6 +135,7 @@ def chay(a) -> dict:
     asyncio.run(client.shell(a.serial, "logcat", "-G", "16M"))
     ctx = dau.Ctx(client, a.serial, a.package, ct, so, Path(a.out_dir) / "gen-ngam-video", _log)
     ctx.nho["khong_hop_quyen"] = khong_hop_quyen
+    ctx.nho["co_case"] = {r.get("key") for r in records}        # case con trong sheet (nhom chung bo S01 / R08 neu da go)
     chay_nhom = {"r01": dau.nhom_r01, "chung": dau.nhom_chung, "r06": sau.nhom_r06, "r07": sau.nhom_r07,
                  "s01": sau.nhom_s01, "dem_r01": dau.nhom_dem_r01}     # s01 / dem_r01: chi khi chay lai rieng
     hut = {}
@@ -151,10 +152,21 @@ def chay(a) -> dict:
     return {"lai_hut": hut, "so_do": str(f_so), "thoi_gian_s": round(time.monotonic() - bat_dau), **kq}
 
 
+def tach_nhom_theo_sheet(nhom_ds: list[str], co_case: set[str]) -> tuple[list[str], list[str]]:
+    """-> (nhom chay, nhom bo). Nhom ma case dai dien khong con trong sheet (sheet chi giu case dien rong, case
+    round 1 da pass bi go) thi bo, khong chay: khong co Test Data de dat config cho nhom do."""
+    chay = [n for n in nhom_ds if NHOM[n][0] in co_case]
+    return chay, [n for n in nhom_ds if n not in chay]
+
+
 def _chay_cac_nhom(a, records, so, f_so, ctx, chay_nhom, hut, LaiHut, _log) -> None:
     import re
     from .adb_parsers import AdbError
-    for nhom in [x.strip() for x in a.nhom.split(",") if x.strip()]:
+    muon = [x.strip() for x in a.nhom.split(",") if x.strip()]
+    chay, bo = tach_nhom_theo_sheet(muon, {r.get("key") for r in records})
+    for nhom in bo:
+        _log(f"Nhóm {nhom}: sheet TC không có case {NHOM[nhom][0]} → bỏ nhóm (case round 1 đã pass, không còn trên sheet)")
+    for nhom in chay:
         _log(f"Nhóm {nhom}")
         so.dong = {k: [x for x in v if a.giu_video and k == "GEN-R06-03" and x[0] == "còn 4/5"]
                    if re.search(CASE_NHOM[nhom], k) else v for k, v in so.dong.items()}

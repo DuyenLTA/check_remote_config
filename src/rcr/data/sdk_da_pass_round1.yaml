@@ -1,0 +1,8 @@
+# Ban SDK First Open DA PASS nghiem thu round 1 (app dau tien len ban do da test ky, chay het case).
+# App dung dung ban trong danh sach nay -> bot tu chay Dien rong (chi happy path, cot "Phạm vi").
+# Ban khong co trong danh sach -> chay het (Round 1), report ghi ro.
+# Chot mot ban pass = them mot dong. Ghi so ban (3.6.1), khong can hau to alpha.
+- 3.5.4
+- 3.6.1
+- 3.6.2
+- 3.7.2

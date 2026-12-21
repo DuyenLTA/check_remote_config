@@ -144,6 +144,8 @@ class Case:
     expects: tuple[str, ...] = ()
     # Cot "User State": `new_user` | `old_user` | "" (file TC cu khong co cot nay).
     user_state: str = ""
+    # Cot "Phạm vi": `Round 1` (nghiem thu SDK, chay het) | `Diện rộng` (app sau, chi happy path) | "" (tab khong co cot).
+    scope: str = ""
 
     @property
     def label(self) -> str:

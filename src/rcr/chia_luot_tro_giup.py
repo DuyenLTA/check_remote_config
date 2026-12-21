@@ -60,13 +60,14 @@ async def _dung_bo_case(client, baseline, meta: dict, out_dir, log_fn):
     tc = meta["tc"]
     sdk = meta.get("sdk", "") if tc_select.needs_sdk(Path(tc)) else ""
     tab = meta.get("tab", "")
-    rows, runnable, notes = tc_select.load_cases(tc, baseline, sdk, tab)
+    dien_rong = bool((meta.get("co") or {}).get("dien_rong"))
+    rows, runnable, notes = tc_select.load_cases(tc, baseline, sdk, tab, dien_rong)
     bi_loai = {k for r in rows for k in (*(r.get("ignored") or ()), *(r.get("can_tra_dex") or ()))}
     if bi_loai and not (meta.get("co") or {}).get("no_dex_check"):
         moi = await rc_dex_keys.bo_sung(client, baseline, bi_loai, out_dir, log_fn)
         if moi.dex_keys != baseline.dex_keys:
             baseline = moi
-            rows, runnable, notes = tc_select.load_cases(tc, baseline, sdk, tab)
+            rows, runnable, notes = tc_select.load_cases(tc, baseline, sdk, tab, dien_rong)
     return baseline, rows, runnable, {"file": tc, "sdk": sdk, "notes": notes, "total": len(rows),
                                       "runnable": len(runnable), "cases": rows}
 

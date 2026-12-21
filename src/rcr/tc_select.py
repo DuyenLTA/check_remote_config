@@ -14,7 +14,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from . import rc_extract, rc_json_lech, tc_catalog, tc_id_cua_key, tc_json_dang_chay, tc_loader, tc_nhu_case
+from . import (rc_extract, rc_json_lech, tc_catalog, tc_id_cua_key, tc_json_dang_chay, tc_loader, tc_nhu_case,
+               tc_pham_vi)
 from .models import RcError
 
 
@@ -70,7 +71,17 @@ def tab_for_version(tabs, sdk: str):
     )
 
 
-def read_cases(path: Path, whitelist, sdk: str, tab: str = "") -> tuple[list[tuple], list[str]]:
+def read_cases(path: Path, whitelist, sdk: str, tab: str = "",
+               dien_rong: bool = False) -> tuple[list[tuple], list[str]]:
+    """Chon case theo tab / ban SDK (`_chon_case`), roi `dien_rong` -> chi giu case cot Phạm vi = Diện rộng."""
+    pairs, notes = _chon_case(path, whitelist, sdk, tab)
+    if dien_rong:
+        pairs, them = tc_pham_vi.loc_dien_rong(pairs)
+        notes = [*notes, *them]
+    return pairs, notes
+
+
+def _chon_case(path: Path, whitelist, sdk: str, tab: str = "") -> tuple[list[tuple], list[str]]:
     """-> ([(ten_tab, Case)], ghi chu cua tc_catalog).
 
     `tab` co gia tri: CHI chay dung tab do, khong keo theo base + delta. Nguoi
@@ -141,10 +152,11 @@ def pick(runnable: dict, wanted: str) -> str:
     )
 
 
-def load_cases(path, baseline, sdk: str = "", tab: str = "") -> tuple[list[dict], dict, list[str]]:
+def load_cases(path, baseline, sdk: str = "", tab: str = "",
+               dien_rong: bool = False) -> tuple[list[dict], dict, list[str]]:
     """-> (bang case de in, {khoa_case: {runs, precondition, actions}}, ghi chu)."""
     whitelist = rc_extract.whitelist_of(baseline)
-    pairs, notes = read_cases(Path(path), whitelist, sdk, tab)
+    pairs, notes = read_cases(Path(path), whitelist, sdk, tab, dien_rong)
     pairs = tc_nhu_case.thay_nhu(pairs, whitelist)       # "key = ... (nhu R01)" -> gia tri that cua nhom R01
     pairs = tc_json_dang_chay.thay(pairs, baseline.configs, baseline.dex_keys)  # "key=JSON dang chay, sua: f=x" -> JSON that da sua field
     pairs = tc_id_cua_key.thay(pairs, baseline.configs)  # "key=<ID splash_inter_high_n_id>" -> ID that cua key do

@@ -206,13 +206,20 @@ async def nhom_r01(c: Ctx) -> None:
 
 async def nhom_chung(c: Ctx) -> None:
     from . import gen_ngam_nhom_chung_2 as tiep, gen_ngam_nhom_sau as sau
-    v = await vao_nhom(c, cho_phep=False)
-    await sau.s01_trong_nhom(c, v)
+    # Sheet chi giu case dien rong thi S01 (popup xin quyen) / R08 (luong cu) da go: bo buoc do, va cap san quyen
+    # thong bao (S01 la buoc cap quyen sau khi tu choi) de R03 / R05 co push. Khong biet co_case -> chay het nhu cu.
+    co = c.nho.get("co_case")
+    co_s01 = co is None or "GEN-S01-01" in co
+    co_r08 = co is None or "GEN-R08-01" in co
+    v = await vao_nhom(c, cho_phep=not co_s01)
+    if co_s01:
+        await sau.s01_trong_nhom(c, v)
     await xem_het_moi(c)            # R02-02 dem badge = 1: anh cua S01 phai da xem
     await tiep.r02_r03(c)
     await tiep.r04(c)
     await tiep.r05(c)
-    await tiep.r08(c)
+    if co_r08:
+        await tiep.r08(c)
     await dem_het_luot_anh(c, "GEN-R01-06", "trừ đúng 1",
                            "đếm ở nhóm R02–R08 cùng lượt, config đúng Test Data R01 (limit_gen_image_sub_per_day=10)")
 

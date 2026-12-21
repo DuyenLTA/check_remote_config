@@ -26,7 +26,7 @@ from pathlib import Path
 from . import (
     ad_units, bot_hang_doi, case_run, cham_tay, luot_file, preflight, rc_baseline, rc_dex_keys, run_batch, sdk_probe,
     discord_notify, chia_luot_tro_giup,
-    discord_run_message, tc_select, tc_source, tc_tinh_nang_rieng,
+    discord_run_message, tc_pham_vi, tc_select, tc_source, tc_tinh_nang_rieng,
 )
 from . import don_rac_out, tong_hop_sdk
 from .adb_client import AdbClient
@@ -119,7 +119,8 @@ def dung_lai_report(args: argparse.Namespace) -> dict:
 
 
 # Co doi cach chay case - luot tiep phai giong luot dau, khong thi mot report tron hai kieu.
-CO_GIU_KHI_TIEP = ("no_walk", "full_walk", "no_actions", "khung", "fresh", "no_dex_check", "keep", "co_build_dev")
+CO_GIU_KHI_TIEP = ("no_walk", "full_walk", "no_actions", "khung", "fresh", "no_dex_check", "keep", "co_build_dev",
+                   "dien_rong", "round_1")
 
 
 def nap_tiep(args: argparse.Namespace) -> list[dict]:
@@ -263,8 +264,13 @@ async def _tren_may(args: argparse.Namespace, client, serial: str, started: floa
                           "  Cham theo checklist sdk-check/WORKFLOW.md, hoac truyen --tc <bo TC cua ban nay>.")
         # Ban do duoc chi de hien thi thi KHONG duoc dung de chon tab: bo mot
         # sheet von khong chia ban, truyen vao la doi cach chon case.
+        # Chi bo TC chia tab theo ban SDK moi co Phạm vi; bo mot sheet khong loc.
+        ghi_pham_vi = ""
+        if not chi_de_hien:
+            args.dien_rong, ghi_pham_vi = tc_pham_vi.chon_pham_vi(sdk, args.dien_rong, args.round_1)
         rows, runnable, notes = tc_select.load_cases(
-            args.tc, baseline, "" if chi_de_hien else sdk, args.tab)
+            args.tc, baseline, "" if chi_de_hien else sdk, args.tab, args.dien_rong)
+        notes = [ghi_pham_vi, *notes] if ghi_pham_vi else notes
         bi_loai = {k for r in rows for k in (*(r.get("ignored") or ()), *(r.get("can_tra_dex") or ()))}
         if bi_loai and not args.no_dex_check:
             # Key TC dat ma server chua khai: app doc trong DEX thi nap lai bo TC voi key do.
@@ -272,7 +278,8 @@ async def _tren_may(args: argparse.Namespace, client, serial: str, started: floa
             if moi.dex_keys != baseline.dex_keys:
                 baseline = moi
                 rows, runnable, notes = tc_select.load_cases(
-                    args.tc, baseline, "" if chi_de_hien else sdk, args.tab)
+                    args.tc, baseline, "" if chi_de_hien else sdk, args.tab, args.dien_rong)
+                notes = [ghi_pham_vi, *notes] if ghi_pham_vi else notes
         out["tc"] = {
             "file": args.tc, "sdk": sdk, "sdk_source": source, "notes": notes,
             "total": len(rows), "runnable": len(runnable), "cases": rows,
@@ -354,6 +361,11 @@ def build_parser() -> argparse.ArgumentParser:
                    help="build khac plan tuan van chay (QA bam 'Chạy bỏ qua plan'): dong Plan tuan chi CHU Y")
     p.add_argument("--tab", default="",
                    help="chi chay dung mot tab, vd `--tab 3.4.0` (khong keo theo base + delta)")
+    p.add_argument("--dien-rong", action="store_true",
+                   help="ep chay dien rong: chi case co cot Pham vi = Dien rong (happy path). "
+                        "Khong ep thi tu chon theo data/sdk_da_pass_round1.yaml (ban SDK da pass round 1)")
+    p.add_argument("--round-1", action="store_true",
+                   help="ep chay het case (round 1) du ban SDK da nam trong danh sach da pass")
     p.add_argument("--case",
                    help="case can chay: `3.2.0#12` hoac `12` neu so do chi co o mot tab; "
                         "`all` = moi case tool chay duoc")

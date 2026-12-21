@@ -47,6 +47,7 @@ COLUMNS = {
     "actions": ("action", "actions", "steps", "thao tac"),
     "expects": ("expected result", "expected", "ket qua mong doi"),
     "user_state": ("user state", "user_state", "trang thai user"),
+    "scope": ("phạm vi", "pham vi", "scope"),
 }
 REQUIRED = ("n", "actions", "expects")
 # Key RC nam o Test Data HOAC Precondition (bo TC tu SDK 3.2.0 bo han cot Test Data,
@@ -120,6 +121,7 @@ def parse_rows(rows: list[tuple], source: str = "") -> list[Case]:
                 actions=split_steps(_cell(cells, idx, "actions")),
                 expects=split_steps(_cell(cells, idx, "expects")),
                 user_state=user_state(_cell(cells, idx, "user_state")),
+                scope=_cell(cells, idx, "scope"),
             )
         )
     if not out:
