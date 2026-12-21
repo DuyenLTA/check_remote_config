@@ -47,7 +47,7 @@ def doc_plan(path, ngay: dt.date) -> dict:
             r = [c.value for c in hang]
             n = hang[0].row
             if not cot:
-                ten = {gon(str(v)).casefold(): i for i, v in enumerate(r) if v is not None}
+                ten = {plan_tuan.chuan_tieu_de(str(v)): i for i, v in enumerate(r) if v is not None}
                 if all(t in ten for t in COT.values()):
                     cot, h, cuoi_muc = {k: ten[t] for k, t in COT.items()}, n, n
                 continue

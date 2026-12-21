@@ -72,7 +72,7 @@ def tao_prompt(kh: dict) -> str:
     tab, sheet, h, cuoi = kh["tab"], kh["sheet_id"], kh["dong_tieu_de"], kh["cuoi_muc"]
     from openpyxl.utils import get_column_letter as cl
     o_tieu_de = f"{cl(kh['cot_ten'] + 1)}{h}"
-    kiem = [f"- O {o_tieu_de} (dong tieu de) phai la 'Tên dự án' (khong phan biet hoa thuong, bo khoang trang thua)."]
+    kiem = [f"- O {o_tieu_de} (dong tieu de) phai bat dau bang 'Tên dự án' (co the la 'Tên dự án/task'; khong phan biet hoa thuong, bo khoang trang thua)."]
     for s in kh["sua"]:
         k = s["kiem"]
         kiem.append(f"- Dong {s['dong']}: o {k['ten']} phai chua ma app '{s['ma']}' va o {k['ver']} phai chua version '{s['version']}'.")

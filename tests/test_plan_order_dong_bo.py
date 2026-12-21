@@ -317,3 +317,11 @@ def test_dong_moi_ghi_version_dang_chu_va_chep_dinh_dang_dong_tren():
     o = {r["updateCells"]["start"]["columnIndex"]: r["updateCells"]["rows"][0]["values"][0]["userEnteredValue"]
          for r in req if "updateCells" in r}
     assert o[4] == {"stringValue": "4.7.2"} and o[6] == {"numberValue": 11}
+
+
+def test_doc_plan_tieu_de_ten_du_an_task(tmp_path):
+    """Tab 2112-25122026: o tieu de "Tên dự án/task" van la cot ten (truoc day bao thieu dong tieu de)."""
+    td = ["STT", "Loại dự án", "OS", "Tên dự án/task", "App version ", "Detail ", "Ưu tiên", "PIC", "Trạng thái"]
+    dong = [["Plan "], td, ["5", "VSL - Android", "Android", "AIP893", "2.9.0", APPLY, 15, "Duyên", "Testing"]]
+    plan = pp.doc_plan(_xlsx(tmp_path, "plan.xlsx", {"2112-25122026": dong}), dt.date(2026, 12, 21))
+    assert plan["cot"]["ten"] == 3 and plan["dong"][0]["ma"] == "AIP893"

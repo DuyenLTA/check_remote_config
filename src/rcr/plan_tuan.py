@@ -121,10 +121,17 @@ def _chuan(o) -> str:
     return " ".join(str(o).split()).casefold() if isinstance(o, str) else ""
 
 
+def chuan_tieu_de(o) -> str:
+    """Tieu de cot da chuan hoa (bo khoang trang thua, casefold). Cot ten co the ghi "Tên dự án" hoac "Tên dự án/task"
+    (tab 2112-25122026) -> cung mot khoa "tên dự án". Moi cho doc dong tieu de plan phai di qua ham nay."""
+    c = _chuan(o)
+    return "tên dự án" if c.startswith("tên dự án") else c
+
+
 def cot_tieu_de(r) -> dict[str, int]:
     """Dong tieu de bang plan moi (03/11/2026): "Loai du an | OS | Ten du an | App version | Detail | ..." ->
     {"ten", "version", "detail"} -> chi so cot. Khong phai dong tieu de -> {}."""
-    ten = {_chuan(v): i for i, v in enumerate(r)}
+    ten = {chuan_tieu_de(v): i for i, v in enumerate(r)}
     if "app version" not in ten or "detail" not in ten:
         return {}
     return {"ten": ten.get("tên dự án", -1), "version": ten["app version"], "detail": ten["detail"]}

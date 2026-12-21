@@ -77,9 +77,7 @@ def tim_dong(path, ma: str, version: str, ngay: dt.date) -> dict:
         xyz = (re.findall(r"\d+\.\d+\.\d+", version or "") or [""])[0]
         for hang in ws.iter_rows():
             gt = [str(c.value).strip() if c.value is not None else "" for c in hang]
-            # Tieu de cot ten co the la "Tên dự án" hoac "Tên dự án/task" (tab 2112-25122026): cung mot cot.
-            chuan = [" ".join(g.split()).casefold() for g in gt]
-            chuan = ["tên dự án" if g.startswith("tên dự án") else g for g in chuan]
+            chuan = [plan_tuan.chuan_tieu_de(g) for g in gt]
             if "trạng thái" in chuan and "tên dự án" in chuan:
                 hd = {k: chuan.index(k) for k in ("tên dự án", "trạng thái", "release thực tế", "app version") if k in chuan}
                 co_hd = True

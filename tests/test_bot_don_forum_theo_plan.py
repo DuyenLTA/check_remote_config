@@ -71,3 +71,11 @@ def test_chi_xoa_bai_bot_tao_version_khong_moi_hon_ban_release():
 async def _rong():
     for t in ():
         yield t
+
+
+def test_tieu_de_ten_du_an_task_van_doc_duoc_released(tmp_path):
+    """Tab 2112-25122026: o tieu de "Tên dự án/task" -> truoc day cot ten = -1 nen khong doc duoc dong Released nao."""
+    td = ["STT", "Loại dự án", "OS", "Tên dự án/task", "App version ", "Detail ", "Ưu tiên", "PIC", "Trạng thái"]
+    f = _plan(tmp_path, {"2112-25122026": [["Plan "], td, _dong("AIP940", "1.3.0", "Released"),
+                                           _dong("AIP893", "2.9.0", "sẵn build")]})
+    assert d.da_release(f, date(2026, 12, 21)) == {"AIP940": (1, 3, 0)}
