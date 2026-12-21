@@ -51,7 +51,10 @@ def gop(jira_items: list[dict], state_uv: list[dict]) -> list[dict]:
         m = i.get("marker")
         if m:
             ra[i["key"]] = {"key": i["key"], "link": i.get("link", ""), "case": m["case"],
-                            "bug": {"tieu_de": i.get("summary", "")}, "loai_ban_goc": m["loai_ban"],
+                            # Bug day du (thuc te, expected) trong state neu co: verify ID ads so theo ID ghi trong bug
+                            "bug": (cu.get(i["key"]) or {}).get("bug") or
+                                   {"tieu_de": i.get("summary", ""), "thuc_te": i.get("mo_ta", "")},
+                            "loai_ban_goc": m["loai_ban"],
                             "package": m["package"]}
         elif i["key"] in cu:
             ra[i["key"]] = cu[i["key"]]

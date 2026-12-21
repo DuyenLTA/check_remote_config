@@ -213,6 +213,21 @@ PROMPT_VERIFY_IAA = (
     '"thuc_te": "<so do that, tieng Viet co dau>"}}]}}\n'
     "`verdict` FAIL chi khi da ra lai theo 5d va chac la bug that; FAIL gia / loi tool / chua chac thi NEEDS_HUMAN."
 )
+# Verify bug ID ads lech sheet thong so KT (case ID-ADS-NN): CHI chay lai buoc check ID ads tren build moi; verdict
+# do code dat (verify_bug_id_ads so ID / vi tri cua bug voi trang audit moi), model khong tu ket luan.
+PROMPT_VERIFY_ID_ADS = (
+    "Tra loi hoan toan bang tieng Viet. Luot nay do bot Discord goi de VERIFY bug ID ads lech sheet 'Check thong so KT' "
+    "(case {cases}). CHI lam buoc check ID ads (rc-check.md muc 3c: workflow audit-fanout, che do capture) cho package "
+    "{package} tren may {serial}. KHONG chay /rc-check, KHONG preflight, KHONG chay case TC / checklist, KHONG doi Remote "
+    "Config, khong check policy.\n"
+    + NHAC_AUDIT +
+    "Khong co nguoi ngoi truoc may: gap diem can nguoi quyet thi dung. Khong commit/push. KHONG doc/sua/log Jira - bot tu "
+    "doc trang audit va tu ket luan tung bug.\n"
+    "Dong CUOI cung cua cau tra loi phai dung mau (mot dong JSON):\n"
+    'KET_QUA: {{"trang_thai": "XONG|DUNG|LOI", "link": "<duong dan TUYET DOI file <package>-artifact.html cua audit>", '
+    '"tom_tat": "<so dong khop / lech, tieng Viet co dau, toi da 300 ky tu>"}}\n'
+    "`trang_thai` XONG chi khi workflow audit chay xong va da dung trang artifact."
+)
 # Verify dong checklist Next-Gen: CHI chay muc checklist chua dong can verify, khong chay ca checklist / preflight /
 # ID ads (user chot 20/11/2026: verify 1 bug MED-01 AIP885 ma chay ca checklist muc 1-4 -> ton token, cham).
 PROMPT_VERIFY_CHECKLIST = (
@@ -380,7 +395,9 @@ def lenh(package: str, serial: str, cases: list[str] | None = None,
     if sai:
         raise ValueError(f"case không hợp lệ: {sai!r}")
     if len(set(loai.values())) > 1:                  # TC va checklist can hai luot khac nhau
-        raise ValueError(f"không chạy lẫn các nhóm case (TC / checklist / sub / IAA) trong một lượt: {cases!r}")
+        raise ValueError(f"không chạy lẫn các nhóm case (TC / checklist / sub / IAA / ID ads) trong một lượt: {cases!r}")
+    if set(loai.values()) == {"id_ads"}:             # chi check lai ID ads: khong co vung anh huong de chay
+        return cmd, PROMPT_VERIFY_ID_ADS.format(package=package, serial=serial, cases=", ".join(cases))
     # Moi luot verify: danh gia + chay lai vung anh huong cua ban fix (user chot 10/12/2026)
     return cmd, _prompt_verify(package, serial, cases, loai) + verify_anh_huong.nhac(verify_bugs or [])
 

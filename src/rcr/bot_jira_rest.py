@@ -181,6 +181,7 @@ def tim_auto_qa(url: str, token: str, project: str, chua_xong: bool = False) -> 
         f = i.get("fields") or {}
         ra.append({"key": key, "link": f"{url.rstrip('/')}/browse/{key}", "summary": str(f.get("summary") or ""),
                    "marker": doc_marker(f.get("description")),
+                   "mo_ta": str(f.get("description") or "")[:4000],
                    "status": str((f.get("status") or {}).get("name") or "Reviewing")})
     return ra
 

@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import time
 from pathlib import Path
 
 import discord
@@ -20,7 +21,7 @@ from . import (bot_chay_claude, bot_cong_viec, bot_dung_luot, bot_forum, bot_jir
 from . import bot_jira_rest as jira
 from . import bot_tin_goc as tin_goc
 from . import bot_verify_jira as v
-from . import bot_hop_thu_bug, plan_tuan_fixing, tin_hieu_luot, verify_anh_huong
+from . import bot_hop_thu_bug, plan_tuan_fixing, tin_hieu_luot, verify_anh_huong, verify_bug_id_ads
 
 log = logging.getLogger("rcr-bot")
 TRUONG_BUILD = ("ma", "ten", "version", "package", "loai_ban", "link_tin")
@@ -209,8 +210,8 @@ async def _cai_va_chay(bot, job: dict, vm, serial: str, ten: str, repo: Path, ou
         return False
     cases = sorted({u["case"] for u in job["verify"]})
     loai = v.loai_case(cases[0])                     # phan_loai chi cho qua mot nhom moi luot
-    ck, sub = loai == "checklist", loai == "sub"
-    if not sub and bot_kiem_testvsl.doi_rc_firebase(job, ck):    # sub khong doi Remote Config
+    ck, sub, id_ads = loai == "checklist", loai == "sub", loai == "id_ads"
+    if not sub and not id_ads and bot_kiem_testvsl.doi_rc_firebase(job, ck):    # sub khong doi Remote Config
         loi = await bot_kiem_testvsl.loi_testvsl(serial, job["package"])
         if loi:                              # chua co / sai testvsl: nhac QA tao, khong chay, khong dung Jira / Firebase
             await vm.edit(content=tin_goc.noi(f"{dau}\n📲 Đã cài.",
@@ -220,12 +221,18 @@ async def _cai_va_chay(bot, job: dict, vm, serial: str, ten: str, repo: Path, ou
             return False
     het_gio = (bot_chay_claude.TIMEOUT_VERIFY_SUB if sub else
                bot_chay_claude.TIMEOUT_VERIFY_CHECKLIST if ck else bot_chay_claude.TIMEOUT_VERIFY)
-    if not sub:
+    if not sub and not id_ads:                        # sub / check ID ads khong doi Remote Config
         bot_dung_luot.danh_dau_pha_rc(job, ck)        # Dung tu day -> phai don RC testvsl
-    await vm.edit(content=f"{dau}\n📲 Đã cài. Đang chạy lại {len(cases)} {'dòng checklist' if ck else 'case'} "
-                          f"+ đánh giá và chạy lại vùng ảnh hưởng của bản fix…")
+    viec = (f"Đang check lại ID ads với sheet thông số KT cho {len(cases)} bug…" if id_ads else
+            f"Đang chạy lại {len(cases)} {'dòng checklist' if ck else 'case'} "
+            f"+ đánh giá và chạy lại vùng ảnh hưởng của bản fix…")
+    await vm.edit(content=f"{dau}\n📲 Đã cài. {viec}")
+    bat_dau = time.time()
     kq = await asyncio.to_thread(bot_chay_claude.chay, job["package"], serial, repo, het_gio, out, cases,
                                  verify_bugs=job["verify"])
+    if id_ads and kq.get("trang_thai") == "XONG":
+        # Verdict do code dat tu trang audit moi, khong theo loi model (ID ads lech sheet la bug, user chot 15/12/2026)
+        kq = verify_bug_id_ads.gan_ket(kq, job["verify"], job["package"], bat_dau)
     bot.q.cap_nhat(job, kq=kq, ten_may=ten)
     return True
 
