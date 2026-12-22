@@ -54,3 +54,22 @@ def test_chay_hom_nay_gui_mot_tin_khong_ping(monkeypatch, tmp_path):
     am = kenh.tin[0][1]["allowed_mentions"]
     assert isinstance(am, discord.AllowedMentions) and not am.users and not am.roles and not am.everyone
     assert (tmp_path / w.TEN_STATE_NGAY).exists()                                # nho ngay da chay: khong gui lai
+
+
+def test_chu_bot_duoc_nhan_rieng_ban_tom_tat(monkeypatch, tmp_path):
+    kenh, dm = Kenh(), Kenh()
+
+    async def _kenh_qa():
+        return kenh
+
+    async def fetch_user(uid):
+        assert uid == 42
+        return dm
+
+    kh = {"thu": "Thứ 3", "ngay": "2026-12-22", "o": [{"ma": "AIP919", "o": "F54", "text": "x"}], "bo_qua": [],
+          "da_ghi": ["F54"]}
+    monkeypatch.setattr(w.report, "chay", lambda out, ngay, **k: kh)
+    bot = SimpleNamespace(vai_tro="chinh", out=tmp_path, _kenh_qa=_kenh_qa, q=SimpleNamespace(tin={}),
+                          duyet={42}, fetch_user=fetch_user)
+    asyncio.run(w.chay_hom_nay(bot, datetime(2026, 12, 22, 22, 0, tzinfo=VN)))
+    assert len(dm.tin) == 1 and "AIP919" in dm.tin[0][0] and len(kenh.tin) == 1
