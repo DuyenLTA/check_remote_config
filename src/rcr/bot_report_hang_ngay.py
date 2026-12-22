@@ -2,7 +2,7 @@
 
 Chay mot lan moi ngay: `lan_cuoi` ghi sau khi xong (restart bot khong chay lai). Bot tat luc 22:00 thi chay bu den het
 ngay (23:59). Loi (sheet / Claude / Jira) thu lai moi CHU_KY; qua SO_LAN_LOI_TOI_DA lan thi bao 1 tin loi roi thoi,
-ngay hom do khong chay lai. Tin bao gui o kenh qa-auto (khong ping ai) va nhan rieng chu bot. May phu khong chay.
+ngay hom do khong chay lai. Tin bao gui o kenh qa-auto, tag chu bot (khong nhan rieng). May phu khong chay.
 Tat bang RCR_REPORT_HANG_NGAY=0 (hoac RC_PLAN_TUAN_GHI=0 / chua cau hinh plan tuan).
 """
 
@@ -55,18 +55,11 @@ def _ghi_lan_cuoi(out: Path, ngay: dt.date) -> None:
     (out / TEN_STATE_NGAY).write_text(json.dumps({"lan_cuoi": ngay.isoformat()}), encoding="utf-8")
 
 
-async def _dm_chu_bot(bot, noi_dung: str) -> None:
-    """Nhan rieng cho chu bot (DISCORD_DUYET_USER_IDS). DM hong (chan DM...) chi ghi log, khong lam hong luot."""
-    for uid in getattr(bot, "duyet", set()):
-        try:
-            await (await bot.fetch_user(uid)).send(noi_dung[:2000], allowed_mentions=discord.AllowedMentions.none())
-        except Exception as exc:          # noqa: BLE001
-            log.warning("khong nhan rieng duoc chu bot %s: %s", uid, exc)
-
-
 async def _gui(bot, noi_dung: str) -> None:
-    await _dm_chu_bot(bot, noi_dung)
-    await (await bot._kenh_qa()).send(noi_dung[:2000], allowed_mentions=discord.AllowedMentions.none())
+    """Tin o qa-auto, tag chu bot (DISCORD_DUYET_USER_IDS) - user chot 22/12/2026: khong nhan rieng, tag o kenh."""
+    chu = " ".join(f"<@{u}>" for u in sorted(getattr(bot, "duyet", set())))
+    await (await bot._kenh_qa()).send(f"{chu} {noi_dung}".strip()[:2000],
+                                      allowed_mentions=discord.AllowedMentions(users=True, roles=False, everyone=False))
 
 
 async def chay_hom_nay(bot, bay_gio: dt.datetime) -> None:

@@ -39,7 +39,7 @@ class Kenh:
         self.tin.append((noi_dung, k))
 
 
-def test_chay_hom_nay_gui_mot_tin_khong_ping(monkeypatch, tmp_path):
+def test_chay_hom_nay_gui_mot_tin(monkeypatch, tmp_path):
     kenh = Kenh()
 
     async def _kenh_qa():
@@ -52,19 +52,18 @@ def test_chay_hom_nay_gui_mot_tin_khong_ping(monkeypatch, tmp_path):
     asyncio.run(w.chay_hom_nay(bot, datetime(2026, 12, 22, 22, 0, tzinfo=VN)))
     assert len(kenh.tin) == 1 and "AIP919" in kenh.tin[0][0]
     am = kenh.tin[0][1]["allowed_mentions"]
-    assert isinstance(am, discord.AllowedMentions) and not am.users and not am.roles and not am.everyone
+    assert isinstance(am, discord.AllowedMentions) and am.users is True and not am.roles and not am.everyone
     assert (tmp_path / w.TEN_STATE_NGAY).exists()                                # nho ngay da chay: khong gui lai
 
 
-def test_chu_bot_duoc_nhan_rieng_ban_tom_tat(monkeypatch, tmp_path):
-    kenh, dm = Kenh(), Kenh()
+def test_tin_o_qa_auto_tag_chu_bot_va_khong_dm(monkeypatch, tmp_path):
+    kenh = Kenh()
 
     async def _kenh_qa():
         return kenh
 
     async def fetch_user(uid):
-        assert uid == 42
-        return dm
+        raise AssertionError("khong DM chu bot")
 
     kh = {"thu": "Thứ 3", "ngay": "2026-12-22", "o": [{"ma": "AIP919", "o": "F54", "text": "x"}], "bo_qua": [],
           "da_ghi": ["F54"]}
@@ -72,4 +71,4 @@ def test_chu_bot_duoc_nhan_rieng_ban_tom_tat(monkeypatch, tmp_path):
     bot = SimpleNamespace(vai_tro="chinh", out=tmp_path, _kenh_qa=_kenh_qa, q=SimpleNamespace(tin={}),
                           duyet={42}, fetch_user=fetch_user)
     asyncio.run(w.chay_hom_nay(bot, datetime(2026, 12, 22, 22, 0, tzinfo=VN)))
-    assert len(dm.tin) == 1 and "AIP919" in dm.tin[0][0] and len(kenh.tin) == 1
+    assert len(kenh.tin) == 1 and kenh.tin[0][0].startswith("<@42>") and "AIP919" in kenh.tin[0][0]
