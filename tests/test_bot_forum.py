@@ -143,3 +143,90 @@ def test_build_khong_sdk_chi_bao_mot_lan(tmp_path):
     q = HangDoi(tmp_path / "q.json")
     assert q.bao_lan_dau("AIP893|2.6.0 (16)") is True
     assert HangDoi(tmp_path / "q.json").bao_lan_dau("AIP893|2.6.0 (16)") is False   # sau restart van nho
+
+
+# --- gom bai theo (app, versionName), bo versionCode khoi khoa ---
+
+def _bai_cu(tid, ten, parent_id=99):
+    bai = _thread(tid, parent_id=parent_id)
+    bai.name = ten
+    return bai
+
+
+def _tin_bai(tid, ma="AIP872", version="2.2.0 (21)"):
+    return {str(tid): {"ma": ma, "version": version, "msg_id": tid, "kenh_id": tid}}
+
+
+def test_cung_vername_khac_vercode_dung_lai_bai_va_doi_ten():
+    bai = _bai_cu(1001, "AIP872 · 2.2.0 (21) · AIChatPhoto")
+    forum = SimpleNamespace(available_tags=[], create_thread=AsyncMock())
+    bot = _bot(forum, {1001: bai}, _tin_bai(1001))
+    asyncio.run(f.gui_goc(bot, {"ma": "AIP872", "version": "2.2.0 (22)", "ten": "AIChatPhoto"}, "x"))
+    bai.send.assert_awaited_once()
+    forum.create_thread.assert_not_awaited()
+    assert bai.edit.await_args.kwargs["name"] == "AIP872 · 2.2.0 (22) · AIChatPhoto"
+
+
+def test_vercode_thap_hon_khong_ha_ten_bai():
+    bai = _bai_cu(1001, "AIP872 · 2.2.0 (22)")
+    forum = SimpleNamespace(available_tags=[], create_thread=AsyncMock())
+    bot = _bot(forum, {1001: bai}, _tin_bai(1001, version="2.2.0 (22)"))
+    asyncio.run(f.gui_goc(bot, {"ma": "AIP872", "version": "2.2.0 (21)"}, "x"))
+    bai.send.assert_awaited_once()
+    bai.edit.assert_not_awaited()
+
+
+def test_cung_version_cung_vercode_khong_doi_ten():
+    bai = _bai_cu(1001, "AIP872 · 2.2.0 (21)")
+    forum = SimpleNamespace(available_tags=[], create_thread=AsyncMock())
+    bot = _bot(forum, {1001: bai}, _tin_bai(1001))
+    asyncio.run(f.gui_goc(bot, {"ma": "AIP872", "version": "2.2.0 (21)"}, "x"))
+    bai.edit.assert_not_awaited()
+
+
+def test_khac_vername_thi_tao_bai_moi():
+    bai = _bai_cu(1001, "AIP872 · 2.2.0 (21)")
+    forum = _forum("Chờ duyệt")
+    bot = _bot(forum, {1001: bai}, _tin_bai(1001))
+    asyncio.run(f.gui_goc(bot, {"ma": "AIP872", "version": "2.3.0 (22)"}, "x"))
+    bai.send.assert_not_awaited()
+    forum.create_thread.assert_awaited_once()
+    assert forum.create_thread.await_args.kwargs["name"] == "AIP872 · 2.3.0 (22)"
+
+
+def test_khac_app_cung_vername_thi_tao_bai_moi():
+    bai = _bai_cu(1001, "AIP872 · 2.2.0 (21)")
+    forum = _forum("Chờ duyệt")
+    bot = _bot(forum, {1001: bai}, _tin_bai(1001))
+    asyncio.run(f.gui_goc(bot, {"ma": "AIP873", "version": "2.2.0 (22)"}, "x"))
+    bai.send.assert_not_awaited()
+    forum.create_thread.assert_awaited_once()
+
+
+def test_bai_da_luu_tru_van_duoc_dung_lai():
+    bai = _bai_cu(1001, "AIP872 · 2.2.0 (21)")
+    bai.archived = True
+    forum = SimpleNamespace(available_tags=[], create_thread=AsyncMock())
+    bot = _bot(forum, {1001: bai}, _tin_bai(1001))
+    asyncio.run(f.gui_goc(bot, {"ma": "AIP872", "version": "2.2.0 (22)"}, "x"))
+    bai.send.assert_awaited_once()
+    assert bai.edit.await_args.kwargs["name"] == "AIP872 · 2.2.0 (22)"
+    forum.create_thread.assert_not_awaited()
+
+
+def test_bai_trung_san_co_dung_bai_moi_nhat_cua_nhom():
+    cu, moi = _bai_cu(1001, "AIP919 · 2.4.0 (24)"), _bai_cu(2002, "AIP919 · 2.4.0 (25)")
+    forum = SimpleNamespace(available_tags=[], create_thread=AsyncMock())
+    tin = {**_tin_bai(1001, "AIP919", "2.4.0 (24)"), **_tin_bai(2002, "AIP919", "2.4.0 (25)")}
+    asyncio.run(f.gui_goc(_bot(forum, {1001: cu, 2002: moi}, tin), {"ma": "AIP919", "version": "2.4.0 (25)"}, "x"))
+    moi.send.assert_awaited_once()
+    cu.send.assert_not_awaited()
+
+
+def test_doi_ten_loi_khong_lam_mat_tin():
+    bai = _bai_cu(1001, "AIP872 · 2.2.0 (21)")
+    bai.edit.side_effect = discord.HTTPException(MagicMock(status=403), "Missing Permissions")
+    forum = SimpleNamespace(available_tags=[], create_thread=AsyncMock())
+    bot = _bot(forum, {1001: bai}, _tin_bai(1001))
+    asyncio.run(f.gui_goc(bot, {"ma": "AIP872", "version": "2.2.0 (22)"}, "x"))
+    bai.send.assert_awaited_once()

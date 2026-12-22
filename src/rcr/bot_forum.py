@@ -13,6 +13,7 @@ nhu cu.
 from __future__ import annotations
 
 import logging
+import re
 
 import discord
 
@@ -36,11 +37,42 @@ def ten_bai(c: dict) -> str:
     return f"{c.get('ma', '')} · {c.get('version', '')}{ten}"[:100]
 
 
+_VER_RE = re.compile(r"^\s*(.*?)\s*\(\s*(\d+)\s*\)\s*$")
+
+
+def tach_version(version: str) -> tuple[str, int | None]:
+    """'2.2.0 (22)' -> ('2.2.0', 22); khong co '(so)' -> (version, None)."""
+    m = _VER_RE.match(version or "")
+    return (m.group(1), int(m.group(2))) if m else ((version or "").strip(), None)
+
+
 def bai_cua_build(bot, c: dict) -> int | None:
-    """Id bai Forum da co cua build (cung ma app + version), moi nhat truoc."""
+    """Id bai Forum da co cua nhom build (cung ma app + versionName, KHONG xet versionCode: dev build nham vercode
+    roi build lai van la cung mot bai). Nhom co nhieu bai (trung tu truoc) -> bai co tin moi nhat."""
+    ten = tach_version(c.get("version"))[0]
     cung = [t for t in bot.q.tin.values()
-            if t.get("kenh_id") and t.get("ma") == c.get("ma") and t.get("version") == c.get("version")]
+            if t.get("kenh_id") and t.get("ma") == c.get("ma") and tach_version(t.get("version"))[0] == ten]
     return int(max(cung, key=lambda t: int(t["msg_id"]))["kenh_id"]) if cung else None
+
+
+async def _doi_ten_theo_vercode(bai, c: dict) -> None:
+    """Bai gom nhieu vercode mang vercode CAO NHAT da thay (build gui tre vercode thap khong ha ten bai). Giu duoi
+    ten app cua bai. Loi quyen / bai khoa -> chi ghi log, tin da gui roi."""
+    ten_bai_cu = getattr(bai, "name", None)
+    if not isinstance(ten_bai_cu, str) or not ten_bai_cu:
+        return
+    phan = [p.strip() for p in ten_bai_cu.split("·")]
+    vername, vercode = tach_version(c.get("version"))
+    cu = tach_version(phan[1])[1] if len(phan) > 1 else None
+    if vercode is None or (cu is not None and vercode <= cu):
+        return
+    moi = " · ".join([phan[0] or c.get("ma", ""), f"{vername} ({vercode})", *phan[2:]])[:100]
+    if moi == ten_bai_cu:
+        return
+    try:
+        await bai.edit(name=moi)
+    except discord.HTTPException as exc:
+        log.warning("khong doi duoc ten bai %s thanh %r: %s", getattr(bai, "id", "?"), moi, exc)
 
 
 async def _kenh(bot, kenh_id: int):
@@ -64,8 +96,10 @@ async def gui_goc(bot, c: dict, noi_dung: str, gui_cu=None, **k) -> discord.Mess
             # Bai nam o Forum khac (doi DISCORD_FORUM_CHANNEL_ID sang server moi - user chot 30/11/2026): khong gui
             # vao bai cu nua, tao bai moi o Forum dang cau hinh de build dang test hien o day.
             if getattr(bai, "parent_id", None) == bot.kenh_forum:
-                # Gui tin vao bai da archive thi Discord tu mo lai bai.
-                return await bai.send(noi_dung, **k)
+                # Gui tin vao bai da archive thi Discord tu mo lai bai (gui truoc, doi ten sau).
+                tin = await bai.send(noi_dung, **k)
+                await _doi_ten_theo_vercode(bai, c)
+                return tin
             log.info("bai %s cua %s nam o Forum khac - tao bai moi", tid, ten_bai(c))
         except discord.HTTPException as exc:        # bai bi xoa / khoa -> tao bai moi
             log.warning("khong gui duoc vao bai %s: %s - tao bai moi", tid, exc)
