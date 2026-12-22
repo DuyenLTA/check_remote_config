@@ -40,7 +40,7 @@ from . import bao_loi_tool_orca, don_rac_out, firebase_dang_nhap
 from . import (audit_tom_tat, bot_bat_tin_lo, bot_canh_may, bot_chia_luot, bot_chay_claude, bot_cho_publish, bot_cong_viec, bot_don_forum_chu_nhat, bot_don_forum_theo_plan,  # noqa: F401 - test thay
                bot_dung_luot, bot_forum, bot_gui_lai, bot_hang_doi, bot_hoi_dap, bot_hop_thu_bug, bot_jira_rest, bot_job_check, bot_job_verify,
                bot_kenh_project, bot_keo_sprint, bot_kinh_nghiem_tuan, bot_lenh_slash, bot_log_jira, bot_may_phu, bot_nhac_menu_bug, bot_nhan_build,
-               bot_nut_bam, bot_nut_kinh_nghiem, bot_report_may_phu, bot_tien_trinh, bot_update_plan)
+               bot_nut_bam, bot_nut_kinh_nghiem, bot_report_hang_ngay, bot_report_may_phu, bot_tien_trinh, bot_update_plan)
 from .adb_client import AdbClient
 from .adb_parsers import AdbError
 from .bot_giao_dien import XAM, XANH, noi_dung  # noqa: F401 - ten cu, test / module khac van dung
@@ -110,6 +110,7 @@ class BuildBot(discord.Client):
         asyncio.create_task(bot_update_plan.vong_lap(self))          # moi gio chep order cua dev -> plan tuan
         asyncio.create_task(bot_nhac_menu_bug.vong_lap(self))        # menu bug mo qua 24h chua duyet -> DM chu bot
         asyncio.create_task(bot_kinh_nghiem_tuan.vong_lap(self))     # Thu Hai 08:00 Claude soat tin hieu -> de xuat o qa-auto
+        asyncio.create_task(bot_report_hang_ngay.vong_lap(self))     # 22:00 VN thu 2-6 ghi report cuoi ngay vao plan tuan
         asyncio.create_task(don_rac_out.vong_lap(OUT))               # khoi dong + moi ngay: xoa rac out/ qua 7 ngay
 
     async def on_ready(self):

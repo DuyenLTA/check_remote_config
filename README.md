@@ -506,6 +506,17 @@ nhận link Google Drive nữa.
   dòng plan có mà order không có chỉ liệt kê, không xoá. Bot chính tự chạy mỗi giờ, có thay đổi mới báo 1 dòng ở qa-auto.
   Ghi qua `claude -p` như plan khi test pass; tắt bằng `RC_PLAN_TUAN_GHI=0`. Xem trước không ghi:
   `rcr-update-plan --dry-run` (in thao tác dự kiến, không gọi Claude).
+- **Report cuối ngày** (`bot_report_hang_ngay`, `report_hang_ngay_*`) — bot chính, 22:00 giờ VN thứ 2–6 (máy phụ không chạy;
+  bot tắt lúc 22:00 thì chạy bù đến hết ngày). Ghi vào bảng «Công việc hàng ngày» (dưới bảng plan, cùng tab tuần; tìm theo
+  tiêu đề «Công việc hàng ngày» + dòng Thứ 2…Thứ 6, không hardcode toạ độ) ô cột của hôm nay, dòng khớp mã app ở cột «Tên dự án».
+  Chỉ lấy dòng plan **PIC có "Duyên"** (cột PIC của bảng plan, không phân biệt hoa thường / dấu) và **Android**, trạng thái
+  Released (Release thực tế = hôm nay) → `test v2.4.0(25) rls`, Testing → `… doing`, Fixing → `… còn bug H/Hi/M/L`.
+  versionCode = cao nhất bot thấy ở tin build của app + versionName đó (thiếu thì ghi `v2.4.0`). Số bug = Bug Jira của project
+  = mã app **tạo trong ngày** (giờ VN), **mọi trạng thái** (kể cả Request / backlog), version lấy từ mô tả / tiêu đề / Affects
+  Version; bug không ghi version chỉ tính khi app có đúng 1 bản hôm nay. Không thêm dòng cho app; ô có chữ tay không ghi đè
+  (bot nhớ ô nó viết ở `out/bot-report-hang-ngay.json`, chạy lại cùng ngày thì ghi lại ô của chính nó). Tin tóm tắt ở qa-auto,
+  không ping. Tắt bằng `RCR_REPORT_HANG_NGAY=0` / `RC_PLAN_TUAN_GHI=0`. Chạy tay: `rcr-report-hang-ngay [--dry-run] [--ngay YYYY-MM-DD]`
+  (dry-run chỉ in ô sẽ ghi, không gọi Claude, không gửi Discord).
 - `/testvsl <mã app> <version> [tạo|xoá]` — chỉ QA được duyệt (`bot_testvsl`, `rc_firebase_testvsl`). **Tạo**: điều
   kiện `testvsl` = `app.id == '<app id>' && app.version.contains(['<versionName>'])`, đứng thứ 1 (app id tìm theo
   package, không cần máy). Version theo tin build; tin build **khác version plan tuần** thì condition chứa **cả version
