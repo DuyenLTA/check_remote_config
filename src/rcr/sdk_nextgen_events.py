@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import re
 
-from . import fa_log
+from . import fa_log, fa_log_batch_upload
 
 AD_EVENTS = ("track_ad_request", "track_ad_matched_request", "ad_load", "ad_show",
              "paid_ad_impression", "paid_ad_impression_value", "event_user_click_ads",
@@ -54,8 +54,12 @@ def ok(e: dict) -> bool:
 
 
 def doc_events(text: str) -> list[dict]:
-    """Event quang cao (co gio) tu mot file logcat threadtime."""
-    return [e for e in fa_log.parse_co_gio(text) if e["name"] in AD_EVENTS]
+    """Event quang cao (co gio) tu mot file logcat threadtime.
+
+    Dong "Logging event" cua cap paid bi logcat lam rot thi bu tu batch upload dump (event co `tu_batch`).
+    """
+    ev = [e for e in fa_log.parse_co_gio(text) if e["name"] in AD_EVENTS]
+    return fa_log_batch_upload.bo_sung(ev, text)
 
 
 def loc(events, name: str, *, thanh_cong: bool | None = None, dinh_dang: str = "") -> list[dict]:

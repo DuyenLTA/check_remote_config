@@ -45,6 +45,7 @@ def gop(cac: list[tuple[str, list[dict], dict]]) -> dict:
                 "cases": [c for (_, _, kq), ok in zip(cac, xong) if ok for c in kq.get("cases") or []],
                 "bugs": _mot_lan_moi_case(b for _, _, kq in cac for b in kq.get("bugs") or []),
                 "anh_huong": _mot_lan_moi_case(a for _, _, kq in cac for a in kq.get("anh_huong") or []),
+                "dong_chua_xep": [d for _, _, kq in cac for d in kq.get("dong_chua_xep") or []],
                 "links": [kq["link"] for _, _, kq in cac if kq.get("link")],
                 "loi_nhom": {u["case"]: f"nhóm {TEN[lo]} {kq.get('trang_thai', '?')}: {kq.get('tom_tat', '')}"
                              for (lo, us, kq), ok in zip(cac, xong) if not ok for u in us}}

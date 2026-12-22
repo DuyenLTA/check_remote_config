@@ -38,7 +38,7 @@ BUOC: dict[str, list[tuple[str, str]]] = {
     "EV-27": [("click_reload", "bấm native → về app: có/không track_ad_request mới, đối chiếu logic lib (soi dex NativeAdReload…)"),
               ("het_video", "đứng màn native video tới hết video (hoặc ≥60s): có/không request mới")],
     "EV-30": [("ad_that", "tìm paid_ad_impression valuemicros>0 (precision≠0, không nhãn Test Ad) trong mọi log lượt + lượt offline")],
-    "HT-01": [("co_mang", "banner có mạng: load hoặc no fill thì vùng banner ẩn"), ("mat_mang", "tắt mạng: không ô banner trống, không crash")],
+    "HT-01": [("co_mang", "banner có mạng: load hoặc no fill thì vùng banner ẩn"), ("mat_mang", "tắt mạng từ Home sau khi banner load: ô AD ẩn ở mốc ≥40s, không crash — lấy banner_off_* (dump/shot-banner-off-*), KHÔNG dùng ảnh/log offline KT-01 tắt từ splash")],
     "HT-02": [("bounds", "bounds view banner = chiều rộng màn")],
     "HT-03": [("bam_cta", "bấm CTA inter → trang đích"), ("ve_lai", "về app: vẫn đúng inter cũ"), ("dong_x", "bấm X → đúng màn kế")],
     "HT-04": [("resume_tutorial", "Home → mở lại bằng icon ở luồng tutorial ≥2 lần")],

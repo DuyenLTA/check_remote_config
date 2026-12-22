@@ -70,7 +70,7 @@ Luôn truyền `--serial` (cùng serial với preflight): cắm từ 2 máy tr�
 song song trên 2 máy không được đụng máy của nhau.
 
 ~12 phút, `run_in_background`. Thu log vào `out/sdk-<pkg>-<giờ>/`: 10 lần mở lạnh, 10 lần mở lại, FO user mới +
-Home → mở lại ×2, lượt mất mạng (30s rồi bật mạng đi tiếp), lượt mạng chậm qua proxy (luôn gỡ proxy khi xong). Chấm bằng
+Home → mở lại ×2, lượt mất mạng (30s rồi bật mạng đi tiếp), lượt banner mất mạng (tới Home có mạng, banner load rồi mới tắt, đo ô AD +5/+10/+40s → chấm HT-01), lượt mạng chậm qua proxy (luôn gỡ proxy khi xong). Chấm bằng
 luật cố định, ra `ket-qua.json` + `report.html`. stdout: `{thu_muc, report, dem}`.
 
 10 lần mở lạnh **không có event quảng cáo nào** (Remote Config đang tắt ads) → tool tự **bỏ lượt FO** (đỡ ~1,7 phút),

@@ -11,6 +11,7 @@ Luot:
              BO QUA khi 10 lan mo lanh khong co event quang cao nao (RC tat ads): moi dong dua vao
              FO deu ra Do tay, lai FO chi ton ~1,7 phut (AIP920 1.6.0, 28/10/2026)
   offline    tat wifi + data, mo app, cho 30 s; bat mang, di tiep FO     (EV-04/21/24, KT-01)
+  banner_off toi Home co mang, banner load roi moi tat mang, do o AD +5/+10/+40 s (HT-01)
   cham       proxy lam cham moi host, do luc roi splash                  (KT-02)
 Lai FO dung script `sdk-check/scripts/*.sh` (cung cach skill goc).
 """
@@ -30,7 +31,7 @@ import time
 import zipfile
 from pathlib import Path
 
-from . import device_app, fa_log, net_ctl, rc_baseline
+from . import device_app, fa_log, net_ctl, rc_baseline, sdk_nextgen_banner_mat_mang
 from .adb_parsers import AdbError
 from .models import RcError
 from .sdk_nextgen_cham_build import DEMO, MARK_TAG
@@ -263,6 +264,25 @@ async def offline(client, serial: str, package: str, out: Path, log_fn) -> dict:
     return ra
 
 
+async def banner_mat_mang(client, serial: str, package: str, out: Path, log_fn) -> dict:
+    """HT-01: toi Home CO mang, cho banner load, roi moi tat mang do o AD (xem sdk_nextgen_banner_mat_mang)."""
+    ra: dict = {}
+    try:
+        async with GhiLog(client, serial, out / "log-banner-offline.txt"):
+            async def ve_home() -> bool:
+                await _moi(client, serial, package)
+                log_fn("  banner mất mạng: lái FO có mạng tới Home")
+                ok, _ = _bash(serial, "drive-fo-to-home.sh", package, (out.resolve() / "marks-banner-offline.txt").as_posix(),
+                              "noclear", timeout=360)
+                return ok
+
+            ra = await sdk_nextgen_banner_mat_mang.chay(client, serial, package, out, log_fn, ve_home)
+            await device_app.force_stop(client, serial, package)
+    finally:
+        await net_ctl.bat(client, serial)  # luon tra mang, ke ca khi luot hong
+    return ra
+
+
 async def mang_cham(client, serial: str, package: str, out: Path, log_fn) -> dict:
     """KT-02: moi host qua proxy tre 3 s + 8 KB/s; do luc roi splash so voi timeout splash."""
     timeout_s, key = await splash_timeout_rc(client, serial, package)
@@ -330,6 +350,7 @@ async def thu(client, serial: str, package: str, out: Path, muc: set[str], log_f
         bc["nhat_ky_fo"] = nhat_ky[-4000:]
     if muc & {"3", "4"}:
         bc.update(await offline(client, serial, package, out, log_fn))
+        bc.update(await banner_mat_mang(client, serial, package, out, log_fn))
     if "4" in muc:
         bc.update(await mang_cham(client, serial, package, out, log_fn))
     bc["ad_click"] = {f.name: fa_log.ad_clicks(fa_log.parse(f.read_text("utf-8", "replace")))

@@ -12,13 +12,19 @@ import json
 import logging
 from pathlib import Path
 
-from .bot_chay_claude import doc_bugs
+from . import bot_gom_fail_cung_loi as gom_loi
+from . import verify_anh_huong
+from .bot_verify_jira import loai_case
+from .bot_chay_claude import MAX_BUG, doc_bugs
 
 log = logging.getLogger(__name__)
 
 TRANG_THAI_CUU = ("LOI", "HET_GIO", "HET_HAN_MUC")
 GHI_CHU = "Bug lấy từ file lượt (phiên Claude dừng trước khi ghi kết quả) — FAIL do tool chấm, chưa ai xem lại."
 BUOC_BO = ("chup_man", "walk", "noop")
+NHAN_CHUA_XEP = "[FAIL Claude chưa xếp]"
+GHI_CHU_CHUA_XEP = ("FAIL do tool chấm trong file lượt, phiên Claude không đưa vào danh sách bug — "
+                    "QA xem lại rồi tick nếu là bug thật.")
 
 
 def _file_luot(out: Path, package: str, tu_luc: float) -> list[Path]:
@@ -36,7 +42,7 @@ def _file_luot(out: Path, package: str, tu_luc: float) -> list[Path]:
 file_luot = _file_luot          # ten cong khai cho module khac (so tin hieu luot)
 
 
-def _bug(r: dict) -> dict:
+def _bug(r: dict, ghi_chu: str = GHI_CHU) -> dict:
     sai = [ln for ln in r.get("lines") or [] if ln.get("v") == "FAIL"]
     buoc = [str(s.get("s") or "") for s in r.get("steps") or [] if s.get("k") not in BUOC_BO and s.get("s")]
     nhan = str(r.get("label") or r.get("key") or "").strip()
@@ -51,8 +57,8 @@ def _bug(r: dict) -> dict:
     }
 
 
-def bug_tu_file_luot(out: Path, package: str, tu_luc: float) -> tuple[list[dict], str]:
-    """-> (bug, duong dan report cua file luot moi nhat co report)."""
+def fail_cuoi_luot(out: Path, package: str, tu_luc: float) -> tuple[list[dict], str]:
+    """-> (ban ghi cuoi cua moi case co verdict FAIL, duong dan report cua file luot moi nhat co report)."""
     cuoi: dict[str, dict] = {}
     report = ""
     for f in _file_luot(out, package, tu_luc):
@@ -71,7 +77,102 @@ def bug_tu_file_luot(out: Path, package: str, tu_luc: float) -> tuple[list[dict]
         rp = rp if rp.is_absolute() else Path(out).parent / rp
         if rp.suffix == ".html" and rp.is_file():
             report = str(rp.resolve())
-    return doc_bugs([_bug(r) for r in cuoi.values() if r.get("verdict") == "FAIL"]), report
+    return [r for r in cuoi.values() if r.get("verdict") == "FAIL"], report
+
+
+def bug_tu_file_luot(out: Path, package: str, tu_luc: float) -> tuple[list[dict], str]:
+    """-> (bug, duong dan report cua file luot moi nhat co report)."""
+    fail, report = fail_cuoi_luot(out, package, tu_luc)
+    return doc_bugs([_bug(r) for r in fail]), report
+
+
+def _khoa_da_xep(bugs: list[dict]) -> set[str]:
+    """Khoa case cua bug + moi case trong `cases` gop."""
+    co = set()
+    for b in bugs:
+        co |= {verify_anh_huong.khoa(c) for c in [b.get("case"), *(b.get("cases") or [])]}
+    return co
+
+
+def _bug_theo_muc(r: dict, khoa_bug: set[str]) -> bool:
+    """Bug cua Claude dat theo muc checklist (`SDKNG-HT-01`) thay vi case: record FAIL tro toi muc do thi da duoc xep."""
+    ma = [m.lower() for m in gom_loi.muc_sai(r)]
+    return any(k == m or k.endswith("-" + m) for k in khoa_bug for m in ma)
+
+
+def _ten(r: dict) -> str:
+    return str(r.get("key") or r.get("label") or "")
+
+
+def _noi_vao_bug_co_san(bugs: list[dict], chua: list[dict], fail: list[dict]) -> tuple[list[dict], list[dict], int]:
+    """FAIL chua xep CUNG LOI voi mot bug Claude da co (chung chu ky voi record FAIL cua case bug do) -> nen vao
+    `cases` cua bug do, khong them muc moi. -> (bugs moi, FAIL con lai, so case da noi)."""
+    bugs = [dict(b) for b in bugs]
+    ky_bug, loai_bug = [], []
+    for b in bugs:
+        loai_bug.append(loai_case(str(b.get("case") or "")))
+        khoa = {verify_anh_huong.khoa(c) for c in [b.get("case"), *(b.get("cases") or [])]}
+        ky_bug.append(set().union(*(gom_loi.chu_ky(r) for r in fail if verify_anh_huong.khoa(_ten(r)) in khoa), set()))
+    con, noi = [], 0
+    for r in chua:
+        ky = gom_loi.chu_ky(r)
+        dich = next((i for i, kb in enumerate(ky_bug) if ky & kb and loai_bug[i] == gom_loi.loai_record(r)), None)
+        if dich is None:
+            con.append(r)
+            continue
+        bugs[dich]["cases"] = [*(bugs[dich].get("cases") or []), _ten(r)][:MAX_BUG]
+        ky_bug[dich] |= ky
+        noi += 1
+    return bugs, con, noi
+
+
+def _muc_gom(nhom: list[dict]) -> dict:
+    """Mot muc menu cho nhom record FAIL cung loi: tieu de neu loi chung + so case, `cases` liet ke moi case."""
+    b = _bug(nhom[0], GHI_CHU_CHUA_XEP)
+    if len(nhom) == 1:
+        return {**b, "tieu_de": f"{NHAN_CHUA_XEP} {b['tieu_de']}"}
+    chung = gom_loi.tieu_de_loi_chung(nhom) or b["tieu_de"]
+    ten = [_ten(r) for r in nhom]
+    return {**b, "tieu_de": f"{NHAN_CHUA_XEP} {chung} ({len(nhom)} case)", "cases": ten,
+            "thuc_te": f"Cùng lỗi ở {len(nhom)} case: {', '.join(ten)}\n{b['thuc_te']}"}
+
+
+def bo_sung_fail_chua_xep(kq: dict, out: Path, package: str, tu_luc: float | None,
+                          verify_bugs: list[dict] | None = None) -> dict:
+    """Moi case FAIL trong file luot ma `bugs` cua Claude chua co (so theo `verify_anh_huong.khoa`, ke ca `cases` gop
+    va muc checklist) -> menu nhap bug, danh dau `NHAN_CHUA_XEP`; tin goc ghi them dong "N FAIL chua xep". FAIL cung loi
+    (chu ky o `bot_gom_fail_cung_loi`) gop MOT muc voi `cases` liet ke het; cung loi voi bug Claude da co thi noi vao
+    `cases` cua bug do. Luat nam trong code, khong phu thuoc Claude nho liet ke (AIP919 2.4.0: 16 FAIL nhung menu 3
+    bug). Khong vuot MAX_BUG: qua thi cat va ghi so bi cat.
+    Luot verify: bo case cua chinh bug dang verify (bot doi Jira, khong log lai) va case nhom AH khong thuoc bug."""
+    if not tu_luc or kq.get("trang_thai") != "XONG":
+        return kq
+    fail, _ = fail_cuoi_luot(out, package, tu_luc)
+    bugs = list(kq.get("bugs") or [])
+    co = _khoa_da_xep(bugs)
+    chua = []
+    for r in fail:
+        ten = _ten(r)
+        if (verify_anh_huong.khoa(ten) in co or _bug_theo_muc(r, co) or (verify_bugs is not None and (
+                verify_anh_huong.la_case_cua_bug(ten, verify_bugs) or verify_anh_huong.la_case_ah(ten)))):
+            continue
+        chua.append(r)
+    if not chua:
+        return kq
+    bugs, chua_moi, so_noi = _noi_vao_bug_co_san(bugs, chua, fail)
+    moi = [_muc_gom(nhom) for nhom in gom_loi.gom(chua_moi)]
+    cho = max(MAX_BUG - len(bugs), 0)
+    them, cat = doc_bugs(moi[:cho]), len(moi) - len(moi[:cho])
+    so_case = sum(len(m.get("cases") or [1]) for m in them)
+    dong = [f"{so_case} FAIL chưa xếp đã thêm vào menu bug" + (f" (gom thành {len(them)} mục)" if so_case != len(them) else "")] \
+        if them else []
+    if so_noi:
+        dong.append(f"{so_noi} FAIL cùng lỗi với bug Claude đã có, nối vào bug đó")
+    if cat:
+        dong.append(f"{cat} mục FAIL khác bị cắt vì menu tối đa {MAX_BUG}")
+    dong = " · ".join(dong)
+    return {**kq, "bugs": bugs + them, "tom_tat": f"{kq.get('tom_tat') or ''}\n{dong}".strip(),
+            "dong_chua_xep": [*(kq.get("dong_chua_xep") or []), dong]}   # tin goc luot verify khong dung tom_tat
 
 
 def cuu_ket_qua(kq: dict, out: Path, package: str, tu_luc: float | None) -> dict:

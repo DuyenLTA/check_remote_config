@@ -29,7 +29,7 @@ import re
 import time
 
 from . import (act_compound, act_exec, act_resolver, chup_man, device_app, drive_probes, fo_flow,
-               fo_screens,
+               fo_screens, lfo_cho_tay_huong_dan,
                fo_steps, mau_chu, quan_sat, screencap, tag_logcat, ui_dump, ui_names)
 
 log = logging.getLogger(__name__)
@@ -164,6 +164,7 @@ async def drive(client, serial: str, package: str, steps, log_fn=_noop,
                 xml, shot = man_cu, {"thumb": "", "warning": ""}
             else:
                 xml = await ui_dump.dump(client, serial)
+                xml = await lfo_cho_tay_huong_dan.cho_tay(client, serial, activity, xml)
                 # Chup cung luc voi dump -> anh va cay node ta CUNG mot man hinh.
                 shot = await screencap.capture(client, serial, giu_png=bool(mau_can))
             nodes = ui_dump.app_nodes(ui_dump.parse_dump(xml), package)

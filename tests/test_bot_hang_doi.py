@@ -66,6 +66,19 @@ def test_verify_va_check_cung_build_khong_chan_nhau(tmp_path):
     assert q.them({**job(4), "loai_job": "check"}) is None
 
 
+
+def test_dev_day_lai_cung_version_xep_sau_luot_cu(tmp_path):
+    """Ban build moi cung version (tin build khac) duoc xep sau luot ban cu dang chay, khong bi coi la trung;
+    cung tin build bam Check hai lan van chi xep mot lan. Cung package van chay lan luot."""
+    q = h.HangDoi(tmp_path / "q.json")
+    assert q.them({**job(1), "link_tin": "u/1106"}) == 1
+    assert q.lay()["msg_id"] == 1                                     # ban 11:06 dang chay
+    assert q.them({**job(2), "link_tin": "u/1122"}) == 2              # ban 11:22 xep sau
+    assert q.them({**job(3), "link_tin": "u/1122"}) is None           # cung tin build -> trung
+    assert q.lay() is None                                            # cung package: cho luot cu xong
+    q.xong(q.jobs[0])
+    assert q.lay()["msg_id"] == 2
+
 def test_huy_chi_bo_job_dang_cho(tmp_path):
     q = h.HangDoi(tmp_path / "q.json")
     for i in (1, 2, 3, 4):

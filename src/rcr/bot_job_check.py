@@ -139,6 +139,10 @@ async def bao_ket_qua(bot, job: dict, qa, out: Path) -> None:
         if cuu is not job["kq"]:
             bot.q.cap_nhat(job, kq=cuu)        # sua tai cho: cac buoc sau (da_bao, da_bao_bug) ghi vao dung job
         if job.get("loai_job") != "sub":
+            # FAIL trong file luot ma Claude khong xep vao `bugs` -> them vao menu (luat o code, user chot 22/12/2026)
+            them_fail = bot_bug_tu_file_luot.bo_sung_fail_chua_xep(job["kq"], out, job["package"], job.get("bat_dau"))
+            if them_fail is not job["kq"]:
+                bot.q.cap_nhat(job, kq=them_fail)
             # ID ads lech sheet thong so KT cung la bug (user chot 15/12/2026): doc audit bang code, them vao menu.
             # ID luot nay da load (log thu muc luot + do tay cung ngay) thi khong tinh "co ma khong dung".
             f_rp = bot_cong_viec.file_report(job["kq"], out)

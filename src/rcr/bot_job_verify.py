@@ -16,7 +16,7 @@ from pathlib import Path
 
 import discord
 
-from . import (bot_chay_claude, bot_cong_viec, bot_dung_luot, bot_forum, bot_jira_marker, bot_kenh_project,
+from . import (bot_bug_tu_file_luot, bot_chay_claude, bot_cong_viec, bot_dung_luot, bot_forum, bot_jira_marker, bot_kenh_project,
                bot_kiem_testvsl)
 from . import bot_jira_rest as jira
 from . import bot_tin_goc as tin_goc
@@ -137,8 +137,11 @@ def _ly_do_giu(kq: dict, u: dict) -> str:
         return kq["loi_nhom"][u["case"]]
     if kq.get("trang_thai") != "XONG":
         return f"lượt {kq.get('trang_thai')}: {kq.get('tom_tat', '')}"
-    vd = next((c.get("verdict") for c in kq.get("cases") or [] if c.get("case") == u["case"]), "")
-    return f"verdict {vd}" if vd else "Claude không trả verdict cho case này"
+    for case in v.cases_cua(u):         # bug gom nhieu case: ly do cua case dau tien chua ket luan duoc
+        vd = next((c.get("verdict") for c in kq.get("cases") or [] if c.get("case") == case), "")
+        if vd not in ("PASS", "FAIL"):
+            return f"case {case}: verdict {vd}" if vd else f"Claude không trả verdict cho case {case}"
+    return "Claude không trả verdict cho case này"
 
 
 async def _con_nguyen_trang_thai(bot, verify: list[dict]) -> set[str]:
@@ -255,7 +258,7 @@ def _doi_rc(job: dict, lo: str) -> bool:
 
 async def _chay_nhom(job: dict, vm, dau: str, serial: str, repo: Path, out: Path, lo: str, us: list[dict]) -> dict:
     ck, sub, id_ads = lo == "checklist", lo == "sub", lo == "id_ads"
-    cases = sorted({u["case"] for u in us})
+    cases = sorted({c for u in us for c in v.cases_cua(u)})      # bug gom nhieu case: chay lai du moi case
     het_gio = (bot_chay_claude.TIMEOUT_VERIFY_SUB if sub else
                bot_chay_claude.TIMEOUT_VERIFY_CHECKLIST if ck else bot_chay_claude.TIMEOUT_VERIFY)
     if not sub and not id_ads:                        # sub / check ID ads khong doi Remote Config
@@ -267,6 +270,8 @@ async def _chay_nhom(job: dict, vm, dau: str, serial: str, repo: Path, out: Path
     bat_dau = time.time()
     kq = await asyncio.to_thread(bot_chay_claude.chay, job["package"], serial, repo, het_gio, out, cases,
                                  verify_bugs=us)
+    if not id_ads and not sub:      # FAIL vung anh huong Claude khong xep vao `bugs` van len menu (user chot 22/12/2026)
+        kq = bot_bug_tu_file_luot.bo_sung_fail_chua_xep(kq, out, job["package"], bat_dau, verify_bugs=us)
     if id_ads and kq.get("trang_thai") == "XONG":
         # Verdict do code dat tu trang audit moi, khong theo loi model (ID ads lech sheet la bug, user chot 15/12/2026)
         kq = verify_bug_id_ads.gan_ket(kq, us, job["package"], bat_dau)

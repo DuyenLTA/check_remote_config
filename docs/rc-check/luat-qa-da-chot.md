@@ -97,3 +97,7 @@ User thêm/sửa tab "Tổng hợp SDK x" bất cứ lúc nào: mỗi lượt to
   show + hứng (cả nhánh cuối luồng); điều hướng + tắt màn mới; tắt màn cũ `enable_*_screen`; đổi nguồn config
   (language_code, fallback); new/old user + kill giữa luồng; resume. **Không** đưa event `*_view` / `*_complete` /
   `complete_ob_flow` vào. Điều kiện không tạo được → BLOCKED.
+- **Vùng ảnh hưởng khi verify bug** (user chốt 21/12/2026): chỉ là chỗ BẢN FIX đụng tới (case liên quan trực tiếp tới bug: cùng
+  màn / key RC / ad unit), không chạy lại gần hết bộ, **không kéo nhóm AH** (`SDKxxx-AHyy-zz`) vào — nhóm AH là bộ của lượt
+  check round 1, không phải vùng ảnh hưởng của một bản fix (trừ khi chính bug nằm trong case AH đó). Chặn cứng trong code:
+  bot đặt env `RCR_VERIFY_CASE_BUG`, `rcr-check` bỏ case AH khỏi `--case`; `anh_huong` / `bugs` của KET_QUA cũng lọc AH.

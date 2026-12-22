@@ -54,6 +54,8 @@ PROMPT = (
     "Server/DC, khong co accountId: field Reviewer gan theo username (`name`).\n"
     "Moi issue PHAI co label `auto-qa` (bot dung label nay de tim bug can verify lai). Neu bug co truong `marker`, "
     "chep NGUYEN VAN gia tri do thanh mot dong rieng o CUOI description (khong sua, khong them ky tu dinh dang).\n"
+    "Bug co truong `cases` (nhieu case FAIL cung mot loi gom thanh mot bug): description PHAI liet ke DU moi case do "
+    "(mot dong `Case bi loi: <ma 1>, <ma 2>, ...`), khong rut gon thanh 'va cac case khac'.\n"
     "Moi bug mot issue. KHONG dua link report (claude.ai) vao description: bot tu dinh kem anh bang chung cua "
     "tung case vao issue sau khi tao (user chot 17/11/2026). Luot nay do bot Discord goi, khong co nguoi "
     "tra loi: skill can hoi gi thi dung bug do, ghi ly do vao `loi`.\n"
@@ -72,7 +74,8 @@ def them_marker(bugs: list[dict], loai_ban: str, package: str) -> list[dict]:
     ra = []
     for b in bugs:
         try:
-            ra.append({**b, "marker": bot_jira_marker.dong_marker(str(b.get("case") or ""), loai_ban, package)})
+            ra.append({**b, "marker": bot_jira_marker.dong_marker(
+                str(b.get("case") or ""), loai_ban, package, b.get("cases"))})
         except ValueError:
             ra.append(dict(b))
     return ra

@@ -90,7 +90,7 @@ async def _xu_ly_build(bot, m: discord.Message, tin: dict, chu: str, kenh, out: 
         # QA gui lai tin build de chay lai -> tro ve tin Check cu (build chi co luot verify thi khong co tin Check)
         if m.channel.id == bot.kenh_qa and any(t.get("loai_job") in (None, "check") for t in cu):
             await bot._hoi_lai(m, tin)
-        elif bot_dev_day_lai.la_dev_day_lai(bot, m, cu):
+        elif bot_dev_day_lai.la_dev_day_lai(bot, m, cu) and not await bot_dev_day_lai.dang_cheo_kenh(bot, m, cu):
             log.info("dev day lai cung version: %s %s (%s)", tin["ma"], tin["version"], m.jump_url)
             await bot_dev_day_lai.dev_day_lai(bot, tin, m.jump_url, kenh, out)
             # Dev day lai ban fix cung version + so build: plan dang "Fixing" cung ve "sẵn build" (user hoi 10/12/2026)
@@ -179,13 +179,17 @@ async def hoi_lai(bot, m: discord.Message, tin: dict) -> None:
         await m.reply(kq, mention_author=False)
 
 
-async def hoi_lai_build(bot, tin: dict, link_tin: str, gui, doi: dict | None = None) -> str:
+async def hoi_lai_build(bot, tin: dict, link_tin: str, gui, doi: dict | None = None,
+                        ban_moi: bool = False) -> str:
     """Tao tin hoi MOI cho build da hoi (giu thong tin build cua lan hoi gan nhat). `gui(chu)` gui tin
     (tra loi duoi tin QA, hoac gui vao kenh QA khi go /check). Dang cho / dang chay thi khong tao luot trung.
     `doi`: truong build thay cho lan hoi cu (QA go /check kem SDK khac). Tra cau tom tat; cau bat dau bang
-    "Build" la bao trang thai (chua tao tin nao)."""
+    "Build" la bao trang thai (chua tao tin nao).
+    `ban_moi`: dev bao ban build MOI (day lai cung version) -> van hoi Check ca khi luot ban truoc dang cho / chay
+    (user chot 09/12/2026: khong bao gio duoc lo build); bam Check thi luot moi xep sau luot cu cung package."""
     cung = [t for t in tin_da_hoi(bot, tin) if t.get("loai_job") in (None, "check")]   # bo verify / sub
-    if any(bot.q.vi_tri(t["msg_id"]) is not None for t in cung):
+    dang = any(bot.q.vi_tri(t["msg_id"]) is not None for t in cung)
+    if dang and not ban_moi:
         return f"Build **{tin['ma']}** `{tin['version']}` đang chờ / đang chạy — xong bot báo kết quả."
     c_cu = max(cung, key=lambda t: int(t["msg_id"]))   # snowflake tang dan -> lan hoi gan nhat
     qa = await bot_forum.gui_goc(bot, c_cu, f"**{c_cu['ma']}** `{c_cu['version']}`…", gui)
@@ -193,7 +197,9 @@ async def hoi_lai_build(bot, tin: dict, link_tin: str, gui, doi: dict | None = N
     # Tin luu tu truoc 31/10/2026 con ghi "debug" -> tinh lai: gio moi build deu cai ban release.
     c.update(link_tin=link_tin, msg_id=qa.id, loai_ban=build_ma_app.loai_ban(c), **bot_forum.kenh_cua(qa))
     bot.q.nho_tin(c)
-    await qa.edit(content=bot_cong_viec.tin_hoi(c), view=nut(*NUT_HOI, msg_id=qa.id))
+    ghi = ("\n⏳ Bản build trước cùng version đang chờ / đang chạy — bấm **Check** thì lượt bản mới này xếp ngay sau."
+           if dang else "")
+    await qa.edit(content=bot_cong_viec.tin_hoi(c) + ghi, view=nut(*NUT_HOI, msg_id=qa.id))
     return f"Đã gửi tin hỏi Check mới: {qa.jump_url}"
 
 

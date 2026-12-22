@@ -19,6 +19,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
+import os
 import sys
 import time
 from pathlib import Path
@@ -28,7 +29,7 @@ from . import (
     discord_notify, chia_luot_tro_giup,
     discord_run_message, tc_pham_vi, tc_select, tc_source, tc_tinh_nang_rieng,
 )
-from . import don_rac_out, tong_hop_sdk
+from . import don_rac_out, tong_hop_sdk, verify_anh_huong
 from .adb_client import AdbClient
 from .adb_parsers import AdbError
 from .models import RcError
@@ -43,6 +44,17 @@ DEFAULT_OUT = Path(__file__).resolve().parents[2] / "out"
 
 
 _BAT_DAU = time.monotonic()
+
+
+def loc_case_verify(case: str | None) -> tuple[str, list[str]]:
+    """Luot verify cua bot (env RCR_VERIFY_CASE_BUG = case cua bug): bo case nhom AH khoi `--case`, tru case AH ma chinh
+    bug nam trong. Khong co env (luot check thuong) -> giu nguyen. Tra (--case moi, case da bo)."""
+    cua_bug = [c for c in os.environ.get(verify_anh_huong.ENV_CASE_BUG, "").split(",") if c.strip()]
+    if not cua_bug or not case:
+        return case or "", []
+    ds = [c.strip() for c in case.split(",") if c.strip()]
+    giu, bo = verify_anh_huong.bo_case_ah(ds, [{"case": c.strip()} for c in cua_bug])
+    return ",".join(giu), bo
 
 
 def _log(msg: str) -> None:
@@ -294,6 +306,10 @@ async def _tren_may(args: argparse.Namespace, client, serial: str, started: floa
             _log(f"--case all: chay {len(runnable)} case")
             if not runnable:
                 raise RcError("--case all: bo TC khong co case nao tool chay duoc.")
+        args.case, ah_bo = loc_case_verify(args.case)
+        if ah_bo:
+            _log(f"verify: bo {len(ah_bo)} case nhom AH khoi --case (khong phai vung anh huong cua ban fix): "
+                 f"{', '.join(ah_bo)}")
         if args.case:
             # File dang chay tiep la moi nhat -> dung SAU de thang cac file --gop.
             goc_gop = luot_file.doc_nhieu(args.gop, args.package)[1] if args.gop else []

@@ -168,9 +168,13 @@ PROMPT = (
     '"tom_tat": "<tieng Viet, toi da 300 ky tu: so PASS/FAIL hoac ly do dung>", '
     '"bugs": [{{"case": "<ma case>", "tieu_de": "<tom tat bug>", "precondition": "<config/user state>", '
     '"buoc": "<buoc tai hien>", "expected": "<dong Expected>", "thuc_te": "<so do that>", '
-    '"muc_do": "Highest|High|Medium|Low"}}]}}\n'
+    '"muc_do": "Highest|High|Medium|Low", "cases": ["<ma case FAIL khac gop vao bug nay, bo trong neu bug chi co 1 case>"]}}]}}\n'
     "Moi chu trong `tom_tat` va `bugs` (bot dang len Discord) viet tieng Viet CO DAU day du. "
     "`bugs` chi gom FAIL da ra lai theo muc 5d (FAIL gia, loi tool thi khong dua vao); khong co thi []. "
+    "Nhieu case FAIL cung MOT loi (cung nguyen nhan: cung dong thuc te, cung muc checklist Sai, cung ad unit + cung "
+    "kieu sai) thi GOM thanh MOT bug: `case` = ma case dau, `cases` = MOI ma case bi loi do (ke ca case dau), tieu_de "
+    "neu loi chung + so case; KHONG tach moi case mot bug. Khac man / khac ad unit / khac kieu sai thi van la bug rieng. "
+    "Bot cung tu them FAIL trong file luot ma ban bo sot, nhung ban gom dung loi thi menu gon hon.\n"
     "KHONG hoi user, KHONG tu log Jira: bot dua danh sach nay len Discord cho QA tick.\n"
     "Co bug (`bugs` khac []) thi report phai dung xong truoc khi tra loi, ke ca khi dung giua luot (trang_thai DUNG) "
     "hay con dong chua do: dung report tam, ghi ro phan chua xong - bot dinh kem file report cho QA review bug."
@@ -234,7 +238,8 @@ PROMPT_VERIFY_CHECKLIST = (
     "Tra loi hoan toan bang tieng Viet. Luot nay do bot Discord goi de VERIFY bug dev bao da fix, bug thuoc NHANH CHECKLIST "
     "Next-Gen, CHI cac ma dong: {cases}. KHONG chay /rc-check, KHONG preflight, KHONG check ID ads, KHONG chay ca checklist: "
     "chi chay MOT lenh `rcr-sdk-check --package {package} --serial {serial} --muc {muc}` (cwd repo nay; them muc chua dong "
-    "anh huong neu can - xem buoc danh gia vung anh huong ben duoi), doc ket cua dung cac ma dong tren + dong anh huong "
+    "anh huong neu can - xem buoc danh gia vung anh huong ben duoi; ma dong anh huong khai them `--dong HT-02,EV-07` de "
+    "report hien ca dong do, report chi hien dong bug + dong anh huong), doc ket cua dung cac ma dong tren + dong anh huong "
     "trong output / report; dong nao ra DO_TAY thi CHI do tay dong do (theo sdk-check/WORKFLOW.md), khong do tay dong "
     "khac.\n"
     "Khong co nguoi ngoi truoc may: gap diem can nguoi quyet thi dung. Khong commit/push. KHONG doc/sua/log Jira - bot tu lam "
@@ -307,8 +312,12 @@ PROMPT_TINH_NANG = (
     '"tom_tat": "<tieng Viet co dau, toi da 300 ky tu: so PASS/FAIL tung tab hoac ly do dung>", '
     '"bugs": [{{"case": "<tab>#<ma case>", "tieu_de": "<tom tat bug>", "precondition": "<config/user state>", '
     '"buoc": "<buoc tai hien>", "expected": "<dong Expected>", "thuc_te": "<so do that>", '
-    '"muc_do": "Highest|High|Medium|Low"}}]}}\n'
-    "`bugs` chi gom FAIL da ra lai theo muc 5d; khong co thi []. KHONG hoi user, KHONG tu log Jira."
+    '"muc_do": "Highest|High|Medium|Low", "cases": ["<ma case FAIL khac gop vao bug nay, bo trong neu bug chi co 1 case>"]}}]}}\n'
+    "`bugs` chi gom FAIL da ra lai theo muc 5d; khong co thi []. KHONG hoi user, KHONG tu log Jira. "
+    "Nhieu case FAIL cung MOT loi (cung nguyen nhan: cung dong thuc te, cung muc checklist Sai, cung ad unit + cung "
+    "kieu sai) thi GOM thanh MOT bug: `case` = ma case dau, `cases` = MOI ma case bi loi do (ke ca case dau), tieu_de "
+    "neu loi chung + so case; KHONG tach moi case mot bug. Khac man / khac ad unit / khac kieu sai thi van la bug rieng. "
+    "Bot cung tu them FAIL trong file luot ma ban bo sot, nhung ban gom dung loi thi menu gon hon."
 )
 
 
@@ -462,7 +471,12 @@ def doc_bugs(bugs) -> list[dict]:
     ra = []
     for b in bugs:
         if isinstance(b, dict) and str(b.get("case") or "").strip():
-            ra.append({x: str(b.get(x) or "").strip()[:MAX_TRUONG_BUG] for x in TRUONG_BUG})
+            muc = {x: str(b.get(x) or "").strip()[:MAX_TRUONG_BUG] for x in TRUONG_BUG}
+            gop = [str(c).strip() for c in (b.get("cases") if isinstance(b.get("cases"), list) else [])
+                   if str(c or "").strip()]
+            if gop:                      # bug gom nhieu case FAIL: bot dung de khong them lai tung case thanh bug rieng
+                muc["cases"] = gop[:MAX_BUG]
+            ra.append(muc)
     return ra[:MAX_BUG]
 
 
@@ -476,13 +490,18 @@ def doc_cases(cases) -> list[dict]:
             for c in cases if isinstance(c, dict) and str(c.get("case") or "").strip()][:MAX_BUG]
 
 
-def moi_truong() -> dict[str, str]:
+def moi_truong(verify_bugs: list[dict] | None = None) -> dict[str, str]:
     """Env cua luot: tat webhook `rcr-notify` (DISCORD_NOTIFY=0) - bot da bao vao chinh tin
     cua build, webhook gui them la kenh nhan hai tin cho mot viec (user chot 27/10/2026).
 
     `claude -p` mac dinh chi cho viec nen 10 phut roi giet: AIP882 29/10/2026 workflow audit (~15 phut) bi giet,
     luot ket thuc chua chay case nao. Cho vo han - timeout cua luot (TIMEOUT_*) van chan tren."""
-    return {**os.environ, "DISCORD_NOTIFY": "0", "CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS": "0"}
+    env = {**os.environ, "DISCORD_NOTIFY": "0", "CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS": "0"}
+    env.pop(verify_anh_huong.ENV_CASE_BUG, None)
+    cua_bug = verify_anh_huong.case_bug(verify_bugs or [])
+    if cua_bug:               # luot verify: rcr-check tu bo case nhom AH khoi --case (vung anh huong khong keo nhom AH)
+        env[verify_anh_huong.ENV_CASE_BUG] = ",".join(cua_bug)
+    return env
 
 
 def thu_muc_luot(repo: Path, package: str, serial: str) -> Path:
@@ -550,6 +569,23 @@ def _khoa_job(repo: Path, serial: str):
 
 
 def chay(package: str, serial: str, repo: Path, timeout: int, log_dir: Path,
+         cases: list[str] | None = None, *args, verify_bugs: list[dict] | None = None, **kw) -> dict:
+    """Nhu `_chay_mot_nhom`, nhung cases thuoc nhieu nhom (TC / checklist / sub / IAA / ID ads) thi tach nhom roi chay
+    lan luot, gop ket qua - khong bao gio dung ca luot vi tron nhom (AIP872 2.1.0 (21): EV-06, HT-11, IAA-09-01)."""
+    from . import bot_verify_chia_nhom_case as chia_nhom, bot_verify_jira
+
+    if not cases or len({bot_verify_jira.loai_case(x) for x in cases}) <= 1:
+        return _chay_mot_nhom(package, serial, repo, timeout, log_dir, cases, *args, verify_bugs=verify_bugs, **kw)
+    bugs = verify_bugs or [{"case": x} for x in dict.fromkeys(cases)]
+    cac = []
+    for lo, us in chia_nhom.chia(bugs):
+        ds = sorted({c for u in us for c in bot_verify_jira.cases_cua(u)})
+        cac.append((lo, us, _chay_mot_nhom(package, serial, repo, timeout, log_dir, ds, *args,
+                                           verify_bugs=us if verify_bugs else None, **kw)))
+    return chia_nhom.gop(cac)
+
+
+def _chay_mot_nhom(package: str, serial: str, repo: Path, timeout: int, log_dir: Path,
          cases: list[str] | None = None, next_gen: bool = False, sdk: str = "", sub_version: str = "",
          bo_qua_plan: bool = False, tabs: list[str] | None = None,
          them_tinh_nang: list[str] | None = None, chay_tiep_tu: float | None = None,
@@ -571,7 +607,7 @@ def chay(package: str, serial: str, repo: Path, timeout: int, log_dir: Path,
         # chen vao. Lenh con biet cha da giu qua env RCR_GIU_MAY. May dang bi luot tay giu -> chay nhu cu (khoa tung lenh).
         with _khoa_job(repo, serial) as env_khoa:
             p = bot_tien_trinh.chay(cmd, serial, timeout, input=prompt, cwd=repo, encoding="utf-8", errors="replace",
-                                    env=moi_truong() | env_khoa | {"RCR_THU_MUC_LUOT": str(thu_muc)}
+                                    env=moi_truong(verify_bugs) | env_khoa | {"RCR_THU_MUC_LUOT": str(thu_muc)}
                                     | ({thoi_gian.ENV_BAT_DAU: str(bat_dau_job)} if bat_dau_job else {}))
     except bot_tien_trinh.BiDung as exc:
         log.write_text(f"DA DUNG: {exc}", encoding="utf-8")
@@ -581,6 +617,10 @@ def chay(package: str, serial: str, repo: Path, timeout: int, log_dir: Path,
         return {"trang_thai": "HET_GIO", "link": "", "tom_tat": f"quá {int(timeout // 60)} phút", "log": str(log)}
     log.write_text(f"exit={p.returncode}\n--- stdout\n{p.stdout}\n--- stderr\n{p.stderr}", encoding="utf-8")
     ra = doc_ket_qua(p.stdout)
+    if verify_bugs:           # chan cung: case nhom AH khong the la "vung anh huong" cua ban fix, du model co liet ke
+        ra["anh_huong"] = verify_anh_huong.loc_anh_huong(ra.get("anh_huong") or [], verify_bugs)
+        ra["bugs"] = [b for b in ra.get("bugs") or [] if not verify_anh_huong.la_case_ah(b.get("case"))
+                      or verify_anh_huong.la_case_cua_bug(b.get("case"), verify_bugs)]
     if p.returncode and ra["trang_thai"] == "XONG":
         ra["trang_thai"] = "LOI"
     ra["log"] = str(log)

@@ -15,10 +15,18 @@ from .bot_chay_claude import PACKAGE_RE
 
 LABEL = "auto-qa"
 LOAI_BAN = ("debug", "release")
-MARKER_RE = re.compile(r"^AUTOQA case=(.{1,120}?) ban=(debug|release) pkg=(\S{1,200})[ \t]*$", re.M)
+MARKER_RE = re.compile(r"^AUTOQA case=(.{1,120}?) ban=(debug|release) pkg=(\S{1,200})(?: cases=(\S{1,3000}))?[ \t]*$", re.M)
 
 
-def dong_marker(case: str, loai_ban: str, package: str) -> str:
+def _cases_hop_le(case: str, cases) -> list[str]:
+    """Case gop (bug gom nhieu case FAIL cung loi) cung loai voi case chinh, khong khoang trang / dau phay de ghi
+    duoc vao marker (`cases=a,b`), khac case chinh."""
+    lo = v.loai_case(case)
+    return [c for c in dict.fromkeys(str(x).strip() for x in cases or [])
+            if c and c != case and v.loai_case(c) == lo and not re.search(r"[\s,]", c)]
+
+
+def dong_marker(case: str, loai_ban: str, package: str, cases=None) -> str:
     """Dong marker de dua vao description; gia tri sai -> ValueError (khong log marker hong)."""
     if v.loai_case(case) is None:
         raise ValueError(f"case không hợp lệ: {case!r}")
@@ -26,7 +34,8 @@ def dong_marker(case: str, loai_ban: str, package: str) -> str:
         raise ValueError(f"loại bản không hợp lệ: {loai_ban!r}")
     if not PACKAGE_RE.match(package or ""):
         raise ValueError(f"package không hợp lệ: {package!r}")
-    return f"AUTOQA case={case} ban={loai_ban} pkg={package}"
+    them = _cases_hop_le(case, cases)
+    return f"AUTOQA case={case} ban={loai_ban} pkg={package}" + (f" cases={','.join(them)}" if them else "")
 
 
 def doc_marker(description) -> dict | None:
@@ -37,7 +46,8 @@ def doc_marker(description) -> dict | None:
     for m in MARKER_RE.finditer(description.replace("\\", "")):
         case, loai_ban, pkg = m.group(1).strip(), m.group(2), m.group(3)
         if v.loai_case(case) and PACKAGE_RE.match(pkg):
-            return {"case": case, "loai_ban": loai_ban, "package": pkg}
+            them = _cases_hop_le(case, (m.group(4) or "").split(","))
+            return {"case": case, "loai_ban": loai_ban, "package": pkg, **({"cases": them} if them else {})}
     return None
 
 
@@ -55,7 +65,7 @@ def gop(jira_items: list[dict], state_uv: list[dict]) -> list[dict]:
                             "bug": (cu.get(i["key"]) or {}).get("bug") or
                                    {"tieu_de": i.get("summary", ""), "thuc_te": i.get("mo_ta", "")},
                             "loai_ban_goc": m["loai_ban"],
-                            "package": m["package"]}
+                            "package": m["package"], **({"cases": m["cases"]} if m.get("cases") else {})}
         elif i["key"] in cu:
             ra[i["key"]] = cu[i["key"]]
         else:

@@ -1,0 +1,458 @@
+12-21 17:45:50.624 19393 27972 V FA-SVC  : Populate EES config from database on cache miss. appId: com.aiart.aivideogenerator.aiphotocreator.phototovideo
+12-21 17:45:50.624 19393 27972 V FA-SVC  : Parsed config. version, gmp_app_id: 1797778798873374, 1:751511187960:android:1a8f3aff550ddeaa68e60d
+12-21 17:45:50.624 19393 27972 V FA-SVC  : EES not loaded for: com.aiart.aivideogenerator.aiphotocreator.phototovideo
+12-21 17:45:50.627 19393 27972 V FA-SVC  : Logging event: origin=app,name=track_ad_matched_request,params=Bundle[{network_status=1, adunitid=ca-app-pub-4584260126367940/3154598094, ga_event_origin(_o)=app, ga_screen_class(_sc)=AIP919AIPhotoVideoMakerMainActivity, ga_screen_id(_si)=2126189023871125338, ad_format=BANNER, ad_source=AdMob Network, ad_platform=Admob}]
+12-21 17:45:50.644 19393 27972 V FA-SVC  : Upload scheduled in approximately ms: 176
+12-21 17:45:50.644 19393 27972 V FA-SVC  : Scheduling upload, millis: 176
+12-21 17:45:50.645 19393 27972 V FA-SVC  : Background event processing time, ms: 19
+12-21 17:45:50.650 19393 27972 V FA-SVC  : Populate EES config from database on cache miss. appId: com.aiart.aivideogenerator.aiphotocreator.phototovideo
+12-21 17:45:50.650 19393 27972 V FA-SVC  : Parsed config. version, gmp_app_id: 1797778798873374, 1:751511187960:android:1a8f3aff550ddeaa68e60d
+12-21 17:45:50.650 19393 27972 V FA-SVC  : EES not loaded for: com.aiart.aivideogenerator.aiphotocreator.phototovideo
+12-21 17:45:50.651 19393 27972 V FA-SVC  : Logging event: origin=app,name=ad_load,params=Bundle[{non_won_ad_source=, load_status=success, ad_unit_id=ca-app-pub-4584260126367940/3154598094, ga_event_origin(_o)=app, ga_screen_class(_sc)=AIP919AIPhotoVideoMakerMainActivity, ga_screen_id(_si)=2126189023871125338, won_ad_source=AdMob Network, ad_format=banner}]
+12-21 17:45:50.654 19393 27972 V FA-SVC  : Upload scheduled in approximately ms: 166
+12-21 17:45:50.654 19393 27972 V FA-SVC  : Scheduling upload, millis: 166
+12-21 17:45:50.654 19393 27972 V FA-SVC  : Background event processing time, ms: 3
+12-21 17:45:50.659 19393 27972 V FA-SVC  : Populate EES config from database on cache miss. appId: com.aiart.aivideogenerator.aiphotocreator.phototovideo
+12-21 17:45:50.660 19393 27972 V FA-SVC  : Parsed config. version, gmp_app_id: 1797778798873374, 1:751511187960:android:1a8f3aff550ddeaa68e60d
+12-21 17:45:50.660 19393 27972 V FA-SVC  : EES not loaded for: com.aiart.aivideogenerator.aiphotocreator.phototovideo
+12-21 17:45:50.665 19393 27972 V FA-SVC  : Upload scheduled in approximately ms: 155
+12-21 17:45:50.665 19393 27972 V FA-SVC  : Scheduling upload, millis: 155
+12-21 17:45:50.665 19393 27972 V FA-SVC  : Background event processing time, ms: 4
+12-21 17:45:50.668 19393 27972 V FA-SVC  : Populate EES config from database on cache miss. appId: com.aiart.aivideogenerator.aiphotocreator.phototovideo
+12-21 17:45:50.669 19393 27972 V FA-SVC  : Parsed config. version, gmp_app_id: 1797778798873374, 1:751511187960:android:1a8f3aff550ddeaa68e60d
+12-21 17:45:50.669 19393 27972 V FA-SVC  : EES not loaded for: com.aiart.aivideogenerator.aiphotocreator.phototovideo
+12-21 17:45:50.669 19393 27972 V FA-SVC  : Logging event: origin=app,name=paid_ad_impression,params=Bundle[{precision=0, adunitid=ca-app-pub-4584260126367940/3154598094, valuemicros=0.0, ga_event_origin(_o)=app, ga_screen_class(_sc)=AIP919AIPhotoVideoMakerMainActivity, ga_screen_id(_si)=2126189023871125338, ad_format=BANNER, currency=USD, ad_source=AdMob Network, ad_platform=Admob, network=com.google.ads.mediation.admob.AdMobAdapter}]
+12-21 17:45:50.671 19393 27972 V FA-SVC  : Upload scheduled in approximately ms: 149
+12-21 17:45:50.671 19393 27972 V FA-SVC  : Scheduling upload, millis: 149
+12-21 17:45:50.671 19393 27972 V FA-SVC  : Background event processing time, ms: 2
+12-21 17:45:50.672 19393 27972 V FA-SVC  : Populate EES config from database on cache miss. appId: com.aiart.aivideogenerator.aiphotocreator.phototovideo
+12-21 17:45:50.672 19393 27972 V FA-SVC  : Parsed config. version, gmp_app_id: 1797778798873374, 1:751511187960:android:1a8f3aff550ddeaa68e60d
+12-21 17:45:50.672 19393 27972 V FA-SVC  : EES not loaded for: com.aiart.aivideogenerator.aiphotocreator.phototovideo
+12-21 17:45:50.673 19393 27972 V FA-SVC  : Logging event: origin=app,name=event_current_total_revenue_ad,params=Bundle[{ga_event_origin(_o)=app, ga_screen_class(_sc)=AIP919AIPhotoVideoMakerMainActivity, ga_screen_id(_si)=2126189023871125338, value=0.0}]
+12-21 17:45:50.676 19393 27972 V FA-SVC  : Upload scheduled in approximately ms: 144
+12-21 17:45:50.676 19393 27972 V FA-SVC  : Scheduling upload, millis: 144
+12-21 17:45:50.676 19393 27972 V FA-SVC  : Background event processing time, ms: 3
+12-21 17:45:50.679 19393 27972 V FA-SVC  : Populate EES config from database on cache miss. appId: com.aiart.aivideogenerator.aiphotocreator.phototovideo
+12-21 17:45:50.679 19393 27972 V FA-SVC  : Parsed config. version, gmp_app_id: 1797778798873374, 1:751511187960:android:1a8f3aff550ddeaa68e60d
+12-21 17:45:50.679 19393 27972 V FA-SVC  : EES not loaded for: com.aiart.aivideogenerator.aiphotocreator.phototovideo
+12-21 17:45:50.679 19393 27972 V FA-SVC  : Logging event: origin=app,name=ad_show,params=Bundle[{ad_unit_id=ca-app-pub-4584260126367940/3154598094, ga_event_origin(_o)=app, ga_screen_class(_sc)=AIP919AIPhotoVideoMakerMainActivity, ga_screen_id(_si)=2126189023871125338, ad_format=banner, show_status=success}]
+12-21 17:45:50.682 19393 27972 V FA-SVC  : Upload scheduled in approximately ms: 138
+12-21 17:45:50.682 19393 27972 V FA-SVC  : Scheduling upload, millis: 138
+12-21 17:45:50.682 19393 27972 V FA-SVC  : Background event processing time, ms: 3
+12-21 17:45:50.685 19393 27972 V FA-SVC  : Populate EES config from database on cache miss. appId: com.aiart.aivideogenerator.aiphotocreator.phototovideo
+12-21 17:45:50.685 19393 27972 V FA-SVC  : Parsed config. version, gmp_app_id: 1797778798873374, 1:751511187960:android:1a8f3aff550ddeaa68e60d
+12-21 17:45:50.685 19393 27972 V FA-SVC  : EES not loaded for: com.aiart.aivideogenerator.aiphotocreator.phototovideo
+12-21 17:45:50.685 19393 27972 V FA-SVC  : Logging event: origin=am,name=ad_impression(_ai),params=Bundle[{ad_unit_name=ca-app-pub-4584260126367940/3154598094, ga_event_origin(_o)=am, ga_screen_class(_sc)=AIP919AIPhotoVideoMakerMainActivity, ga_screen_id(_si)=2126189023871125338, ad_event_id(_aeid)=2126189023871125342, value=0, ad_format=banner, currency=USD, ad_source=AdMob Network, ad_platform=AdMob}]
+12-21 17:45:50.834 19393 27972 V FA-SVC  : dsid is cleared due to data control: com.aiart.aivideogenerator.aiphotocreator.phototovideo
+12-21 17:45:50.834 19393 27972 V FA-SVC  : Uploading data. app, uncompressed size, data: com.aiart.aivideogenerator.aiphotocreator.phototovideo, 2572, 
+12-21 17:45:50.834 19393 27972 V FA-SVC  : batch {
+12-21 17:45:50.834 19393 27972 V FA-SVC  :   bundle {
+12-21 17:45:50.834 19393 27972 V FA-SVC  :     protocol_version: 1
+12-21 17:45:50.834 19393 27972 V FA-SVC  :     platform: android
+12-21 17:45:50.834 19393 27972 V FA-SVC  :     gmp_version: 199009
+12-21 17:45:50.834 19393 27972 V FA-SVC  :     uploading_gmp_version: 264934
+12-21 17:45:50.834 19393 27972 V FA-SVC  :     dynamite_version: 223
+12-21 17:45:50.834 19393 27972 V FA-SVC  :     config_version: 1797778798873374
+12-21 17:45:50.834 19393 27972 V FA-SVC  :     gmp_app_id: 1:751511187960:android:1a8f3aff550ddeaa68e60d
+12-21 17:45:50.834 19393 27972 V FA-SVC  :     app_id: com.aiart.aivideogenerator.aiphotocreator.phototovideo
+12-21 17:45:50.834 19393 27972 V FA-SVC  :     app_version: 2.4.0
+12-21 17:45:50.834 19393 27972 V FA-SVC  :     app_version_major: 25
+12-21 17:45:50.834 19393 27972 V FA-SVC  :     firebase_instance_id: faJSgXP2SIWTudqVWEiZvx
+12-21 17:45:50.834 19393 27972 V FA-SVC  :     dev_cert_hash: -6111931178375827308
+12-21 17:45:50.834 19393 27972 V FA-SVC  :     app_store: com.google.android.packageinstaller
+12-21 17:45:50.834 19393 27972 V FA-SVC  :     upload_timestamp_millis: 1797849950823
+12-21 17:45:50.834 19393 27972 V FA-SVC  :     start_timestamp_millis: 1797849950612
+12-21 17:45:50.834 19393 27972 V FA-SVC  :     end_timestamp_millis: 1797849950643
+12-21 17:45:50.834 19393 27972 V FA-SVC  :     previous_bundle_start_timestamp_millis: 1797849949066
+12-21 17:45:50.834 19393 27972 V FA-SVC  :     previous_bundle_end_timestamp_millis: 1797849949560
+12-21 17:45:50.834 19393 27972 V FA-SVC  :     app_instance_id: ad4684d46811322b8f0a3575948fbf99
+12-21 17:45:50.834 19393 27972 V FA-SVC  :     resettable_device_id: a51afbc2-7c28-459b-8c59-6bd0a779397e
+12-21 17:45:50.834 19393 27972 V FA-SVC  :     ds_id: 
+12-21 17:45:50.834 19393 27972 V FA-SVC  :     limited_ad_tracking: false
+12-21 17:45:50.834 19393 27972 V FA-SVC  :     os_version: 17
+12-21 17:45:50.834 19393 27972 V FA-SVC  :     device_model: Pixel 6
+12-21 17:45:50.834 19393 27972 V FA-SVC  :     user_default_language: en-us
+12-21 17:45:50.834 19393 27972 V FA-SVC  :     time_zone_offset_minutes: 420
+12-21 17:45:50.834 19393 27972 V FA-SVC  :     bundle_sequential_index: 6432
+12-21 17:45:50.834 19393 27972 V FA-SVC  :     delivery_index: 350
+12-21 17:45:50.834 19393 27972 V FA-SVC  :     service_upload: true
+12-21 17:45:50.834 19393 27972 V FA-SVC  :     health_monitor: 
+12-21 17:45:50.834 19393 27972 V FA-SVC  :     consent_signals: G1--
+12-21 17:45:50.834 19393 27972 V FA-SVC  :     is_dma_region: false
+12-21 17:45:50.834 19393 27972 V FA-SVC  :     consent_diagnostics: 19911
+12-21 17:45:50.834 19393 27972 V FA-SVC  :     target_os_version: 37
+12-21 17:45:50.834 19393 27972 V FA-SVC  :     user_property {
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       set_timestamp_millis: 1797844086186
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       name: first_open_time(_fot)
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       string_value: 
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       int_value: 1797847200000
+12-21 17:45:50.834 19393 27972 V FA-SVC  :     }
+12-21 17:45:50.834 19393 27972 V FA-SVC  :     user_property {
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       set_timestamp_millis: 1797844086186
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       name: first_open_after_install(_fi)
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       string_value: 
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       int_value: 1
+12-21 17:45:50.834 19393 27972 V FA-SVC  :     }
+12-21 17:45:50.834 19393 27972 V FA-SVC  :     user_property {
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       set_timestamp_millis: 1797849874814
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       name: ga_session_number(_sno)
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       string_value: 
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       int_value: 71
+12-21 17:45:50.834 19393 27972 V FA-SVC  :     }
+12-21 17:45:50.834 19393 27972 V FA-SVC  :     user_property {
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       set_timestamp_millis: 1797849874814
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       name: ga_session_id(_sid)
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       string_value: 
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       int_value: 1797849874
+12-21 17:45:50.834 19393 27972 V FA-SVC  :     }
+12-21 17:45:50.834 19393 27972 V FA-SVC  :     user_property {
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       set_timestamp_millis: 1797849950825
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       name: lifetime_user_engagement(_lte)
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       string_value: 
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       int_value: 3675427
+12-21 17:45:50.834 19393 27972 V FA-SVC  :     }
+12-21 17:45:50.834 19393 27972 V FA-SVC  :     user_property {
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       set_timestamp_millis: 1797849950825
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       name: session_user_engagement(_se)
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       string_value: 
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       int_value: 74123
+12-21 17:45:50.834 19393 27972 V FA-SVC  :     }
+12-21 17:45:50.834 19393 27972 V FA-SVC  :     user_property {
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       set_timestamp_millis: 1797849950826
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       name: non_personalized_ads(_npa)
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       string_value: 
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       int_value: 0
+12-21 17:45:50.834 19393 27972 V FA-SVC  :     }
+12-21 17:45:50.834 19393 27972 V FA-SVC  :     event {
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       name: track_ad_matched_request
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       timestamp_millis: 1797849950612
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       corrected_timestamp_millis: 1797849948235
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       previous_timestamp_millis: 1797849880795
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       param {
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         name: network_status
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         int_value: 1
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       }
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       param {
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         name: adunitid
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         string_value: ca-app-pub-4584260126367940/3154598094
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       }
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       param {
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         name: ga_event_origin(_o)
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         string_value: app
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       }
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       param {
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         name: _r
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         int_value: 1
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       }
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       param {
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         name: ga_screen_class(_sc)
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         string_value: AIP919AIPhotoVideoMakerMainActivity
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       }
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       param {
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         name: ga_screen_id(_si)
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         int_value: 2126189023871125338
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       }
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       param {
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         name: _dbg
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         int_value: 1
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       }
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       param {
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         name: ad_format
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         string_value: BANNER
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       }
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       param {
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         name: ad_source
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         string_value: AdMob Network
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       }
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       param {
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         name: ad_platform
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         string_value: Admob
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       }
+12-21 17:45:50.834 19393 27972 V FA-SVC  :     }
+12-21 17:45:50.834 19393 27972 V FA-SVC  :     event {
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       name: ad_load
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       timestamp_millis: 1797849950613
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       corrected_timestamp_millis: 1797849948236
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       previous_timestamp_millis: 1797849940769
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       param {
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         name: non_won_ad_source
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         string_value: 
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       }
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       param {
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         name: load_status
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         string_value: success
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       }
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       param {
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         name: ad_unit_id
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         string_value: ca-app-pub-4584260126367940/3154598094
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       }
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       param {
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         name: ga_event_origin(_o)
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         string_value: app
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       }
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       param {
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         name: _r
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         int_value: 1
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       }
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       param {
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         name: ga_screen_class(_sc)
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         string_value: AIP919AIPhotoVideoMakerMainActivity
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       }
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       param {
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         name: ga_screen_id(_si)
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         int_value: 2126189023871125338
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       }
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       param {
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         name: _dbg
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         int_value: 1
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       }
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       param {
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         name: won_ad_source
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         string_value: AdMob Network
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       }
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       param {
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         name: ad_format
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         string_value: banner
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       }
+12-21 17:45:50.834 19393 27972 V FA-SVC  :     }
+12-21 17:45:50.834 19393 27972 V FA-SVC  :     event {
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       name: paid_ad_impression_value
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       timestamp_millis: 1797849950634
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       corrected_timestamp_millis: 1797849948257
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       previous_timestamp_millis: 1797849881680
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       param {
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         name: precision
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         int_value: 0
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       }
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       param {
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         name: adunitid
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         string_value: ca-app-pub-4584260126367940/3154598094
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       }
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       param {
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         name: ga_event_origin(_o)
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         string_value: app
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       }
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       param {
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         name: _r
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         int_value: 1
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       }
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       param {
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         name: ga_screen_class(_sc)
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         string_value: AIP919AIPhotoVideoMakerMainActivity
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       }
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       param {
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         name: ga_screen_id(_si)
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         int_value: 2126189023871125338
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       }
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       param {
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         name: _dbg
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         int_value: 1
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       }
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       param {
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         name: value
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         double_value: 0.0
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       }
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       param {
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         name: ad_format
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         string_value: BANNER
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       }
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       param {
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         name: currency
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         string_value: USD
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       }
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       param {
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         name: ad_source
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         string_value: AdMob Network
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       }
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       param {
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         name: ad_platform
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         string_value: Admob
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       }
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       param {
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         name: network
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         string_value: com.google.ads.mediation.admob.AdMobAdapter
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       }
+12-21 17:45:50.834 19393 27972 V FA-SVC  :     }
+12-21 17:45:50.834 19393 27972 V FA-SVC  :     event {
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       name: paid_ad_impression
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       timestamp_millis: 1797849950635
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       corrected_timestamp_millis: 1797849948258
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       previous_timestamp_millis: 1797849881682
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       param {
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         name: precision
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         int_value: 0
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       }
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       param {
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         name: adunitid
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         string_value: ca-app-pub-4584260126367940/3154598094
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       }
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       param {
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         name: valuemicros
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         double_value: 0.0
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       }
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       param {
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         name: ga_event_origin(_o)
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         string_value: app
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       }
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       param {
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         name: _r
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         int_value: 1
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       }
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       param {
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         name: ga_screen_class(_sc)
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         string_value: AIP919AIPhotoVideoMakerMainActivity
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       }
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       param {
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         name: ga_screen_id(_si)
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         int_value: 2126189023871125338
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       }
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       param {
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         name: _dbg
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         int_value: 1
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       }
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       param {
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         name: ad_format
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         string_value: BANNER
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       }
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       param {
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         name: currency
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         string_value: USD
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       }
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       param {
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         name: ad_source
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         string_value: AdMob Network
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       }
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       param {
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         name: ad_platform
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         string_value: Admob
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       }
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       param {
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         name: network
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         string_value: com.google.ads.mediation.admob.AdMobAdapter
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       }
+12-21 17:45:50.834 19393 27972 V FA-SVC  :     }
+12-21 17:45:50.834 19393 27972 V FA-SVC  :     event {
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       name: event_current_total_revenue_ad
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       timestamp_millis: 1797849950635
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       corrected_timestamp_millis: 1797849948258
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       previous_timestamp_millis: 1797849881686
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       param {
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         name: ga_event_origin(_o)
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         string_value: app
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       }
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       param {
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         name: _r
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         int_value: 1
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       }
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       param {
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         name: ga_screen_class(_sc)
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         string_value: AIP919AIPhotoVideoMakerMainActivity
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       }
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       param {
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         name: ga_screen_id(_si)
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         int_value: 2126189023871125338
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       }
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       param {
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         name: _dbg
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         int_value: 1
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       }
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       param {
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         name: value
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         double_value: 0.0
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       }
+12-21 17:45:50.834 19393 27972 V FA-SVC  :     }
+12-21 17:45:50.834 19393 27972 V FA-SVC  :     event {
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       name: ad_show
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       timestamp_millis: 1797849950637
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       corrected_timestamp_millis: 1797849948260
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       previous_timestamp_millis: 1797849881652
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       param {
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         name: ad_unit_id
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         string_value: ca-app-pub-4584260126367940/3154598094
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       }
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       param {
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         name: ga_event_origin(_o)
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         string_value: app
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       }
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       param {
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         name: _r
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         int_value: 1
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       }
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       param {
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         name: ga_screen_class(_sc)
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         string_value: AIP919AIPhotoVideoMakerMainActivity
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       }
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       param {
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         name: ga_screen_id(_si)
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         int_value: 2126189023871125338
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       }
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       param {
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         name: _dbg
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         int_value: 1
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       }
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       param {
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         name: ad_format
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         string_value: banner
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       }
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       param {
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         name: show_status
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         string_value: success
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       }
+12-21 17:45:50.834 19393 27972 V FA-SVC  :     }
+12-21 17:45:50.834 19393 27972 V FA-SVC  :     event {
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       name: ad_impression(_ai)
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       timestamp_millis: 1797849950643
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       corrected_timestamp_millis: 1797849948266
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       previous_timestamp_millis: 1797849765710
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       param {
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         name: ad_unit_name
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         string_value: ca-app-pub-4584260126367940/3154598094
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       }
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       param {
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         name: ga_event_origin(_o)
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         string_value: am
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       }
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       param {
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         name: _r
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         int_value: 1
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       }
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       param {
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         name: ga_screen_class(_sc)
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         string_value: AIP919AIPhotoVideoMakerMainActivity
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       }
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       param {
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         name: ga_screen_id(_si)
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         int_value: 2126189023871125338
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       }
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       param {
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         name: _dbg
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         int_value: 1
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       }
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       param {
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         name: ad_event_id(_aeid)
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         int_value: 2126189023871125342
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       }
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       param {
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         name: value
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         int_value: 0
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       }
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       param {
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         name: ad_format
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         string_value: banner
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       }
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       param {
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         name: currency
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         string_value: USD
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       }
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       param {
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         name: ad_source
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         string_value: AdMob Network
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       }
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       param {
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         name: ad_platform
+12-21 17:45:50.834 19393 27972 V FA-SVC  :         string_value: AdMob
+12-21 17:45:50.834 19393 27972 V FA-SVC  :       }
+12-21 17:45:50.834 19393 27972 V FA-SVC  :     }
+12-21 17:45:50.834 19393 27972 V FA-SVC  :   }
+12-21 17:45:50.834 19393 27972 V FA-SVC  : } // End-of-batch
+12-21 17:45:50.834 19393 27972 V FA-SVC  : Uploading bundle with GmsCore network library. app: com.aiart.aivideogenerator.aiphotocreator.phototovideo

@@ -14,8 +14,10 @@ import logging
 from . import build_ma_app
 
 log = logging.getLogger("rcr-bot")
-CUA_SO = dt.timedelta(hours=3)       # chi xem tin trong 3 gio gan nhat (bot co the doi luot dang chay moi restart)
-TOI_DA = 20                          # so tin gan nhat moi kenh
+# 09/12/2026: may tat 17:26 -> dev bao AIP916 1.6.0 (10) luc 20:19, sang 09:03 bat lai thi cua so 3 gio bo lo.
+# 24 gio phu ca dem / cuoi ngay may tat. Build da hoi / tin dev day lai da xu ly (`day_lai|link`) on_message tu bo.
+CUA_SO = dt.timedelta(hours=24)
+TOI_DA = 50                          # so tin MOI NHAT moi kenh trong cua so
 
 
 async def quet(bot) -> int:
@@ -34,7 +36,8 @@ async def quet(bot) -> int:
             if not (ma or o_qa) or not k.permissions_for(g.me).read_message_history:
                 continue
             try:
-                tin = [m async for m in k.history(limit=TOI_DA, after=tu, oldest_first=True)]
+                # Lay tin MOI NHAT (cua so 24 gio, kenh dong tin -> lay cu nhat se cat mat build moi) roi xu ly cu -> moi.
+                tin = [m async for m in k.history(limit=TOI_DA, after=tu, oldest_first=False)][::-1]
             except Exception as exc:         # noqa: BLE001 - mot kenh loi khong chan kenh khac
                 log.warning("khong doc duoc lich su kenh %s: %s", k.name, exc)
                 continue

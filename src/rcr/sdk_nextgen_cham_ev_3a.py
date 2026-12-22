@@ -152,6 +152,15 @@ def ev08(ev) -> dict:
               [dong(p) + f" network={p['params'].get('network')} precision={p['params'].get('precision')}" for p in pi[:6]])
 
 
+def _ghi_chu_batch(ev) -> str:
+    """Ghi chu khi cap paid co event phai lay tu batch upload (dong FA-SVC "Logging event" bi logcat lam rot)."""
+    mat = [e for e in ev if e.get("tu_batch")]
+    if not mat:
+        return ""
+    return (f"Dòng FA-SVC bị mất, event có trong batch upload: {len(mat)} event "
+            f"({', '.join(sorted({e['name'] for e in mat}))}) — {'; '.join(dong(e) for e in mat[:4])}")
+
+
 def ev09(ev) -> dict:
     pi = loc(ev, "paid_ad_impression")
     if not pi:
@@ -169,7 +178,7 @@ def ev09(ev) -> dict:
     if sai:
         return kq("EV-09", "paid_ad_impression_value", SAI, f"{len(sai)}/{len(pi)} lượt paid không có value = valuemicros/1e6 cùng lúc", sai)
     return kq("EV-09", "paid_ad_impression_value", KHOP, f"{len(pi)}/{len(pi)} paid có paid_ad_impression_value cùng unit, value = valuemicros/1e6",
-              [dong(p) + f" micros={p['params'].get('valuemicros')}" for p in pi[:6]])
+              [dong(p) + f" micros={p['params'].get('valuemicros')}" for p in pi[:6]], ghi_chu=_ghi_chu_batch(ev))
 
 
 def ev10(ev) -> dict:

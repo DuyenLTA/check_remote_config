@@ -11,6 +11,8 @@
   --gop-luot DIR1,DIR2   (kem --package hoac --cham-lai) gop luot cu cung build: dong do tay lay tu luot cu,
       Sai luot cu giu nguyen. Luot moi tu tim luot cu cung package + phien ban trong --out-dir.
 
+  --dong HT-02,EV-07   luot verify: report chi hien dong cua bug (env RCR_VERIFY_CASE_BUG) + cac dong nay.
+
 stdout: mot dong JSON {thu_muc, report, dem}. Log tien do ra stderr.
 """
 
@@ -26,7 +28,7 @@ from datetime import date, datetime
 from pathlib import Path
 
 from . import (audit_id_thay_o_luot_do, audit_tom_tat, report_tab_audit, sdk_nextgen_buoc_do_tay, sdk_nextgen_cham,
-               sdk_nextgen_gop_luot, sdk_nextgen_report, sdk_nextgen_thu_log)
+               sdk_nextgen_gop_luot, sdk_nextgen_loc_dong_verify, sdk_nextgen_report, sdk_nextgen_thu_log)
 from .adb_client import AdbClient
 from .adb_parsers import AdbError
 from .cli_check import _stdio_utf8, pick_serial
@@ -84,10 +86,11 @@ def _audit_luot_cu(d: Path, data: dict) -> dict | None:
     return None
 
 
-def _xuat(d: Path, data: dict) -> dict:
+def _xuat(d: Path, data: dict, dong: str = "") -> dict:
     data["meta"]["audit"] = _audit(d, data)
+    sdk_nextgen_loc_dong_verify.chot(data, dong)
     sdk_nextgen_cham.ghi(d, data)
-    report = sdk_nextgen_report.ghi(data, d / "report.html")
+    report = sdk_nextgen_report.ghi(sdk_nextgen_loc_dong_verify.cho_report(data), d / "report.html")
     return {"thu_muc": str(d), "report": str(report), "dem": sdk_nextgen_cham.dem(data),
             "can_do_tay": sdk_nextgen_buoc_do_tay.goi_y(data["ket_qua"]),
             "lech": [x["ma"] for x in sdk_nextgen_gop_luot.lech(data)]}
@@ -122,7 +125,7 @@ async def _thu(args) -> dict:
     bc_file = d / "bang-chung.json"
     bc.update(sdk=args.sdk, app_label=args.app_label)
     bc_file.write_text(json.dumps(bc, ensure_ascii=False, indent=1), "utf-8")
-    return _xuat(d, _gop(d, sdk_nextgen_cham.cham_thu_muc(d), args))
+    return _xuat(d, _gop(d, sdk_nextgen_cham.cham_thu_muc(d), args), args.dong)
 
 
 def run(args) -> dict:
@@ -130,13 +133,13 @@ def run(args) -> dict:
         d = Path(args.cham_lai)
         cu = sdk_nextgen_cham.doc(d) if (d / sdk_nextgen_cham.KET_QUA).exists() else None
         data = sdk_nextgen_cham.giu_cham_tay(sdk_nextgen_cham.cham_thu_muc(d), cu)
-        return _xuat(d, _gop(d, data, args) if args.gop_luot else data)
+        return _xuat(d, _gop(d, data, args) if args.gop_luot else data, args.dong)
     if args.cham_tay:
         d = Path(args.cham_tay)
         data = sdk_nextgen_cham.cham_tay(sdk_nextgen_cham.doc(d), args.ma, args.ket, args.ly_do,
                                          buoc=sdk_nextgen_buoc_do_tay.doc_buoc(args.buoc),
                                          khong_tai_hien=args.khong_tai_hien)
-        return _xuat(d, data)
+        return _xuat(d, data, args.dong)
     if not args.package:
         raise RcError("Thiếu --package (hoặc --cham-lai / --cham-tay DIR)")
     return asyncio.run(_thu(args))
@@ -158,6 +161,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--ly-do", default="")
     p.add_argument("--buoc", action="append", default=[], help="id=ok|sai|khong:<lý do>, mỗi bước một --buoc")
     p.add_argument("--khong-tai-hien", default="", help="đổi dòng đã Sai: đã chạy lại bước tái hiện, ghi kết quả")
+    p.add_argument("--dong", default="", help="luot verify: ma dong anh huong hien them tren report (vd HT-02,EV-07)")
     p.add_argument("--gop-luot", default="", metavar="DIR1,DIR2", help="gộp lượt cũ cùng build")
     return p
 

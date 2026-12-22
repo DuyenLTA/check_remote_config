@@ -230,7 +230,7 @@ def test_cli_dry_run_khong_goi_claude(monkeypatch, tmp_path, capsys):
     monkeypatch.setattr(plan_order_ghi, "ghi", MagicMock(side_effect=AssertionError("khong duoc ghi")))
     assert cli_update_plan.main(["--dry-run", "--ngay", "2026-12-15", "--out-dir", str(tmp_path)]) == 0
     out = capsys.readouterr().out
-    assert "[dry-run]" in out and "sẽ sửa 1 dòng, thêm 1 dòng" in out and "AIP777 1.0.0" in out
+    assert "[dry-run]" in out and "Sửa 1 dòng" in out and "Thêm 1 dòng" in out and "Xoá: không dòng nào" in out and "AIP777 1.0.0" in out
 
 
 # --- Discord ------------------------------------------------------------------------------
@@ -245,7 +245,8 @@ def test_vong_gio_chinh_chi_bao_khi_co_thay_doi(monkeypatch, tmp_path):
     dung = iter([False, False, True])
     bot = SimpleNamespace(vai_tro="chinh", wait_until_ready=AsyncMock(), is_closed=lambda: next(dung), out=tmp_path,
                           _kenh_qa=AsyncMock(return_value=kenh))
-    kqs = iter([{"co_viec": False}, {"co_viec": True, "tab": "t", "sua": [{"ma": "A", "version": "1.0.0"}], "them": None}])
+    kqs = iter([{"co_viec": False}, {"co_viec": True, "tab": "t", "tab_order": "o", "chi_plan": [], "them": None,
+                                   "sua": [{"dong": 5, "ma": "A", "version": "1.0.0", "truong": ["Detail", "Ưu tiên"]}]}])
     monkeypatch.setattr(bot_update_plan.dbo, "dong_bo", lambda out: next(kqs))
     monkeypatch.setattr(bot_update_plan.plan_tuan_ghi, "bat", lambda: True)
 
@@ -253,7 +254,7 @@ def test_vong_gio_chinh_chi_bao_khi_co_thay_doi(monkeypatch, tmp_path):
         return None
     monkeypatch.setattr(bot_update_plan.asyncio, "sleep", ngu)
     asyncio.run(bot_update_plan.vong_lap(bot))
-    assert kenh.send.await_count == 1 and "sửa 1 dòng" in kenh.send.await_args.args[0]
+    assert kenh.send.await_count == 1 and "Sửa 1 dòng" in kenh.send.await_args.args[0] and "dòng 5: A 1.0.0 — Detail, Ưu tiên" in kenh.send.await_args.args[0]
 
 
 def test_lenh_chi_qa_duoc_duyet():

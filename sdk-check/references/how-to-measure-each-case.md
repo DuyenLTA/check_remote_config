@@ -30,7 +30,7 @@ Tag: `FOR_TESTER_CONFIG`, `FOR_TESTER_LOAD_AD`, `FOR_TESTER_SHOW_AD`, `FOR_TESTE
 
 ## Mục 2 · Hiển thị HT-01 → HT-11
 
-- HT-01 banner splash: chụp liên tục `adb exec-out screencap` (không có ffmpeg) + ghép montage bằng PIL. Có mạng: ô xám → banner; mất mạng (`svc wifi disable; svc data disable`): không ô banner.
+- HT-01 banner splash: chụp liên tục `adb exec-out screencap` (không có ffmpeg) + ghép montage bằng PIL. Có mạng: ô xám → banner; mất mạng: **chỉ đo ở Home sau khi banner đã load** (tool tự làm: `banner_off_*` trong bang-chung.json, dump/ảnh +5s/+10s/+40s, đóng sheet "No Connection" bằng BACK). App ẩn ô AD ~15–30s sau khi tắt mạng (BannerAdHelper +5s Fail, +15s cancel; RC banner_fail_time), nên chỉ mốc ≥40s mới chấm; ô AD còn ở mốc đó = Sai. **Không** dùng ảnh/log lượt offline KT-01 (tắt mạng từ splash, chưa tới Home) để chấm HT-01 — AIP919 21/12/2026 Sai giả vì lẽ đó.
 - HT-02: đo bounds view banner = 1080. Splash/Main khoá dọc → bước xoay ngang không làm được, ghi rõ.
 - HT-03 inter: bấm Learn More → Chrome → BACK về inter → X. **X ở góc phải (1032,214) hoặc trái (80,210) tuỳ creative**; bấm trượt vào video thì video dừng, X biến mất → bấm Play cho chạy hết.
 - HT-04 app open: ở Language bấm Home rồi mở lại (lần 1 load, lần 2 hiện). Log tag là `AppResumeManager: app open ad impression`, **không có tag AppOpenManager**. Đóng bằng "Continue to app" (1008,196).

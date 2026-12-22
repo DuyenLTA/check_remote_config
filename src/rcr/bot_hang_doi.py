@@ -128,10 +128,15 @@ def may_ban(path: Path) -> bool:
 TRUONG_LUOT = ("kq", "dong", "da_bao", "da_bao_bug", "da_bao_dev", "da_log", "da_ping", "da_tin_hieu", "ten_may", "bat_dau", "dang_o", "giao_luc", "pha")
 
 
-def _khoa_job(job: dict) -> tuple[str, str, str, str]:
+def _khoa_job(job: dict) -> tuple[str, str, str, str, str]:
     # Luot verify bug va luot Check cung build la hai viec khac nhau -> khong chan nhau.
     # Luot tab tinh nang: rating va widget cung build cung la hai viec khac nhau.
-    return job["package"], job["version"], job.get("loai_job", "check"), ",".join(job.get("tabs") or [])
+    # Luot Check: moi tin bao build cua dev la mot ban build (dev day lai CUNG version la ban moi that, 09/12/2026
+    # AIP882 4.6.0 (43) 11:22 bi lo vi trung khoa voi luot ban 11:06 dang chay) -> khoa them link tin build. Hai luot
+    # cung package van chay lan luot (`lay`), bam Check hai lan tren cung tin van chi xep mot lan.
+    loai = job.get("loai_job", "check")
+    return (job["package"], job["version"], loai, ",".join(job.get("tabs") or []),
+            (job.get("link_tin") or "") if loai == "check" else "")
 
 
 class HangDoi:

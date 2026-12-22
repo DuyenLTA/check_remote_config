@@ -56,6 +56,18 @@ def loai_case(case: str) -> str | None:
     return "checklist" if CASE_CHECKLIST_RE.fullmatch(case or "") else None
 
 
+def cases_cua(u: dict) -> list[str]:
+    """Moi case cua mot bug can chay lai: `case` chinh + `cases` gop (bug gom nhieu case FAIL cung loi). Chi giu case
+    cung loai voi case chinh (TC / checklist / ... chay bang lenh khac nhau, bot_verify_chia_nhom_case chia theo case chinh)."""
+    ra = [u["case"]]
+    lo = loai_case(u["case"])
+    for c in u.get("cases") or []:
+        c = str(c).strip()
+        if c and c not in ra and loai_case(c) == lo:
+            ra.append(c)
+    return ra
+
+
 def ung_vien(tin: dict, ma: str) -> list[dict]:
     """Moi issue bot da tao cho app `ma` (qua cac tin build cu) -> [{key, link, case, bug, loai_ban_goc}].
     Mot key chi lay mot lan (tin moi hon de len)."""
@@ -69,8 +81,10 @@ def ung_vien(tin: dict, ma: str) -> list[dict]:
             if not key or not _khong_dau(str(i.get("ghi_chu") or "")).startswith("tao moi"):
                 continue
             case = str(i.get("case") or "")
+            bug = bug_theo_case.get(case) or {}
             ra[key] = {"key": key, "link": str(i.get("link") or ""), "case": case,
-                       "bug": bug_theo_case.get(case) or {}, "loai_ban_goc": c.get("loai_ban", "")}
+                       "bug": bug, "loai_ban_goc": c.get("loai_ban", ""),
+                       **({"cases": bug["cases"]} if isinstance(bug.get("cases"), list) else {})}
     return list(ra.values())
 
 
@@ -100,22 +114,31 @@ def ket_luan(kq: dict, u: dict) -> str | None:
         return None
     # Dong checklist: Claude co the tra thang ket cua rcr-sdk-check (KHOP/SAI); DO_TAY, KHONG_AP_DUNG... -> khong ket luan.
     doi = {"KHOP": "PASS", "SAI": "FAIL"} if loai_case(u["case"]) == "checklist" else {}
-    for c in kq.get("cases") or []:
-        vd = doi.get(c.get("verdict"), c.get("verdict"))
-        if c.get("case") == u["case"] and vd in ("PASS", "FAIL"):
-            return vd
-    return None
+    vds = []
+    for case in cases_cua(u):           # bug gom nhieu case: PASS chi khi MOI case PASS, co case FAIL thi FAIL
+        vds.append(next((vd for c in kq.get("cases") or []
+                         if c.get("case") == case and (vd := doi.get(c.get("verdict"), c.get("verdict"))) in ("PASS", "FAIL")),
+                        None))
+    if "FAIL" in vds:
+        return "FAIL"
+    return "PASS" if all(vd == "PASS" for vd in vds) else None
 
 
 def _thuc_te(kq: dict, u: dict) -> str:
-    return next((c.get("thuc_te", "") for c in kq.get("cases") or [] if c.get("case") == u["case"]), "")
+    ds = cases_cua(u)
+    tt = {c.get("case"): c.get("thuc_te", "") for c in reversed(kq.get("cases") or [])}
+    if len(ds) == 1:
+        return tt.get(ds[0], "")
+    ra = [f"{c}: {tt[c]}" for c in ds if tt.get(c) and not str(next(
+        (x.get("verdict") for x in kq.get("cases") or [] if x.get("case") == c), "")).upper() == "PASS"]
+    return "; ".join(ra)
 
 
 def noi_dung_comment(u: dict, kl: str, job: dict, kq: dict, may: str, giu: str = "", doi_giua: bool = False) -> str:
     """`giu`: ten trang thai bug dang o (ngoai Reviewing) khi FAIL -> chi comment, khong chuyen.
     `doi_giua`: bug bi doi trang thai trong luc bot chay -> chi comment ket qua, khong chuyen."""
     dong = [f"[Bot auto verify] {kl} trên build {_cat(job.get('version'), 40)} ({job.get('loai_ban', '')}), "
-            f"máy {_cat(may, 60)}, case {u['case']}.",
+            f"máy {_cat(may, 60)}, case {', '.join(cases_cua(u))}.",
             f"Expected: {_cat(u['bug'].get('expected'))}",
             f"Thực tế: {_cat(_thuc_te(kq, u))}"]
     if str(kq.get("link") or "").startswith("https://"):   # duong dan file tren may dev khong mo duoc
@@ -154,6 +177,7 @@ def tin_tom_tat_verify(job: dict, kq: dict) -> str:
     ah = verify_anh_huong.tom_tat(kq.get("anh_huong") or [])
     if ah:                                       # vung anh huong cua ban fix (user chot 10/12/2026)
         ra.append(ah)
+    ra += [f"🆕 {d}" for d in kq.get("dong_chua_xep") or []]     # FAIL Claude chua xep da them vao menu bug
     if kq.get("trang_thai") != "XONG":
         ra.append(f"Lượt dừng: {_cat(kq.get('tom_tat'), 300)}")
     for ly in dict.fromkeys((kq.get("loi_nhom") or {}).values()):   # nhom dung trong luot nhieu nhom

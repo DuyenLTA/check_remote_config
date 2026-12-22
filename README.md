@@ -427,7 +427,13 @@ Cắm nhiều máy thì mỗi máy chạy một build, song song.
      DISCORD_DEV_IDS=<id dev được tag khi báo bug, phẩy ngăn cách>
      JIRA_URL=https://jira.apero.vn           # tuỳ chọn: bật tự verify bug Reviewing
      JIRA_PERSONAL_TOKEN=<PAT Jira>           # cùng token với mcp-atlassian
+     ORCA_WEBHOOK_LOI_TOOL=                   # tuỳ chọn: URL webhook Orca nhận LỖI DO TOOL (để trống = tắt)
      ```
+     `ORCA_WEBHOOK_LOI_TOOL`: khi một lượt hỏng vì exception của chính tool (không phải case FAIL của app, BLOCKED, lỗi
+     mạng / mất máy / Discord, hay QA bấm Dừng) bot POST JSON `{kind: "tool_error", luot, package, case, loi, commit, may}`
+     tới URL này (timeout 5s, mỗi lượt + loại lỗi một lần, token/URL được che). Chỉ bot chính gửi; máy phụ
+     (`RCR_VAI_TRO=phu`) chỉ gửi khi đặt thêm `ORCA_WEBHOOK_LOI_TOOL_CHO_PHU=1`. Trên Ubuntu đặt ở `~/.config/rcr/bot.env`
+     rồi `systemctl --user restart rcr-bot`. Code: `src/rcr/bao_loi_tool_orca.py`.
    - Windows: biến User (`[Environment]::SetEnvironmentVariable('DISCORD_BOT_TOKEN','...','User')`).
 4. Mỗi máy điện thoại: App Tester đã đăng nhập tài khoản tester, USB debugging, màn hình không khoá.
 5. Chạy thử: `<bin>/rcr-bot`. Tự bật khi đăng nhập:

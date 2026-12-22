@@ -70,8 +70,8 @@ def _gia_lap(monkeypatch, bot_dev=6):
     monkeypatch.setattr(nb.bot_kenh_project, "la_bot_dev", lambda i: i == bot_dev)
     hoi = []
 
-    async def hoi_lai_build(bot, tin, link_tin, gui, doi=None):
-        if any(bot.q.vi_tri(t["msg_id"]) is not None for t in nb.tin_da_hoi(bot, tin)):
+    async def hoi_lai_build(bot, tin, link_tin, gui, doi=None, ban_moi=False):
+        if not ban_moi and any(bot.q.vi_tri(t["msg_id"]) is not None for t in nb.tin_da_hoi(bot, tin)):
             return f"Build **{tin['ma']}** đang chờ / đang chạy"
         bot.q.nho_tin({**next(iter(_cu().values())), "msg_id": sf(24 * 60 + 1), "link_tin": link_tin, **(doi or {})})
         hoi.append((link_tin, doi))
@@ -95,19 +95,18 @@ def test_dev_day_lai_cung_version_thi_hoi_check_lai_theo_sdk_moi_va_xep_verify(m
 
 
 def test_cung_tin_dev_den_hai_lan_chi_xu_ly_mot_lan(monkeypatch):
-    """Reconnect phat lai dung tin vua xu ly (link chua kip luu o nhanh ban): khong hoi / canh bao lap."""
+    """Reconnect phat lai dung tin vua xu ly (link chua kip luu o nhanh ban): khong hoi lap."""
     hoi, _ = _gia_lap(monkeypatch)
     bot, goi, _ = _bot(_cu())
-    canh_bao = []
-
-    async def ghi(bot_, c, kenh_, dong):
-        canh_bao.append(dong)
-    monkeypatch.setattr(nb, "_canh_bao", ghi)
     bot.q.vi_tri = lambda mid: 1
     for _ in range(2):
         asyncio.run(nb.nhan_tin_build(bot, _tin("https://discord.com/x/moi", webhook=4), None))
-    assert hoi == [] and len(canh_bao) == 1 and len(goi["verify"]) == 1   # nhanh ban van xep verify, chi mot lan
+    assert [h[0] for h in hoi] == ["https://discord.com/x/moi"] and len(goi["verify"]) == 1
 
+    m = _tin("https://discord.com/x/chat", tac_gia=77)
+    m.author.bot = False
+    asyncio.run(nb.nhan_tin_build(bot, m, None))
+    assert len(hoi) == 1 and len(goi["verify"]) == 1
 
 def test_tin_cu_hon_lan_hoi_gan_nhat_khong_tinh_la_day_lai(monkeypatch):
     """Build hoi qua /check (link rong): quet lai tin lo khi reconnect phat lai tin dev CU -> im."""
@@ -120,12 +119,48 @@ def test_tin_cu_hon_lan_hoi_gan_nhat_khong_tinh_la_day_lai(monkeypatch):
     assert hoi == [] and moi == [] and goi["verify"] == []
 
 
-def test_dev_dang_cheo_kenh_gan_nhu_cung_luc_khong_hoi_trung(monkeypatch):
+def test_dev_dang_cheo_kenh_cung_noi_dung_khong_hoi_trung(monkeypatch):
+    """Dev dang CUNG tin build sang kenh khac (chi khac tag nguoi) -> khong phai ban moi, khong hoi lai."""
     hoi, _ = _gia_lap(monkeypatch)
     bot, goi, _ = _bot(_cu())
-    asyncio.run(nb.nhan_tin_build(bot, _tin("https://discord.com/x/kenh-khac", phut=5), None))
+
+    async def doc(bot_, link):
+        return "<@111> <@222> " + TIN_DEV if link == "https://discord.com/x/cu" else None
+    monkeypatch.setattr(nb.bot_dev_day_lai, "_noi_dung_link", doc)
+    asyncio.run(nb.nhan_tin_build(bot, _tin("https://discord.com/x/kenh-khac", phut=5,
+                                            chu="<@333>\n" + TIN_DEV), None))
     assert hoi == [] and goi["verify"] == []
 
+
+def test_dev_build_lai_trong_15_phut_van_hoi_check(monkeypatch):
+    """09/12/2026 user chot khong bao gio lo build: truoc day tin dev trong 15 phut sau lan hoi bi coi la dang cheo
+    kenh. Gio noi dung khac (ban build lai) thi van hoi Check, du chi cach 5 phut."""
+    hoi, _ = _gia_lap(monkeypatch)
+    bot, goi, _ = _bot(_cu())
+
+    async def doc(bot_, link):
+        return TIN_DEV
+    monkeypatch.setattr(nb.bot_dev_day_lai, "_noi_dung_link", doc)
+    moi = TIN_DEV.replace("fix ANR cold-start", "fix crash Home")
+    asyncio.run(nb.nhan_tin_build(bot, _tin("https://discord.com/x/build-lai", phut=5, chu=moi), None))
+    assert [h[0] for h in hoi] == ["https://discord.com/x/build-lai"] and len(goi["verify"]) == 1
+
+
+def test_khong_doc_duoc_tin_cu_thi_van_hoi(monkeypatch):
+    """Tin build cu da xoa / mat quyen doc -> khong biet co trung khong: hoi Check (thua con hon lo build)."""
+    hoi, _ = _gia_lap(monkeypatch)
+    bot, goi, _ = _bot(_cu())
+
+    async def doc(bot_, link):
+        return None
+    monkeypatch.setattr(nb.bot_dev_day_lai, "_noi_dung_link", doc)
+    asyncio.run(nb.nhan_tin_build(bot, _tin("https://discord.com/x/kenh-khac", phut=5), None))
+    assert [h[0] for h in hoi] == ["https://discord.com/x/kenh-khac"]
+
+
+def test_chuan_noi_dung_bo_tag_va_khoang_trang():
+    from rcr.bot_dev_day_lai import chuan_noi_dung
+    assert chuan_noi_dung("<@1> <@&2>  Bản build  X\n<#3>v1") == chuan_noi_dung("<@!9> bản BUILD x v1")
 
 def test_dev_tra_loi_nhac_version_khong_phai_tin_build(monkeypatch):
     hoi, _ = _gia_lap(monkeypatch)
@@ -143,23 +178,19 @@ def test_nguoi_thuong_o_kenh_project_nhac_lai_version_khong_hoi(monkeypatch):
     assert hoi == [] and goi["verify"] == []
 
 
-def test_luot_cu_dang_chay_thi_ghi_vao_tin_goc_cua_luot_do(monkeypatch):
+def test_luot_cu_dang_chay_van_hoi_check_ban_moi_ngay(monkeypatch):
+    """09/12/2026 AIP882 4.6.0 (43): dev day lai luc 11:22 khi luot ban 11:06 dang chay -> truoc day chi ghi mot dong
+    vao tin luot cu (bi ghi de khi bam Dung) nen ban moi bi lo. Gio phai hoi Check ban moi ngay, theo SDK tin moi."""
     hoi, _ = _gia_lap(monkeypatch)
     luu = _cu()
     cu_a = next(iter(luu.values()))
-    cu_b = {**cu_a, "msg_id": sf(30)}                      # tin hoi lai B (chua bam), luot dang chay o A
-    luu[str(cu_b["msg_id"])] = cu_b
     bot, goi, _ = _bot(luu)
     bot.q.vi_tri = lambda mid: 1 if mid == cu_a["msg_id"] else None
-    canh_bao = []
-
-    async def ghi(bot_, c, kenh_, dong):
-        canh_bao.append((c["msg_id"], dong))
-    monkeypatch.setattr(nb, "_canh_bao", ghi)
-    asyncio.run(nb.nhan_tin_build(bot, _tin("https://discord.com/x/moi", webhook=4), None))
-    assert hoi == [] and canh_bao[0][0] == cu_a["msg_id"] and "Dev đẩy lại" in canh_bao[0][1]
+    tin = _tin("https://discord.com/x/moi", webhook=4,
+               chu=TIN_DEV.replace("Tutorial SDK 3.7.1", "Tutorial SDK 3.7.2"))
+    asyncio.run(nb.nhan_tin_build(bot, tin, None))
+    assert [h[0] for h in hoi] == ["https://discord.com/x/moi"] and hoi[0][1]["tutorial"] == "3.7.2"
     assert len(goi["verify"]) == 1
-
 
 def test_lan_dau_khong_ghi_sdk_lan_nay_co_thi_hoi_check_nhu_build_moi(monkeypatch):
     hoi, moi = _gia_lap(monkeypatch)
@@ -205,7 +236,7 @@ def test_tin_check_chua_bam_thi_sua_tin_goc_khong_gui_tin_moi(monkeypatch):
     assert all(v["day_lai"] for v in goi["verify"])
 
 
-def test_luot_dang_chay_thi_ping_qa(monkeypatch):
+def test_luot_dang_chay_thi_hoi_check_ban_moi_va_ping_qa(monkeypatch):
     hoi, _ = _gia_lap(monkeypatch)
     bot, goi, _ = _bot(_cu(), dang_chay=True)
     ping = []
@@ -222,7 +253,9 @@ def test_luot_dang_chay_thi_ping_qa(monkeypatch):
         return None
     monkeypatch.setattr(nb, "_canh_bao", ghi)
     asyncio.run(nb.nhan_tin_build(bot, _tin("https://discord.com/x/moi", webhook=4), None))
-    assert hoi == [] and len(ping) == 1 and "đang chạy" in ping[0]
+    # Van hoi Check ban moi (khong chi ghi dong vao tin cu) va ping QA o tin hoi MOI.
+    assert [h[0] for h in hoi] == ["https://discord.com/x/moi"]
+    assert len(ping) == 1 and "đang chờ / chạy" in ping[0]
 
 
 def test_day_lai_khong_co_bug_thi_im(monkeypatch):

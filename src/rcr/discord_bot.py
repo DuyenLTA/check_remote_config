@@ -36,7 +36,7 @@ from pathlib import Path
 import discord
 from discord import app_commands
 
-from . import don_rac_out, firebase_dang_nhap
+from . import bao_loi_tool_orca, don_rac_out, firebase_dang_nhap
 from . import (audit_tom_tat, bot_bat_tin_lo, bot_canh_may, bot_chia_luot, bot_chay_claude, bot_cho_publish, bot_cong_viec, bot_don_forum_chu_nhat, bot_don_forum_theo_plan,  # noqa: F401 - test thay
                bot_dung_luot, bot_forum, bot_gui_lai, bot_hang_doi, bot_hoi_dap, bot_hop_thu_bug, bot_jira_rest, bot_job_check, bot_job_verify,
                bot_kenh_project, bot_keo_sprint, bot_kinh_nghiem_tuan, bot_lenh_slash, bot_log_jira, bot_may_phu, bot_nhac_menu_bug, bot_nhan_build,
@@ -319,6 +319,7 @@ class BuildBot(discord.Client):
                 log.exception("bao / don sau khi dung loi")
         except Exception as exc:             # noqa: BLE001 - mot job hong khong duoc giet bot
             log.exception("job loi")
+            await asyncio.to_thread(bao_loi_tool_orca.bao, self, job, exc, ten, serial)   # khong nem, chi gui loi tool
             try:                             # mat mang thi bao loi cung hong -> chi ghi log
                 await (await self._kenh_qa()).send(f"⛔ {bot_cong_viec.dau_tin(job)} [{ten}]: lỗi bot {exc}")
                 await bot_forum.dat_nhan(self, job, bot_forum.CAN_XEM)

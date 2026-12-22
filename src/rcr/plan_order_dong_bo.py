@@ -79,7 +79,9 @@ def tinh(order: dict, plan: dict) -> dict:
         thay.add(d["dong"])
         ghi = _sua(d, o, cot)
         if ghi:
+            ten_cot = {_cot_a1(cot[k]): t for k, t in (("loai", "Loại dự án"), ("os", "OS"), ("detail", "Detail"), ("uu", "Ưu tiên"))}
             sua.append({"dong": d["dong"], "ma": o["ma"], "version": o["version"],
+                        "truong": [ten_cot[g["o"].rstrip("0123456789")] for g in ghi],
                         "kiem": {"ten": f"{_cot_a1(cot['ten'])}{d['dong']}", "ver": f"{_cot_a1(cot['ver'])}{d['dong']}"},
                         "ghi": ghi})
     khoa_order = {(o["ma"], o["version"]) for o in order["dong"]}

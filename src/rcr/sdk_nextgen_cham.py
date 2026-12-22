@@ -11,7 +11,7 @@ import json
 import time
 from pathlib import Path
 
-from . import (sdk_nextgen_buoc_do_tay, sdk_nextgen_cham_build, sdk_nextgen_cham_dong_inapp, sdk_nextgen_cham_ev_3a,
+from . import (sdk_nextgen_banner_mat_mang, sdk_nextgen_buoc_do_tay, sdk_nextgen_cham_build, sdk_nextgen_cham_dong_inapp, sdk_nextgen_cham_ev_3a,
                sdk_nextgen_cham_ev_3b, sdk_nextgen_cham_muc4, sdk_nextgen_gop_luot, sdk_nextgen_loai_ad_inapp_tu_sheet)
 from .models import RcError
 from .sdk_nextgen_cham_build import MARK_TAG
@@ -67,6 +67,8 @@ def cham_thu_muc(d: Path, loai_inapp=_TAI_SHEET) -> dict:
                                                  co_resume, mang_tat)
     if "2" in bc["muc"]:
         ket += sdk_nextgen_cham_muc4.muc2(ev, fo)
+        # HT-01 chi theo luot banner mat mang tu Home (banner_off_*), khong theo luot offline KT-01 o splash.
+        ket = [sdk_nextgen_banner_mat_mang.cham_ht01(r, bc) if r["ma"] == "HT-01" else r for r in ket]
     if "4" in bc["muc"]:
         ket += sdk_nextgen_cham_muc4.tat_ca(bc, ev, {"fo": fo, "khoi_dong": bc["log_khoi_dong"], "offline_mat": off_mat or "",
                                                      "offline_sau": off_sau, "cham": _doc(d, "log-cham.txt")}, pkg)
@@ -80,7 +82,8 @@ def cham_thu_muc(d: Path, loai_inapp=_TAI_SHEET) -> dict:
     if bc.get("fo_loi"):
         # Lai FO hong giua chung: log thieu doan sau -> "thieu event" co the chi la chua toi, khong ket luan Sai.
         ket = [{**r, "ket": DO_TAY, "ly_do": f"Lái FO lỗi ({bc['fo_loi']}) — code ra Sai trên log thiếu: {r['ly_do']}"}
-               if r["ket"] == SAI and r["ma"].startswith(("EV", "1.7", "HT", "HV")) else r for r in ket]
+               if r["ket"] == SAI and r["ma"].startswith(("EV", "1.7", "HT", "HV"))
+               and not (r["ma"] == "HT-01" and bc.get("banner_off_ket")) else r for r in ket]   # HT-01 co luot rieng, khong dua vao FO
     meta = {k: bc.get(k) for k in ("package", "serial", "muc", "debuggable", "mo_lai_ms", "ad_click", "app_label", "sdk",
                                    "phien_ban", "apk_sha256")}
     meta["cham_luc"] = time.strftime("%Y-%m-%dT%H:%M:%S%z")
