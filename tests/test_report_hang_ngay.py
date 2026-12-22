@@ -13,7 +13,7 @@ from report_hang_ngay_mau import HOM_NAY, REPORT_MAC_DINH, TAB, plan, tao_sheet
 TIN = {"1": {"ma": "AIP919", "version": "2.4.0 (24)"}, "2": {"ma": "AIP919", "version": "2.4.0 (25)"},
        "3": {"ma": "AIP872", "version": "2.1.0 (19)"}, "4": {"ma": "AIP931", "version": "1.3.0 (5)"}}
 LINK = "https://docs.google.com/spreadsheets/d/1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789_-abcd/edit"
-TEXT_DUNG = {"AIP919": "test v2.4.0(25) doing", "AIP872": "test v2.1.0(19) rls",
+TEXT_DUNG = {"AIP919": "test v2.4.0(25) doing", "AIP872": "test v2.1.0(19) release",
              "AIP931": "test v1.3.0(5) còn bug 0/1/2/0"}
 
 
@@ -75,7 +75,7 @@ def test_released_khong_co_ngay_release_thuc_te_bo_qua_kem_ly_do(tmp_path):
 
 # ---- chu o --------------------------------------------------------------------------------------------------------
 def test_ba_mau_chu():
-    assert chu.chu_o("Released", "2.4.0", 25) == "test v2.4.0(25) rls"
+    assert chu.chu_o("Released", "2.4.0", 25) == "test v2.4.0(25) release"
     assert chu.chu_o("Testing", "2.4.0", 25) == "test v2.4.0(25) doing"
     assert chu.chu_o("Fixing", "2.4.0", 25, [9, 0, 0, 0]) == "test v2.4.0(25) còn bug 9/0/0/0"
     assert chu.chu_o("Testing", "2.4.0", None) == "test v2.4.0 doing"        # chua biet versionCode

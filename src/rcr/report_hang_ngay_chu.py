@@ -1,6 +1,6 @@
 """Chu o cua bang "Công việc hàng ngày" theo trang thai dong plan tuan (user chot 22/12/2026).
 
-  Released -> "test v2.4.0(25) rls"
+  Released -> "test v2.4.0(25) release"
   Testing  -> "test v2.4.0(25) doing"
   Fixing   -> "test v2.4.0(25) còn bug H/Hi/M/L"   (Highest/High/Medium/Low)
 Trang thai khac khong co chu (bo qua). Chua biet versionCode thi ghi "v2.4.0" khong kem "(so)".
@@ -19,7 +19,7 @@ def chu_o(trang_thai: str, version_name: str, version_code: int | None, so_bug: 
     tt = chuan(trang_thai)
     ver = f"v{version_name}" + (f"({version_code})" if version_code else "")
     if tt == "released":
-        return f"test {ver} rls"
+        return f"test {ver} release"
     if tt == "testing":
         return f"test {ver} doing"
     if tt == "fixing":

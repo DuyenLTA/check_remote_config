@@ -510,7 +510,7 @@ nhận link Google Drive nữa.
   bot tắt lúc 22:00 thì chạy bù đến hết ngày). Ghi vào bảng «Công việc hàng ngày» (dưới bảng plan, cùng tab tuần; tìm theo
   tiêu đề «Công việc hàng ngày» + dòng Thứ 2…Thứ 6, không hardcode toạ độ) ô cột của hôm nay, dòng khớp mã app ở cột «Tên dự án».
   Chỉ lấy dòng plan **PIC có "Duyên"** (cột PIC của bảng plan, không phân biệt hoa thường / dấu) và **Android**, trạng thái
-  Released (Release thực tế = hôm nay) → `test v2.4.0(25) rls`, Testing → `… doing`, Fixing → `… còn bug H/Hi/M/L`.
+  Released (Release thực tế = hôm nay) → `test v2.4.0(25) release`, Testing → `… doing`, Fixing → `… còn bug H/Hi/M/L`.
   versionCode = cao nhất bot thấy ở tin build của app + versionName đó (thiếu thì ghi `v2.4.0`). Số bug = Bug Jira của project
   = mã app **tạo trong ngày** (giờ VN), **mọi trạng thái** (kể cả Request / backlog), version lấy từ mô tả / tiêu đề / Affects
   Version; bug không ghi version chỉ tính khi app có đúng 1 bản hôm nay. Không thêm dòng cho app; ô có chữ tay không ghi đè
