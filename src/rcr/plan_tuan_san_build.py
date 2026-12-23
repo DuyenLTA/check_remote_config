@@ -23,6 +23,8 @@ from .models import RcError
 ENV_TAT = "RC_PLAN_SAN_BUILD"
 # None = trang thai nao cung doi sang GIA_TRI (user chot 21/12/2026), tru o da dung GIA_TRI.
 TRUOC = None
+# "Released" la xong, khong bao gio keo lai "sẵn build" (user nhac 22/12/2026, AIP894 2.1.0 bi doi nham tu Released).
+KHONG_DOI = ("Released",)
 GIA_TRI = "sẵn build"      # dung chu trong dropdown cot Trang thai cua sheet plan
 
 PROMPT = (
@@ -61,7 +63,7 @@ def _mo_ta_truoc(truoc: str) -> str:
 def ghi_san_build(ma: str, version: str, ngay: dt.date, out_dir: Path, chay=subprocess.run) -> dict | None:
     """Dong plan cua `ma` `version` -> ghi "sẵn build" (trang thai truoc la gi cung doi). Tra {tab, dong, truoc}; o da la
     "sẵn build" -> None (khong ghi). Khong thay dong / Claude ghi hong -> RcError."""
-    return doi_trang_thai(ma, version, ngay, out_dir, TRUOC, GIA_TRI, chay)
+    return doi_trang_thai(ma, version, ngay, out_dir, TRUOC, GIA_TRI, chay, bo_qua=KHONG_DOI)
 
 
 def doi_trang_thai(ma: str, version: str, ngay: dt.date, out_dir: Path, truoc_duoc: tuple[str, ...] | None, gia_tri: str,

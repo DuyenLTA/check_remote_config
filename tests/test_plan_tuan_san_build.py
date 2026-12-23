@@ -57,7 +57,15 @@ def test_chua_co_build_thi_ghi_san_build_dung_o(plan, tmp_path):
     assert "Release" not in goi[0].split("4.")[1].split("\n")[0]     # chi ghi 1 o Trang thai
 
 
-@pytest.mark.parametrize("tt", ["Fixing", "fixing ", "Chưa có build", "Testing", "Released", ""])
+@pytest.mark.parametrize("tt", ["Released", " released "])
+def test_released_la_xong_khong_doi_lai(plan, tmp_path, tt):
+    plan(trang_thai=tt)
+    chay, goi = _claude()
+    assert plan_tuan_san_build.ghi_san_build("AIP886", "2.9.0", dt.date(2026, 12, 9), tmp_path, chay=chay) is None
+    assert goi == []
+
+
+@pytest.mark.parametrize("tt", ["Fixing", "fixing ", "Chưa có build", "Testing", ""])
 def test_trang_thai_nao_cung_doi_sang_san_build(plan, tmp_path, tt):
     plan(trang_thai=tt)
     chay, goi = _claude()
