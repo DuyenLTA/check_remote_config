@@ -50,6 +50,8 @@ def can_doi(truoc: str, truoc_duoc: tuple[str, ...] | None = TRUOC, gia_tri: str
             bo_qua: tuple[str, ...] = ()) -> bool:
     """`truoc_duoc` None = trang thai nao cung doi, tru khi o da dung `gia_tri` (khoi ghi thua) hoac nam trong `bo_qua`."""
     gon = " ".join((truoc or "").split()).casefold()
+    if gon in {t.casefold() for t in KHONG_DOI}:      # Released la xong: moi duong doi trang thai deu bo qua
+        return False
     if truoc_duoc is None:
         return gon not in {gia_tri.casefold(), *(t.casefold() for t in bo_qua)}
     return any(gon == t.casefold() for t in truoc_duoc)
@@ -63,7 +65,7 @@ def _mo_ta_truoc(truoc: str) -> str:
 def ghi_san_build(ma: str, version: str, ngay: dt.date, out_dir: Path, chay=subprocess.run) -> dict | None:
     """Dong plan cua `ma` `version` -> ghi "sẵn build" (trang thai truoc la gi cung doi). Tra {tab, dong, truoc}; o da la
     "sẵn build" -> None (khong ghi). Khong thay dong / Claude ghi hong -> RcError."""
-    return doi_trang_thai(ma, version, ngay, out_dir, TRUOC, GIA_TRI, chay, bo_qua=KHONG_DOI)
+    return doi_trang_thai(ma, version, ngay, out_dir, TRUOC, GIA_TRI, chay)
 
 
 def doi_trang_thai(ma: str, version: str, ngay: dt.date, out_dir: Path, truoc_duoc: tuple[str, ...] | None, gia_tri: str,
