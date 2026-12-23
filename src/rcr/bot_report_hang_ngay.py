@@ -16,12 +16,13 @@ from pathlib import Path
 
 import discord
 
-from . import plan_tuan_ghi, report_hang_ngay as report
+from . import plan_tuan, plan_tuan_ghi, report_hang_ngay as report, report_hang_ngay_kiem_connector as kiem_tra, tc_source
 from .cau_hinh_bot import env
 from .report_hang_ngay_bug import MUI_GIO_VN
 
 log = logging.getLogger("rcr-bot")
 GIO_CHAY = 22
+GIO_KIEM_TRA = (21, 30)          # kiem tra connector Google Sheets truoc gio ghi 30 phut
 CHU_KY = 300
 SO_LAN_LOI_TOI_DA = 3
 TEN_STATE_NGAY = "bot-report-hang-ngay-lan-cuoi.json"
@@ -41,6 +42,26 @@ def toi_luot(bay_gio: dt.datetime, lan_cuoi: str) -> bool:
     """Thu 2-6, tu 22:00 den het ngay (gio VN), va hom nay chua chay."""
     g = _vn(bay_gio)
     return g.weekday() <= THU_SAU and g.hour >= GIO_CHAY and lan_cuoi != g.date().isoformat()
+
+
+def toi_luot_kiem_tra(bay_gio: dt.datetime, lan_kiem_tra: str) -> bool:
+    """Thu 2-6, 21:30 den truoc 22:00 (gio VN), hom nay chua kiem tra connector."""
+    g = _vn(bay_gio)
+    truoc_gio_ghi = (g.hour, g.minute) < (GIO_CHAY, 0)
+    return g.weekday() <= THU_SAU and (g.hour, g.minute) >= GIO_KIEM_TRA and truoc_gio_ghi \
+        and lan_kiem_tra != g.date().isoformat()
+
+
+async def kiem_tra_connector(bot, bay_gio: dt.datetime) -> None:
+    """Connector Google Sheets thieu / het han -> bao qa-auto som de chu bot sua truoc 22:00. On thi im lang."""
+    m = tc_source.SHEET_RE.search(env(plan_tuan.ENV) or "")
+    if not m:
+        return
+    loi = await asyncio.to_thread(kiem_tra.kiem_tra, m.group(1))
+    log.info("kiem tra connector Google Sheets truoc %02d:00: %s", GIO_CHAY, loi or "ok")
+    if loi:
+        await _gui(bot, f"⚠️ Chưa ghi được sheet: {loi}. Sửa trước {GIO_CHAY}:00 (authorize lại connector Google Sheets "
+                        f"của tài khoản Claude trên máy bot) để report cuối ngày {_vn(bay_gio):%d/%m} tự ghi được.")
 
 
 def _doc_lan_cuoi(out: Path) -> str:
@@ -76,9 +97,16 @@ async def vong_lap(bot) -> None:
         return
     await bot.wait_until_ready()
     loi: dict[str, int] = {}
+    da_kiem_tra = ""
     while not bot.is_closed():
         bay_gio = dt.datetime.now(MUI_GIO_VN)
         ngay = bay_gio.date()
+        if bat() and toi_luot_kiem_tra(bay_gio, da_kiem_tra):
+            da_kiem_tra = ngay.isoformat()          # moi ngay 1 lan; loi kiem tra khong chan viec ghi luc 22:00
+            try:
+                await kiem_tra_connector(bot, bay_gio)
+            except Exception as exc:          # noqa: BLE001
+                log.warning("kiem tra connector loi: %s", exc)
         if bat() and toi_luot(bay_gio, _doc_lan_cuoi(Path(bot.out))):
             try:
                 await chay_hom_nay(bot, bay_gio)
